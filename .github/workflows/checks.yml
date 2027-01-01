@@ -1,0 +1,63 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  front:
+    name: Engine, print and web app
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+  server:
+    name: Server
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgis/postgis:18-3.6
+        env: { POSTGRES_USER: darsh, POSTGRES_PASSWORD: darsh, POSTGRES_DB: darsh }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U darsh -h 127.0.0.1" --health-interval 3s --health-retries 20
+    env: { DARSH_DEBUG: '1' }
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update && sudo apt-get install -y gdal-bin libgdal34t64
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest
+      - name: The saved API description matches the server
+        run: |
+          uv run python manage.py spectacular --validate --fail-on-warn --format openapi-json --file /tmp/openapi.json
+          diff /tmp/openapi.json ../apps/web/openapi.json
+  app:
+    name: Whole app in a browser
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile && pnpm sample-data
+      - run: pnpm --filter @darsh/web exec playwright install --with-deps chromium
+      - name: Start Darsh in containers
+        run: |
+          sed -e "s/^DARSH_SECRET_KEY=.*/DARSH_SECRET_KEY=$(openssl rand -hex 32)/" \
+              -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" .env.example > .env
+          docker compose up --build --detach
+          docker compose exec -T server python manage.py sampledata --password "only for this test"
+      - run: pnpm --filter @darsh/web e2e
+        env: { DARSH_URL: 'http://localhost:8080', DARSH_SAMPLE_PASSWORD: only for this test }
+      - if: failure()
+        run: docker compose logs

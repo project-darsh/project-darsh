@@ -2,3 +2,80 @@
 
 A web-based map maker for city signs and wayfinding. Designers build maps from layers on a canvas, and the
 places, stops and streets come from one shared database.
+
+## What works today
+
+- **Drawing engine and print export.** A canvas becomes SVG, and a CMYK PDF with bleed, named layers and embedded
+  fonts. The files still have to be checked in Illustrator and on paper.
+- **Accounts** for three roles: editor, approver and admin.
+- **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
+  and street keeps its permanent ID. Nobody can approve an import they worked on.
+- **Places.** Search the register in Marathi or English.
+
+Projects, canvases and the map editor come next.
+
+## Parts
+
+| Folder            | What it is                                                            |
+| ----------------- | --------------------------------------------------------------------- |
+| `packages/engine` | Draws a canvas as SVG. Used by both the screen and the print export   |
+| `packages/print`  | Turns the engine's drawing into print files, and holds the fonts      |
+| `apps/web`        | The web app (React)                                                   |
+| `server`          | The server (Django), with the apps `people`, `register` and `imports` |
+| `deploy`          | Containers                                                            |
+
+## Trying it
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```sh
+cp .env.example .env        # then fill in the two secrets
+docker compose up --build --detach
+docker compose exec server python manage.py sampledata
+```
+
+The last command adds a made-up town and prints an email and password for each role. Open http://localhost:8080.
+For files to import, run `pnpm install && pnpm sample-data`, then choose the city “Test town”.
+
+Do not run `sampledata` on a server that other people can reach. To add the first real admin there, run
+`docker compose exec server python manage.py createsuperuser`. Admins add everyone else under “Accounts and lists”.
+
+## Working on it
+
+You need Node 22.18 or later, [pnpm](https://pnpm.io), [uv](https://docs.astral.sh/uv/), the GDAL library, and a
+PostgreSQL database with PostGIS:
+
+```sh
+docker run -d --name darsh-db -p 127.0.0.1:5432:5432 -e POSTGRES_USER=darsh -e POSTGRES_PASSWORD=darsh postgis/postgis:18-3.6
+export DARSH_DEBUG=1
+cd server
+uv run python manage.py migrate && uv run python manage.py createcachetable
+uv run python manage.py sampledata
+uv run python manage.py runserver            # and in two more terminals:
+uv run python manage.py procrastinate worker # reads and applies imports
+pnpm install && pnpm dev                     # from the top folder, opens http://localhost:5173
+```
+
+| Task                                       | Command                             |
+| ------------------------------------------ | ----------------------------------- |
+| Test the engine and print export           | `pnpm test`                         |
+| Test the server                            | `cd server && uv run pytest`        |
+| Test the running app in a browser          | `pnpm --filter @darsh/web e2e`      |
+| Update the API types after a server change | `pnpm --filter @darsh/web run api`  |
+| Write the sample signs as print files      | `pnpm --filter @darsh/print sample` |
+
+## Database
+
+Any PostgreSQL 15 or later with PostGIS 3.3 or later should work. Tests run on PostgreSQL 18 with PostGIS 3.6. Set
+`DATABASE_URL` to use another one. Some hosted databases publish the `public` schema as a web API. There, create a
+separate schema, leave it unpublished, and name it in `DARSH_DB_SCHEMA`.
+
+## Rules the code keeps
+
+- A permanent ID never changes and is never used twice. Records are retired, not deleted. The database enforces this.
+- OpenStreetMap streets, buildings, parks and water stay in their own table, because of their licence.
+- No passwords, keys or real map data go into this repository.
+
+## Fonts
+
+Noto Sans and Noto Sans Devanagari are used under the SIL Open Font License, in `packages/print/fonts/OFL.txt`.

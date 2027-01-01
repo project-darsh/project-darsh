@@ -1,0 +1,27 @@
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView
+from rest_framework.permissions import AllowAny
+from rest_framework.routers import SimpleRouter
+
+from imports.api import DifferenceViewSet, ImportViewSet
+from people.api import SessionView
+from register.api import CityViewSet, LocationTypeViewSet, PlaceViewSet, SourceViewSet
+
+router = SimpleRouter(trailing_slash=False)
+router.register("cities", CityViewSet)
+router.register("location-types", LocationTypeViewSet)
+router.register("sources", SourceViewSet)
+router.register("places", PlaceViewSet)
+router.register("imports", ImportViewSet)
+router.register(r"imports/(?P<import_id>\d+)/differences", DifferenceViewSet, basename="difference")
+
+admin.site.site_header = admin.site.site_title = "Darsh lists"
+
+urlpatterns = [
+    path("api/session", SessionView.as_view()),
+    path("api/schema", SpectacularAPIView.as_view(permission_classes=[AllowAny])),
+    path("api/", include(router.urls)),
+    # The designed admin screens come in step 8 and will use /admin.
+    path("django-admin/", admin.site.urls),
+]

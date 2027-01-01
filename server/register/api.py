@@ -1,0 +1,144 @@
+from django.db.models import Exists, OuterRef, Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from people.models import log
+from people.permissions import EditorsWrite
+
+from .models import City, LocationType, Place, PlaceName, Record, Source
+from .nearby import surroundings
+
+
+class CitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = City
+        fields = ["code", "name_en", "name_mr"]
+
+
+class LocationTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LocationType
+        fields = ["code", "name_en", "name_mr"]
+
+
+class SourceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Source
+        fields = ["id", "name", "publisher", "licence", "licence_url", "credit", "open_map_data"]
+
+    def validate_open_map_data(self, value):
+        if self.instance and self.instance.open_map_data != value:
+            raise serializers.ValidationError(
+                "This cannot change after a source is added, because it decides where its data is kept."
+            )
+        return value
+
+
+class NearbySerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    layer = serializers.CharField()
+    type = serializers.CharField(allow_null=True)
+    level = serializers.IntegerField(allow_null=True)
+    name_en = serializers.CharField()
+    name_mr = serializers.CharField()
+    lines = serializers.ListField(
+        child=serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
+    )
+
+
+class PlaceNameSerializer(serializers.ModelSerializer):
+    approved = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PlaceName
+        fields = ["language", "text", "approved"]
+
+    def get_approved(self, name) -> bool:
+        return name.approved_at is not None
+
+
+class PlaceSerializer(serializers.ModelSerializer):
+    names = PlaceNameSerializer(many=True)
+    type = LocationTypeSerializer()
+    city = serializers.CharField(source="city_id")
+    source = SourceSerializer()
+    longitude = serializers.FloatField(source="position.x")
+    latitude = serializers.FloatField(source="position.y")
+    retired = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Place
+        fields = [
+            "uid", "city", "type", "names", "priority", "owner", "sector", "source", "source_ref", "data_date",
+            "last_verified", "version", "longitude", "latitude", "retired",
+        ]  # fmt: skip
+
+    def get_retired(self, place: Record) -> bool:
+        return place.retired_at is not None
+
+
+class CityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    queryset = City.objects.all()
+    serializer_class = CitySerializer
+    pagination_class = None
+
+
+class LocationTypeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    queryset = LocationType.objects.all()
+    serializer_class = LocationTypeSerializer
+    pagination_class = None
+
+
+class SourceViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    queryset = Source.objects.all()
+    serializer_class = SourceSerializer
+    permission_classes = [EditorsWrite]
+    pagination_class = None
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def perform_create(self, serializer):
+        log(self.request.user, "added source", serializer.save())
+
+    def perform_update(self, serializer):
+        before = SourceSerializer(self.get_object()).data
+        log(self.request.user, "changed source", serializer.save(), before)
+
+
+class PlaceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    queryset = Place.objects.select_related("type", "source").prefetch_related("names")
+    serializer_class = PlaceSerializer
+    lookup_field = "uid"
+
+    def get_queryset(self):
+        places = super().get_queryset()
+        if self.action != "list":
+            return places
+        query = self.request.query_params
+        places = places.filter(retired_at=None)
+        if kind := query.get("type"):
+            places = places.filter(type=kind)
+        if city := query.get("city"):
+            places = places.filter(city=city)
+        for word in query.get("search", "").split():
+            named = PlaceName.objects.filter(place=OuterRef("pk"), text__icontains=word)
+            places = places.filter(Q(Exists(named)) | Q(uid__iexact=word))
+        return places
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("search", OpenApiTypes.STR, description="Words in Marathi or English, or a permanent ID"),
+            OpenApiParameter("type", OpenApiTypes.STR),
+            OpenApiParameter("city", OpenApiTypes.STR),
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(responses=NearbySerializer(many=True))
+    @action(detail=True, pagination_class=None)
+    def nearby(self, request, uid=None):
+        place = self.get_object()
+        return Response(surroundings(place.city, place.position, skip=place.uid)[1])
