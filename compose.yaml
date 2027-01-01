@@ -1,0 +1,46 @@
+# The whole of Darsh on one computer. Copy .env.example to .env first.
+x-server: &server
+  build: { context: ., dockerfile: deploy/server.Dockerfile }
+  image: darsh-server
+  restart: unless-stopped
+  environment: &env
+    DARSH_SECRET_KEY: ${DARSH_SECRET_KEY:?Set it in .env}
+    DARSH_HOSTS: ${DARSH_HOSTS:-localhost}
+    DARSH_ORIGINS: ${DARSH_ORIGINS:-http://localhost:8080}
+    DARSH_PROXIES: 1
+    DARSH_INSECURE: ${DARSH_INSECURE:-0}
+    DARSH_DB_SCHEMA: ${DARSH_DB_SCHEMA:-}
+    DATABASE_URL: ${DATABASE_URL:-postgres://darsh:${POSTGRES_PASSWORD:?Set it in .env}@db:5432/darsh}
+  volumes: ['files:/files']
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    environment: { POSTGRES_USER: darsh, POSTGRES_DB: darsh, POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}' }
+    volumes: ['db:/var/lib/postgresql']
+    healthcheck: { test: 'pg_isready -U darsh -h 127.0.0.1', interval: 3s, retries: 20 }
+  setup:
+    <<: *server
+    restart: 'no'
+    command: sh -c "python manage.py migrate && python manage.py createcachetable"
+    depends_on: { db: { condition: service_healthy } }
+  server:
+    <<: *server
+    depends_on: { setup: { condition: service_completed_successfully } }
+  worker:
+    <<: *server
+    command: python manage.py procrastinate worker
+    depends_on: { setup: { condition: service_completed_successfully } }
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    environment: { DARSH_ADDRESS: '${DARSH_ADDRESS:-:80}' }
+    ports: ['${DARSH_PORT:-8080}:80', '${DARSH_TLS_PORT:-8443}:443']
+    volumes: ['certificates:/data']
+    depends_on: [server]
+
+volumes:
+  db:
+  files:
+  certificates:

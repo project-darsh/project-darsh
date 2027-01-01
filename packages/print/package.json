@@ -1,0 +1,17 @@
+{
+  "name": "@darsh/print",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "sample": "node src/cli.ts --sample",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@darsh/engine": "workspace:*",
+    "harfbuzzjs": "1.6.4"
+  }
+}

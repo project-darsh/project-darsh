@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+**/dist
+**/.venv
+.git
+.env
+out
+server/media
+server/static
+**/__pycache__

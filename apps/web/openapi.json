@@ -1,0 +1,1832 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Darsh",
+        "version": "1"
+    },
+    "paths": {
+        "/api/cities": {
+            "get": {
+                "operationId": "cities_list",
+                "tags": [
+                    "cities"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/City"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports": {
+            "get": {
+                "operationId": "imports_list",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedImportList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "imports_create",
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{import_id}/differences": {
+            "get": {
+                "operationId": "imports_differences_list",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedDifferenceList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{import_id}/differences/{id}": {
+            "patch": {
+                "operationId": "imports_differences_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this difference.",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedDifferenceRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedDifferenceRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedDifferenceRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Difference"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{import_id}/differences/{id}/map": {
+            "get": {
+                "operationId": "imports_differences_map_retrieve",
+                "description": "The old and new position with the streets around them, in metres from the middle of the small map.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this difference.",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DifferenceMap"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{import_id}/differences/choose": {
+            "post": {
+                "operationId": "imports_differences_choose_create",
+                "description": "Include or leave out every change, or every change of one kind.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChooseRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChooseRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChooseRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}": {
+            "get": {
+                "operationId": "imports_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}/accept": {
+            "post": {
+                "operationId": "imports_accept_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}/cancel": {
+            "post": {
+                "operationId": "imports_cancel_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}/reject": {
+            "post": {
+                "operationId": "imports_reject_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RejectRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RejectRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}/send": {
+            "post": {
+                "operationId": "imports_send_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/location-types": {
+            "get": {
+                "operationId": "location_types_list",
+                "tags": [
+                    "location-types"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LocationType"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/places": {
+            "get": {
+                "operationId": "places_list",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "city",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "search",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Words in Marathi or English, or a permanent ID"
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "type",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "places"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPlaceList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/places/{uid}": {
+            "get": {
+                "operationId": "places_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "places"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Place"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/places/{uid}/nearby": {
+            "get": {
+                "operationId": "places_nearby_list",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "places"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Nearby"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/session": {
+            "get": {
+                "operationId": "session_retrieve",
+                "tags": [
+                    "session"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Session"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "session_create",
+                "tags": [
+                    "session"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Session"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "session_destroy",
+                "tags": [
+                    "session"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/sources": {
+            "get": {
+                "operationId": "sources_list",
+                "tags": [
+                    "sources"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Source"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "sources_create",
+                "tags": [
+                    "sources"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SourceRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SourceRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SourceRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Source"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/sources/{id}": {
+            "patch": {
+                "operationId": "sources_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this source.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "sources"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSourceRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSourceRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSourceRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Source"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Change": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "before": {},
+                    "after": {},
+                    "metres": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "direction": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "field"
+                ]
+            },
+            "ChangeKindEnum": {
+                "enum": [
+                    "new",
+                    "changed",
+                    "missing",
+                    "returned"
+                ],
+                "type": "string",
+                "description": "* `new` - New\n* `changed` - Changed\n* `missing` - Missing in file\n* `returned` - Back in the file"
+            },
+            "ChangeRequest": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "before": {},
+                    "after": {},
+                    "metres": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "direction": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "field"
+                ]
+            },
+            "ChooseKindEnum": {
+                "enum": [
+                    "new",
+                    "changed",
+                    "missing",
+                    "returned"
+                ],
+                "type": "string",
+                "description": "* `new` - new\n* `changed` - changed\n* `missing` - missing\n* `returned` - returned"
+            },
+            "ChooseRequest": {
+                "type": "object",
+                "properties": {
+                    "include": {
+                        "type": "boolean"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ChooseKindEnum"
+                    }
+                },
+                "required": [
+                    "include"
+                ]
+            },
+            "City": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "maxLength": 3
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "name_mr": {
+                        "type": "string",
+                        "maxLength": 80
+                    }
+                },
+                "required": [
+                    "code",
+                    "name_en",
+                    "name_mr"
+                ]
+            },
+            "Counts": {
+                "type": "object",
+                "properties": {
+                    "new": {
+                        "type": "integer"
+                    },
+                    "changed": {
+                        "type": "integer"
+                    },
+                    "missing": {
+                        "type": "integer"
+                    },
+                    "returned": {
+                        "type": "integer"
+                    },
+                    "included": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "changed",
+                    "included",
+                    "missing",
+                    "new",
+                    "returned"
+                ]
+            },
+            "Difference": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ChangeKindEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "source_ref": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "name_mr": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "type": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "changes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Change"
+                        },
+                        "readOnly": true
+                    },
+                    "doubtful": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Looks like a different place with the same ID."
+                    },
+                    "include": {
+                        "type": "boolean"
+                    },
+                    "applied": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "applied",
+                    "changes",
+                    "doubtful",
+                    "id",
+                    "kind",
+                    "name_en",
+                    "name_mr",
+                    "source_ref",
+                    "type",
+                    "uid"
+                ]
+            },
+            "DifferenceMap": {
+                "type": "object",
+                "properties": {
+                    "before": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                }
+                            }
+                        }
+                    },
+                    "after": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                }
+                            }
+                        }
+                    },
+                    "nearby": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Nearby"
+                        }
+                    }
+                },
+                "required": [
+                    "after",
+                    "before",
+                    "nearby"
+                ]
+            },
+            "Import": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/Source"
+                    },
+                    "layer": {
+                        "$ref": "#/components/schemas/LayerEnum"
+                    },
+                    "data_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Date of the data"
+                    },
+                    "file_name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportStatusEnum"
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "What went wrong, or why it was rejected."
+                    },
+                    "records": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "unchanged": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "matched_by": {
+                        "type": "string",
+                        "description": "The column that holds the source's own IDs.",
+                        "maxLength": 100
+                    },
+                    "problems": {
+                        "description": "Rows that were left out, and why."
+                    },
+                    "problem_count": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "uploaded_by": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "decided_by": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "decided_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "counts": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Counts"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "may_edit": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "may_decide": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "city",
+                    "counts",
+                    "created_at",
+                    "data_date",
+                    "file_name",
+                    "id",
+                    "layer",
+                    "may_decide",
+                    "may_edit",
+                    "source",
+                    "uploaded_by"
+                ]
+            },
+            "ImportStatusEnum": {
+                "enum": [
+                    "reading",
+                    "failed",
+                    "ready",
+                    "sent",
+                    "applying",
+                    "accepted",
+                    "rejected",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `reading` - Reading the file\n* `failed` - Could not be read\n* `ready` - Ready to check\n* `sent` - Waiting for approval\n* `applying` - Updating the register\n* `accepted` - Accepted\n* `rejected` - Rejected\n* `cancelled` - Cancelled"
+            },
+            "LanguageEnum": {
+                "enum": [
+                    "en",
+                    "mr"
+                ],
+                "type": "string",
+                "description": "* `en` - English\n* `mr` - Marathi"
+            },
+            "LayerEnum": {
+                "enum": [
+                    "places",
+                    "stops",
+                    "streets",
+                    "buildings",
+                    "parks",
+                    "water",
+                    "metro"
+                ],
+                "type": "string",
+                "description": "* `places` - Places\n* `stops` - Bus stops\n* `streets` - Streets\n* `buildings` - Buildings\n* `parks` - Parks\n* `water` - Water\n* `metro` - Metro line"
+            },
+            "LocationType": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "name_mr": {
+                        "type": "string",
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "code",
+                    "name_en",
+                    "name_mr"
+                ]
+            },
+            "Nearby": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string"
+                    },
+                    "layer": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "level": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "name_en": {
+                        "type": "string"
+                    },
+                    "name_mr": {
+                        "type": "string"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "layer",
+                    "level",
+                    "lines",
+                    "name_en",
+                    "name_mr",
+                    "type",
+                    "uid"
+                ]
+            },
+            "PaginatedDifferenceList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Difference"
+                        }
+                    }
+                }
+            },
+            "PaginatedImportList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Import"
+                        }
+                    }
+                }
+            },
+            "PaginatedPlaceList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Place"
+                        }
+                    }
+                }
+            },
+            "PatchedDifferenceRequest": {
+                "type": "object",
+                "properties": {
+                    "include": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PatchedSourceRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "publisher": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "licence": {
+                        "type": "string",
+                        "description": "Without one, the data works in drafts only.",
+                        "maxLength": 120
+                    },
+                    "licence_url": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "credit": {
+                        "type": "string",
+                        "description": "Printed on every map that uses this source.",
+                        "maxLength": 200
+                    },
+                    "open_map_data": {
+                        "type": "boolean",
+                        "title": "From OpenStreetMap",
+                        "description": "Kept in separate tables, because its licence has share-alike duties."
+                    }
+                }
+            },
+            "Person": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "can_edit": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "can_approve": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "can_approve",
+                    "can_edit",
+                    "email",
+                    "id",
+                    "name"
+                ]
+            },
+            "Place": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LocationType"
+                    },
+                    "names": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlaceName"
+                        }
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "description": "1 shows on every map, 5 only on the closest."
+                    },
+                    "owner": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "sector": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/Source"
+                    },
+                    "source_ref": {
+                        "type": "string",
+                        "title": "ID in the source",
+                        "maxLength": 200
+                    },
+                    "data_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Date of the data"
+                    },
+                    "last_verified": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "retired": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "city",
+                    "data_date",
+                    "latitude",
+                    "longitude",
+                    "names",
+                    "retired",
+                    "source",
+                    "type",
+                    "uid"
+                ]
+            },
+            "PlaceName": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "$ref": "#/components/schemas/LanguageEnum"
+                    },
+                    "text": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "approved": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "approved",
+                    "language",
+                    "text"
+                ]
+            },
+            "RejectRequest": {
+                "type": "object",
+                "properties": {
+                    "comment": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "comment"
+                ]
+            },
+            "RoleEnum": {
+                "enum": [
+                    "editor",
+                    "approver",
+                    "admin"
+                ],
+                "type": "string",
+                "description": "* `editor` - Editor\n* `approver` - Approver\n* `admin` - Admin"
+            },
+            "Session": {
+                "type": "object",
+                "properties": {
+                    "user": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Person"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "user"
+                ]
+            },
+            "SignInRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "minLength": 1
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "Source": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "publisher": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "licence": {
+                        "type": "string",
+                        "description": "Without one, the data works in drafts only.",
+                        "maxLength": 120
+                    },
+                    "licence_url": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "credit": {
+                        "type": "string",
+                        "description": "Printed on every map that uses this source.",
+                        "maxLength": 200
+                    },
+                    "open_map_data": {
+                        "type": "boolean",
+                        "title": "From OpenStreetMap",
+                        "description": "Kept in separate tables, because its licence has share-alike duties."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "SourceRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "publisher": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "licence": {
+                        "type": "string",
+                        "description": "Without one, the data works in drafts only.",
+                        "maxLength": 120
+                    },
+                    "licence_url": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                                "maxLength": 200
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "credit": {
+                        "type": "string",
+                        "description": "Printed on every map that uses this source.",
+                        "maxLength": 200
+                    },
+                    "open_map_data": {
+                        "type": "boolean",
+                        "title": "From OpenStreetMap",
+                        "description": "Kept in separate tables, because its licence has share-alike duties."
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "UploadRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary"
+                    },
+                    "city": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "source": {
+                        "type": "integer"
+                    },
+                    "layer": {
+                        "$ref": "#/components/schemas/LayerEnum"
+                    },
+                    "data_date": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Date of the data"
+                    }
+                },
+                "required": [
+                    "city",
+                    "data_date",
+                    "file",
+                    "layer",
+                    "source"
+                ]
+            }
+        },
+        "securitySchemes": {
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionid"
+            }
+        }
+    }
+}

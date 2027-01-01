@@ -1,0 +1,23 @@
+# DARSH_ADDRESS is ":80" on one computer, or the web address of a server, for which Caddy fetches a certificate.
+{$DARSH_ADDRESS::80} {
+	encode zstd gzip
+	request_body {
+		max_size 55MB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		-Server
+	}
+	@server path /api/* /django-admin/* /static/*
+	handle @server {
+		reverse_proxy server:8000
+	}
+	handle {
+		root * /srv
+		header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'"
+		try_files {path} /index.html
+		file_server
+	}
+}

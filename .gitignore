@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.venv
+__pycache__
+*.pyc
+/server/media
+/server/static
+.pytest_cache
+.ruff_cache
+/out
+test-results

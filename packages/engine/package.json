@@ -1,0 +1,14 @@
+{
+  "name": "@darsh/engine",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sample": "./src/sample/index.ts"
+  },
+  "scripts": {
+    "sample-data": "node src/sample/export.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  }
+}
