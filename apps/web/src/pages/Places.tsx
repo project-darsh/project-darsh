@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useApi, type LocationType, type Nearby, type Page, type Place } from '../api';
+import { useApi, type LocationType, type CanvasLink, type Nearby, type Page, type Place } from '../api';
 import { MiniMap } from '../parts/MiniMap';
 import { Names, Pager, Pill, Problem } from '../parts/ui';
 import { count, date, T } from '../text';
@@ -123,6 +123,7 @@ export function Places() {
 function PlacePanel({ uid }: { uid: string }) {
   const place = useApi<Place>(`places/${encodeURIComponent(uid)}`);
   const nearby = useApi<Nearby[]>(`places/${encodeURIComponent(uid)}/nearby`);
+  const maps = useApi<Page<CanvasLink>>(`canvases?size=20&uses=${encodeURIComponent(uid)}`);
   const p = place.data;
   if (!p)
     return (
@@ -171,6 +172,22 @@ function PlacePanel({ uid }: { uid: string }) {
             </div>
           ))}
         </dl>
+        {!!maps.data?.count && (
+          <>
+            <p>
+              <b>On {count(maps.data.count, 'canvas', 'canvases')}</b>
+            </p>
+            <ul>
+              {maps.data.results.map((c) => (
+                <li key={c.uid}>
+                  <Link to={`/canvas/${c.uid}`}>
+                    {c.project}, {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </aside>
   );

@@ -1,5 +1,6 @@
 import type { Canvas, Colour, FrameLayer, Layer, LocationType, PackItem, Point, Scene, Style } from './types.ts';
 
+/** Layer names for the types that have a symbol and colour of their own. */
 export const LOCATION_TYPES: Record<LocationType, string> = {
   metro: 'Metro',
   stop: 'Bus stops',
@@ -27,6 +28,7 @@ export function color(scene: Scene, canvas: Canvas, layer: Layer, key = colorKey
     canvas.colors[key] ||
     scene.project.colors[key] ||
     (style ?? styleOf(scene, canvas)).colors[key] ||
+    (style ?? styleOf(scene, canvas)).colors.accent ||
     '#888888'
   );
 }

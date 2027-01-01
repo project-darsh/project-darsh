@@ -1,9 +1,9 @@
 import { useId } from 'react';
-import { sampleScene } from '@darsh/engine/sample';
+import { STARTER_STYLES } from '@darsh/engine';
 import type { Nearby } from '../api';
 
 // The small map uses the colours of the Light style, so it looks like the maps it feeds.
-const C = sampleScene().styles[0].colors;
+const C = STARTER_STYLES[0].colors;
 const ROAD: Record<number, [string, number]> = {
   1: [C.mainroad, 11],
   2: [C.midroad, 8],

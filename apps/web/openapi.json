@@ -5,6 +5,364 @@
         "version": "1"
     },
     "paths": {
+        "/api/canvases": {
+            "get": {
+                "operationId": "canvases_list",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "uses",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "A permanent ID on the map"
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedCanvasLinkList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}": {
+            "get": {
+                "operationId": "canvases_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Canvas"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "canvases_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Saved"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "canvases_destroy",
+                "description": "Takes a canvas out of its project. An admin can bring it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}/lock": {
+            "post": {
+                "operationId": "canvases_lock_create",
+                "description": "Starts editing, or keeps the lock while the editor stays open.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Lock"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}/unlock": {
+            "post": {
+                "operationId": "canvases_unlock_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LockRequestRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}/versions": {
+            "get": {
+                "operationId": "canvases_versions_list",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Version"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}/versions/{number}": {
+            "get": {
+                "operationId": "canvases_versions_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "number",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VersionScene"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/cities": {
             "get": {
                 "operationId": "cities_list",
@@ -555,6 +913,59 @@
                 }
             }
         },
+        "/api/map-data": {
+            "get": {
+                "operationId": "map_data_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "box",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "west,south,east,north in metres",
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "city",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "layers",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Such as streets,parks,places",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "map-data"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MapData"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/places": {
             "get": {
                 "operationId": "places_list",
@@ -689,6 +1100,239 @@
                                     "items": {
                                         "$ref": "#/components/schemas/Nearby"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/projects": {
+            "get": {
+                "operationId": "projects_list",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedProjectList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "projects_create",
+                "tags": [
+                    "projects"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProjectRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProjectRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProjectRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Project"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/projects/{uid}": {
+            "get": {
+                "operationId": "projects_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "projects_partial_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjectChangeRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjectChangeRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedProjectChangeRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Project"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/projects/{uid}/canvases": {
+            "post": {
+                "operationId": "projects_canvases_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCanvasRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCanvasRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCanvasRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CanvasLink"
                                 }
                             }
                         },
@@ -913,6 +1557,146 @@
     },
     "components": {
         "schemas": {
+            "Canvas": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "project": {
+                        "$ref": "#/components/schemas/CanvasProject"
+                    },
+                    "format": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0
+                    },
+                    "scene": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "name",
+                    "project",
+                    "saved_by",
+                    "scene",
+                    "uid"
+                ]
+            },
+            "CanvasCard": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "scene": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "name",
+                    "saved_by",
+                    "scene",
+                    "uid"
+                ]
+            },
+            "CanvasLink": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "project": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "project",
+                    "uid"
+                ]
+            },
+            "CanvasProject": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "colors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "canvases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CanvasLink"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "canvases",
+                    "city",
+                    "colors",
+                    "name",
+                    "uid"
+                ]
+            },
             "Change": {
                 "type": "object",
                 "properties": {
@@ -1004,9 +1788,17 @@
                     "name_mr": {
                         "type": "string",
                         "maxLength": 80
+                    },
+                    "centre": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        },
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "centre",
                     "code",
                     "name_en",
                     "name_mr"
@@ -1310,6 +2102,248 @@
                     "name_mr"
                 ]
             },
+            "Lock": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "Empty when someone else is editing."
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "held_by": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Who else is editing."
+                    },
+                    "mine": {
+                        "type": "boolean",
+                        "description": "The other editor is you, in another window."
+                    }
+                },
+                "required": [
+                    "held_by",
+                    "mine",
+                    "token",
+                    "version"
+                ]
+            },
+            "LockRequestRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "take_over": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Take it from your own other window."
+                    }
+                }
+            },
+            "MapData": {
+                "type": "object",
+                "properties": {
+                    "streets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapStreet"
+                        }
+                    },
+                    "buildings": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                },
+                                "maxItems": 2,
+                                "minItems": 2
+                            }
+                        }
+                    },
+                    "parks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapPark"
+                        }
+                    },
+                    "waterLines": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                },
+                                "maxItems": 2,
+                                "minItems": 2
+                            }
+                        }
+                    },
+                    "waterAreas": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                },
+                                "maxItems": 2,
+                                "minItems": 2
+                            }
+                        }
+                    },
+                    "metroLines": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                },
+                                "maxItems": 2,
+                                "minItems": 2
+                            }
+                        }
+                    },
+                    "places": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapPlace"
+                        }
+                    },
+                    "credits": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "data_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "buildings",
+                    "credits",
+                    "data_date",
+                    "metroLines",
+                    "parks",
+                    "places",
+                    "streets",
+                    "waterAreas",
+                    "waterLines"
+                ]
+            },
+            "MapPark": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "rings": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "format": "double"
+                                },
+                                "maxItems": 2,
+                                "minItems": 2
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "rings"
+                ]
+            },
+            "MapPlace": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "en": {
+                        "type": "string"
+                    },
+                    "mr": {
+                        "type": "string"
+                    },
+                    "x": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "y": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "en",
+                    "id",
+                    "mr",
+                    "type",
+                    "x",
+                    "y"
+                ]
+            },
+            "MapStreet": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "lvl": {
+                        "type": "integer"
+                    },
+                    "en": {
+                        "type": "string"
+                    },
+                    "mr": {
+                        "type": "string"
+                    },
+                    "pts": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "number",
+                                "format": "double"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2
+                        }
+                    }
+                },
+                "required": [
+                    "en",
+                    "id",
+                    "lvl",
+                    "mr",
+                    "pts"
+                ]
+            },
             "Nearby": {
                 "type": "object",
                 "properties": {
@@ -1356,6 +2390,55 @@
                     "type",
                     "uid"
                 ]
+            },
+            "NewCanvasRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "scene": {
+                        "type": "object",
+                        "additionalProperties": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "scene"
+                ]
+            },
+            "PaginatedCanvasLinkList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CanvasLink"
+                        }
+                    }
+                }
             },
             "PaginatedDifferenceList": {
                 "type": "object",
@@ -1450,11 +2533,60 @@
                     }
                 }
             },
+            "PaginatedProjectList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Project"
+                        }
+                    }
+                }
+            },
             "PatchedDifferenceRequest": {
                 "type": "object",
                 "properties": {
                     "include": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "PatchedProjectChangeRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "colors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "nullable": true
+                        },
+                        "description": "Only the colours that change. null goes back to the style."
                     }
                 }
             },
@@ -1601,6 +2733,13 @@
                         "type": "number",
                         "format": "double"
                     },
+                    "metres": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        },
+                        "readOnly": true
+                    },
                     "retired": {
                         "type": "boolean",
                         "readOnly": true
@@ -1611,6 +2750,7 @@
                     "data_date",
                     "latitude",
                     "longitude",
+                    "metres",
                     "names",
                     "retired",
                     "source",
@@ -1639,6 +2779,114 @@
                     "text"
                 ]
             },
+            "Project": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "canvas_count": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "created_by": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "canvas_count",
+                    "city",
+                    "created_at",
+                    "created_by",
+                    "name",
+                    "uid"
+                ]
+            },
+            "ProjectDetail": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "canvas_count": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "created_by": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "colors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "canvases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CanvasCard"
+                        }
+                    }
+                },
+                "required": [
+                    "canvas_count",
+                    "canvases",
+                    "city",
+                    "colors",
+                    "created_at",
+                    "created_by",
+                    "name",
+                    "uid"
+                ]
+            },
+            "ProjectRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "city": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "city",
+                    "name"
+                ]
+            },
             "RejectRequest": {
                 "type": "object",
                 "properties": {
@@ -1660,6 +2908,56 @@
                 ],
                 "type": "string",
                 "description": "* `editor` - Editor\n* `approver` - Approver\n* `admin` - Admin"
+            },
+            "SaveRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "The version these changes started from."
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "scene": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "separate": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Keep the last version as its own entry."
+                    }
+                },
+                "required": [
+                    "name",
+                    "scene",
+                    "token",
+                    "version"
+                ]
+            },
+            "Saved": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "saved_at",
+                    "version"
+                ]
             },
             "Session": {
                 "type": "object",
@@ -1818,6 +3116,73 @@
                     "file",
                     "layer",
                     "source"
+                ]
+            },
+            "Version": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "description": "The canvas version that this entry holds."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "name",
+                    "number",
+                    "saved_at",
+                    "saved_by"
+                ]
+            },
+            "VersionScene": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "description": "The canvas version that this entry holds."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "format": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0
+                    },
+                    "scene": {
+                        "type": "object",
+                        "additionalProperties": true
+                    }
+                },
+                "required": [
+                    "format",
+                    "name",
+                    "number",
+                    "saved_at",
+                    "saved_by",
+                    "scene"
                 ]
             }
         },

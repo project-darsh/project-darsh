@@ -69,8 +69,8 @@ export function makeData(version = 1): MapData {
       ] as Point[]
     ).map((p) => warp(...p));
   const parks = [
-    { id: 'pk1', pts: box(105, -270, 370, -108) },
-    { id: 'pk2', pts: box(-560, 300, -390, 460) },
+    { id: 'pk1', rings: [box(105, -270, 370, -108)] },
+    { id: 'pk2', rings: [box(-560, 300, -390, 460)] },
   ];
   const river: Point[] = [];
   for (let t = -R; t <= R; t += 40) river.push([t, 640 + 90 * Math.sin(t / 380)]);
@@ -107,5 +107,16 @@ export function makeData(version = 1): MapData {
       m.x + d,
       m.y + d * 0.45 + 60 * Math.sin(d / 500),
     ]);
-  return { version, station, metroline, streets, buildings, parks, river, places };
+  return {
+    credit: 'Made-up data for testing. Not a real place.',
+    versionLine: `Test version, data v${version}. Not for public use.`,
+    station,
+    metroLines: [metroline],
+    streets,
+    buildings,
+    parks,
+    waterLines: [river],
+    waterAreas: [],
+    places,
+  };
 }

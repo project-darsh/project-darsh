@@ -4,6 +4,104 @@
  */
 
 export interface paths {
+    "/api/canvases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["canvases_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["canvases_retrieve"];
+        put: operations["canvases_update"];
+        post?: never;
+        /** @description Takes a canvas out of its project. An admin can bring it back. */
+        delete: operations["canvases_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Starts editing, or keeps the lock while the editor stays open. */
+        post: operations["canvases_lock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["canvases_unlock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["canvases_versions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["canvases_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cities": {
         parameters: {
             query?: never;
@@ -198,6 +296,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["map_data_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/places": {
         parameters: {
             query?: never;
@@ -240,6 +354,54 @@ export interface paths {
         get: operations["places_nearby_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_list"];
+        put?: never;
+        post: operations["projects_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["projects_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{uid}/canvases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_canvases_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,6 +460,48 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Canvas: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            project: components["schemas"]["CanvasProject"];
+            format?: number;
+            scene: {
+                [key: string]: unknown;
+            };
+            version?: number;
+            saved_by: string;
+            /** Format: date-time */
+            saved_at?: string;
+        };
+        CanvasCard: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            version?: number;
+            scene: {
+                [key: string]: unknown;
+            };
+            saved_by: string;
+            /** Format: date-time */
+            saved_at?: string;
+        };
+        CanvasLink: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            project: string;
+        };
+        CanvasProject: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            city: string;
+            colors: {
+                [key: string]: string;
+            };
+            readonly canvases: components["schemas"]["CanvasLink"][];
+        };
         Change: {
             field: string;
             before?: unknown;
@@ -338,6 +542,7 @@ export interface components {
             code: string;
             name_en: string;
             name_mr: string;
+            readonly centre: number[];
         };
         Counts: {
             new: number;
@@ -430,6 +635,56 @@ export interface components {
             name_en: string;
             name_mr: string;
         };
+        Lock: {
+            /** @description Empty when someone else is editing. */
+            token: string;
+            version: number;
+            /** @description Who else is editing. */
+            held_by: string | null;
+            /** @description The other editor is you, in another window. */
+            mine: boolean;
+        };
+        LockRequestRequest: {
+            token?: string;
+            /**
+             * @description Take it from your own other window.
+             * @default false
+             */
+            take_over: boolean;
+        };
+        MapData: {
+            streets: components["schemas"]["MapStreet"][];
+            buildings: number[][][];
+            parks: components["schemas"]["MapPark"][];
+            waterLines: number[][][];
+            waterAreas: number[][][];
+            metroLines: number[][][];
+            places: components["schemas"]["MapPlace"][];
+            credits: string[];
+            /** Format: date */
+            data_date: string | null;
+        };
+        MapPark: {
+            id: string;
+            rings: number[][][];
+        };
+        MapPlace: {
+            id: string;
+            type: string;
+            en: string;
+            mr: string;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        MapStreet: {
+            id: string;
+            lvl: number;
+            en: string;
+            mr: string;
+            pts: number[][];
+        };
         Nearby: {
             uid: string;
             layer: string;
@@ -438,6 +693,27 @@ export interface components {
             name_en: string;
             name_mr: string;
             lines: number[][][];
+        };
+        NewCanvasRequest: {
+            name: string;
+            scene: {
+                [key: string]: unknown;
+            };
+        };
+        PaginatedCanvasLinkList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CanvasLink"][];
         };
         PaginatedDifferenceList: {
             /** @example 123 */
@@ -484,8 +760,30 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Place"][];
         };
+        PaginatedProjectList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Project"][];
+        };
         PatchedDifferenceRequest: {
             include?: boolean;
+        };
+        PatchedProjectChangeRequest: {
+            name?: string;
+            /** @description Only the colours that change. null goes back to the style. */
+            colors?: {
+                [key: string]: string | null;
+            };
         };
         PatchedSourceRequest: {
             name?: string;
@@ -535,12 +833,41 @@ export interface components {
             longitude: number;
             /** Format: double */
             latitude: number;
+            readonly metres: number[];
             readonly retired: boolean;
         };
         PlaceName: {
             language: components["schemas"]["LanguageEnum"];
             text: string;
             readonly approved: boolean;
+        };
+        Project: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            city: string;
+            readonly canvas_count: number;
+            readonly created_by: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ProjectDetail: {
+            /** Permanent ID */
+            readonly uid: string;
+            name: string;
+            city: string;
+            readonly canvas_count: number;
+            readonly created_by: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            colors: {
+                [key: string]: string;
+            };
+            canvases: components["schemas"]["CanvasCard"][];
+        };
+        ProjectRequest: {
+            name: string;
+            city: string;
         };
         RejectRequest: {
             comment: string;
@@ -552,6 +879,25 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "editor" | "approver" | "admin";
+        SaveRequest: {
+            token: string;
+            /** @description The version these changes started from. */
+            version: number;
+            name: string;
+            scene: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description Keep the last version as its own entry.
+             * @default false
+             */
+            separate: boolean;
+        };
+        Saved: {
+            version: number;
+            /** Format: date-time */
+            saved_at: string;
+        };
         Session: {
             user: components["schemas"]["Person"] | null;
         };
@@ -601,6 +947,26 @@ export interface components {
              */
             data_date: string;
         };
+        Version: {
+            /** @description The canvas version that this entry holds. */
+            number: number;
+            name: string;
+            saved_by: string;
+            /** Format: date-time */
+            saved_at: string;
+        };
+        VersionScene: {
+            /** @description The canvas version that this entry holds. */
+            number: number;
+            name: string;
+            saved_by: string;
+            /** Format: date-time */
+            saved_at: string;
+            format: number;
+            scene: {
+                [key: string]: unknown;
+            };
+        };
     };
     responses: never;
     parameters: never;
@@ -610,6 +976,196 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    canvases_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                size?: number;
+                /** @description A permanent ID on the map */
+                uses?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCanvasLinkList"];
+                };
+            };
+        };
+    };
+    canvases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Canvas"];
+                };
+            };
+        };
+    };
+    canvases_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveRequest"];
+                "multipart/form-data": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+        };
+    };
+    canvases_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    canvases_lock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LockRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LockRequestRequest"];
+                "multipart/form-data": components["schemas"]["LockRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lock"];
+                };
+            };
+        };
+    };
+    canvases_unlock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LockRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LockRequestRequest"];
+                "multipart/form-data": components["schemas"]["LockRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    canvases_versions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Version"][];
+                };
+            };
+        };
+    };
+    canvases_versions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionScene"];
+                };
+            };
+        };
+    };
     cities_list: {
         parameters: {
             query?: never;
@@ -915,6 +1471,31 @@ export interface operations {
             };
         };
     };
+    map_data_retrieve: {
+        parameters: {
+            query: {
+                /** @description west,south,east,north in metres */
+                box: string;
+                city: string;
+                /** @description Such as streets,parks,places */
+                layers: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapData"];
+                };
+            };
+        };
+    };
     places_list: {
         parameters: {
             query?: {
@@ -981,6 +1562,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Nearby"][];
+                };
+            };
+        };
+    };
+    projects_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProjectList"];
+                };
+            };
+        };
+    };
+    projects_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProjectRequest"];
+                "multipart/form-data": components["schemas"]["ProjectRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+        };
+    };
+    projects_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+        };
+    };
+    projects_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProjectChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProjectChangeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedProjectChangeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+        };
+    };
+    projects_canvases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCanvasRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NewCanvasRequest"];
+                "multipart/form-data": components["schemas"]["NewCanvasRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanvasLink"];
                 };
             };
         };

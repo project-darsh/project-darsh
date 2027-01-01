@@ -43,6 +43,9 @@ const MARK_SIZE: Record<LocationType, number> = {
   school: 1.8,
   garden: 1.9,
 };
+/** For types that have no symbol yet. */
+const markOf = (type: LocationType) => MARK[type] ?? MARK.stop;
+const markSize = (type: LocationType) => MARK_SIZE[type] ?? MARK_SIZE.stop;
 const ROAD_COLOUR = { 1: 'mainroad', 2: 'midroad', 3: 'streets', 4: 'paths' } as const;
 const ROAD_WIDTH = { 1: 4.4, 2: 3, 3: 1.9, 4: 0.8 } as const;
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -117,7 +120,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     walk(canvas!.layers, (l, fr) => {
       if (!fr || l.kind !== 'loc' || fr.hidden || l.hidden) return;
       const at = project(fr);
-      const z = MARK_SIZE[l.src];
+      const z = markSize(l.src);
       for (const p of data.places) {
         if (p.type !== l.src) continue;
         const [x, y] = at(p.x, p.y);
@@ -144,27 +147,49 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   function drawBase(l: BaseLayer, frame: FrameLayer): string {
     const at = project(frame);
     const path = (pts: Point[]) => line(pts.map((p) => at(...p)));
-    const visible = (pts: Point[]) => pts.some((p) => inside(frame, at(...p), 12));
+    const visible = (pts: Point[], area = false) =>
+      touches(
+        frame,
+        pts.map((p) => at(...p)),
+        area,
+      );
+    const outlines = (rings: Point[][]) =>
+      rings
+        .filter((r) => visible(r, true))
+        .map((r) => path(r) + 'Z')
+        .join('');
     const zoom = Math.min(1.4, 2500 / frame.scale);
     switch (l.src) {
       case 'walk': {
-        const [x, y] = at(...data.station);
+        const [x, y] = at(...(data.station ?? [frame.cx, frame.cy]));
         const r = ((l.radius || 400) * 1000) / frame.scale;
         return `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${colorOf(l)}"/>`;
       }
       case 'metroline':
-        return `<path d="${path(data.metroline)}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(1.8 * zoom + 0.6)}" stroke-dasharray="6 2"/>`;
+        return `<path d="${data.metroLines
+          .filter((m) => visible(m))
+          .map(path)
+          .join(
+            '',
+          )}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(1.8 * zoom + 0.6)}" stroke-dasharray="6 2"/>`;
       case 'water':
-        return `<path d="${path(data.river)}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(70000 / frame.scale)}"/>`;
+        return (
+          `<path d="${data.waterLines
+            .filter((w) => visible(w))
+            .map(path)
+            .join('')}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(70000 / frame.scale)}"/>` +
+          (data.waterAreas.length ? `<path d="${outlines(data.waterAreas)}" fill="${colorOf(l)}"/>` : '')
+        );
       case 'parks':
         return data.parks
-          .filter((p) => visible(p.pts))
-          .map((p) => `<path data-id="${esc(p.id)}" d="${path(p.pts)}Z" fill="${colorOf(l)}"/>`)
+          .filter((p) => p.rings.some((r) => visible(r, true)))
+          .map(
+            (p) =>
+              `<path data-id="${esc(p.id)}" d="${p.rings.map((r) => path(r) + 'Z').join('')}" fill="${colorOf(l)}"/>`,
+          )
           .join('');
-      case 'buildings': {
-        const shapes = data.buildings.filter(visible).map((b) => path(b) + 'Z');
-        return `<path d="${shapes.join('')}" fill="${colorOf(l)}"/>`;
-      }
+      case 'buildings':
+        return `<path d="${outlines(data.buildings)}" fill="${colorOf(l)}"/>`;
       case 'streets':
         // Small streets first, so that main roads lie on top.
         return ([4, 3, 2, 1] as const)
@@ -183,14 +208,12 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   function drawStreetNames(l: NamesLayer, frame: FrameLayer): string {
     const at = project(frame);
     const size = (l.size || style.sizes.street) * PT;
+    const named = new Map<string, number>();
     let out = '';
     for (const street of data.streets) {
       if (street.lvl >= 4) continue;
-      const run = longestRun(
-        street.pts.map((p) => at(...p)),
-        (p) => inside(frame, p, -6),
-      );
-      if (run.length < 3) continue;
+      const run = longestRun(closer(street.pts.map((p) => at(...p))), (p) => inside(frame, p, -6));
+      if (run.length < 2) continue;
       const pts = run[0][0] > run.at(-1)![0] ? run.slice().reverse() : run;
       const text = street.en + '\u2002' + street.mr;
       const need = textWidth(text, size);
@@ -211,7 +234,9 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
         .find((from) => !boxes(from).some(clashes));
       if (start === undefined) continue;
       taken.push(...boxes(start));
-      const id = esc(`${canvasId}-${l.id}-${street.id}`);
+      const pieces = (named.get(street.id) ?? 0) + 1;
+      named.set(street.id, pieces);
+      const id = esc(`${canvasId}-${l.id}-${street.id}${pieces > 1 ? `-${pieces}` : ''}`);
       defs.push(`<path id="${id}" d="${line(pts)}"/>`);
       out += `<text data-id="${esc(street.id)}" font-size="${num(size)}" dy="${num(size * 0.34)}"><textPath href="#${id}" startOffset="${num(start)}">${esc(text)}</textPath></text>`;
     }
@@ -221,7 +246,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   function drawLocations(l: LocationLayer, frame: FrameLayer): string {
     const at = project(frame);
     const size = (l.size || (l.src === 'metro' ? style.sizes.station : style.sizes.place)) * PT;
-    const mark = MARK_SIZE[l.src] * (l.scale || 1);
+    const mark = markSize(l.src) * (l.scale || 1);
     const halo = `stroke="${esc(colors.halo)}"`;
     let out = '';
     for (const p of data.places) {
@@ -233,7 +258,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       const symbol =
         l.symbol && findItem(scene, l.symbol)
           ? art(l.symbol, x, y, mark * 2.6, l.keep ? undefined : color(scene, canvas!, l, undefined, style))
-          : `<path d="${MARK[l.src]}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" ${halo} stroke-width="${num(0.5 / mark)}"/>`;
+          : `<path d="${markOf(l.src)}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" ${halo} stroke-width="${num(0.5 / mark)}"/>`;
       let label = '';
       if (l.labels !== false) {
         const w = Math.max(textWidth(p.en, size), textWidth(p.mr, size));
@@ -244,6 +269,9 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
           [x - gap - w, y - h / 2, 'end'],
           [x - w / 2, y - gap - h, 'middle'],
           [x - w / 2, y + gap, 'middle'],
+          // Further away, for a place right under “You are here”.
+          [x - gap - w - 2, y - h / 2, 'end'],
+          [x - w / 2, y + gap + 3, 'middle'],
         ];
         const [left, top, anchor] =
           choices.find(
@@ -316,9 +344,9 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
         );
       }
       case 'credit':
-        return wrap(text(x, y, 8, 'Made-up data for testing. Not a real place.'));
+        return wrap(text(x, y, 8, data.credit));
       case 'version':
-        return wrap(text(x, y, 8, `Test version, data v${data.version}. Not for public use.`));
+        return wrap(text(x, y, 8, data.versionLine));
       case 'qr':
         return wrap(
           `<rect x="${num(x)}" y="${num(y)}" width="24" height="24" fill="none" stroke="${c}" stroke-width=".4" stroke-dasharray="1.5 1"/>` +
@@ -376,6 +404,52 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   const w = canvas.w + 2 * bleed;
   const h = canvas.h + 2 * bleed;
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="${-bleed} ${-bleed} ${w} ${h}"><defs>${defs.join('')}</defs><rect data-paper="1" x="${-bleed}" y="${-bleed}" width="${w}" height="${h}" fill="${esc(colors.paper)}"/>\n${body}</svg>`;
+}
+
+/** Whether a line or an area shows in the frame, also when all its corners lie outside. */
+function touches(frame: FrameLayer, pts: Point[], area: boolean): boolean {
+  if (pts.some((p) => inside(frame, p, 12))) return true;
+  const { x, y, w, h } = frame;
+  const middle: Point = [x + w / 2, y + h / 2];
+  let around = false;
+  for (let i = area ? 0 : 1; i < pts.length; i++) {
+    const a = pts.at(i - 1)!;
+    const b = pts[i];
+    // Cut the line down to the part that lies between the sides, then between the top and bottom.
+    let from = 0;
+    let to = 1;
+    for (const [start, step, low, high] of [
+      [a[0], b[0] - a[0], x, x + w],
+      [a[1], b[1] - a[1], y, y + h],
+    ]) {
+      if (step === 0) {
+        if (start < low || start > high) to = -1;
+        continue;
+      }
+      const ends = [(low - start) / step, (high - start) / step];
+      from = Math.max(from, Math.min(...ends));
+      to = Math.min(to, Math.max(...ends));
+    }
+    if (from <= to) return true;
+    if (a[1] > middle[1] !== b[1] > middle[1]) {
+      if (middle[0] < a[0] + ((middle[1] - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) around = !around;
+    }
+  }
+  return area && around;
+}
+
+/** Adds points to long straight pieces, so that a name can use the part inside the frame. */
+function closer(pts: Point[]): Point[] {
+  const all = pts.slice(0, 1);
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const length = Math.hypot(bx - ax, by - ay);
+    const steps = length > 30 ? Math.min(Math.ceil(length / 10), 2000) : 1;
+    for (let n = 1; n < steps; n++) all.push([ax + ((bx - ax) * n) / steps, ay + ((by - ay) * n) / steps]);
+    all.push(pts[i]);
+  }
+  return all;
 }
 
 /** The longest unbroken stretch of points that pass the test. */

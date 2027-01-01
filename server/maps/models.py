@@ -1,0 +1,86 @@
+from datetime import timedelta
+
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
+from django.db import models
+from django.utils import timezone
+
+from people.models import User
+from register.models import City
+
+LOCK_TIME = timedelta(minutes=2)
+"""An open editor renews its lock well within this time. A closed or sleeping computer lets it run out."""
+ONE_VERSION = timedelta(minutes=10)
+"""Saves by one person within this time of each other's start become one entry in the version list."""
+
+
+class Project(models.Model):
+    """A set of canvases that share colours."""
+
+    uid = models.CharField("permanent ID", max_length=16, unique=True, editable=False)
+    name = models.CharField(max_length=120)
+    city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
+    colors = models.JSONField(default=dict, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.uid})"
+
+
+class Canvas(models.Model):
+    """One finished sheet, usually one face of a sign."""
+
+    uid = models.CharField("permanent ID", max_length=16, unique=True, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="canvases")
+    name = models.CharField(max_length=120)
+    format = models.PositiveSmallIntegerField(default=1)
+    scene = models.JSONField()
+    version = models.PositiveIntegerField(default=1)
+    # Permanent IDs of the map records inside its map frames, to find the maps that a change affects.
+    # Buildings are left out: there are thousands, and nobody corrects them one by one.
+    uses = ArrayField(models.CharField(max_length=16), default=list)
+
+    lock_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    lock_token = models.CharField(max_length=40, blank=True)
+    lock_until = models.DateTimeField(null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    saved_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    saved_at = models.DateTimeField(default=timezone.now)
+    removed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name_plural = "canvases"
+        indexes = [GinIndex(fields=["uses"], name="canvas_uses")]
+
+    def __str__(self):
+        return f"{self.name} ({self.uid})"
+
+    @property
+    def locked(self) -> bool:
+        return bool(self.lock_token and self.lock_until and self.lock_until > timezone.now())
+
+
+class CanvasVersion(models.Model):
+    """What a canvas looked like after a stretch of work by one person."""
+
+    canvas = models.ForeignKey(Canvas, on_delete=models.CASCADE, related_name="versions")
+    number = models.PositiveIntegerField(help_text="The canvas version that this entry holds.")
+    name = models.CharField(max_length=120)
+    format = models.PositiveSmallIntegerField()
+    scene = models.JSONField()
+    saved_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    started_at = models.DateTimeField()
+    saved_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [models.UniqueConstraint(fields=["canvas", "number"], name="one_entry_per_version")]
+
+    def __str__(self):
+        return f"{self.canvas_id} version {self.number}"
