@@ -1,4 +1,16 @@
-import type { Canvas, Colour, FrameLayer, Layer, LocationType, PackItem, Point, Scene, Style } from './types.ts';
+import type {
+  Canvas,
+  Colour,
+  Fonts,
+  FrameLayer,
+  Layer,
+  LocationLayer,
+  LocationType,
+  PackItem,
+  Point,
+  Scene,
+  Style,
+} from './types.ts';
 
 /** Layer names for the types that have a symbol and colour of their own. */
 export const LOCATION_TYPES: Record<LocationType, string> = {
@@ -12,6 +24,21 @@ export const LOCATION_TYPES: Record<LocationType, string> = {
 
 export const styleOf = (scene: Scene, canvas: Canvas): Style =>
   scene.styles.find((s) => s.id === canvas.style.id && s.ver === canvas.style.ver) ?? scene.styles[0];
+
+/** Order of effect: the project, then the style. A text layer can name its own font on top of this. */
+export const fontsOf = (scene: Scene, canvas: Canvas): Fonts => ({
+  ...scene.fonts,
+  ...styleOf(scene, canvas).fonts,
+  ...scene.project.fonts,
+});
+
+/** In place of a pack item: the built-in shape. */
+export const PLAIN = 'plain';
+/** The pack item that stands for a location layer, if it has one. */
+export function symbolOf(scene: Scene, canvas: Canvas, layer: LocationLayer): PackItem | undefined {
+  const id = layer.symbol ?? styleOf(scene, canvas).symbols?.[layer.src]?.item;
+  return id && id !== PLAIN ? findItem(scene, id) : undefined;
+}
 
 /** The style colour a layer uses unless it has its own. */
 export function colorKey(layer: Layer): string {

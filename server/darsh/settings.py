@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "people",
     "register",
     "imports",
+    "library",
     "maps",
 ]
 MIDDLEWARE = [
@@ -133,3 +134,6 @@ MEDIA_ROOT = Path(os.environ.get("DARSH_FILES", BASE_DIR / "media"))
 IMPORT_MAX_BYTES = 50 * 1024 * 1024
 IMPORT_MAX_UNZIPPED = 200 * 1024 * 1024
 IMPORT_MAX_ROWS = 100_000
+
+# A pack can come as many single files.
+DATA_UPLOAD_MAX_NUMBER_FILES = 300

@@ -10,11 +10,13 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } 
 import { CheckImport } from './pages/CheckImport';
 import { Data } from './pages/Data';
 import { EditorPage } from './pages/Editor';
+import { LibraryPage } from './pages/Library';
 import { Login } from './pages/Login';
 import { NewImport } from './pages/NewImport';
 import { Places } from './pages/Places';
 import { ProjectPage } from './pages/Project';
 import { Projects } from './pages/Projects';
+import { StyleMaker } from './pages/StyleMaker';
 import { SessionProvider, useSession, useUser } from './session';
 import { ROLES, T } from './text';
 
@@ -44,6 +46,7 @@ function Shell() {
           <NavLink to="/projects">{T.projects}</NavLink>
           <NavLink to="/places">{T.places}</NavLink>
           <NavLink to="/data">{T.data}</NavLink>
+          <NavLink to="/library">{T.library}</NavLink>
           {user.role === 'admin' && <a href="/django-admin/">{T.lists}</a>}
         </nav>
         <span className="who">
@@ -74,6 +77,9 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/data/new" element={<NewImport />} />
               <Route path="/data/imports/:id" element={<CheckImport />} />
               <Route path="/places/:uid?" element={<Places />} />
+              <Route path="/library" element={<Navigate to="/library/styles" replace />} />
+              <Route path="/library/:tab" element={<LibraryPage />} />
+              <Route path="/library/styles/:uid" element={<StyleMaker />} />
               <Route path="*" element={<h1>{T.noPage}</h1>} />
             </Route>
           </Route>

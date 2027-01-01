@@ -1,0 +1,27 @@
+[
+  { "name": "nothing wrong", "from": "light", "colors": {}, "no_print": [], "fails": [] },
+  {
+    "name": "pale names",
+    "from": "light",
+    "colors": { "streetnames": "#999999", "ink": "#808080" },
+    "no_print": [],
+    "fails": [["names", ["ink", "streetnames"]]]
+  },
+  {
+    "name": "a symbol that is lost on the ground",
+    "from": "dark",
+    "colors": { "toilet": "#1b4069", "bench": "#123456" },
+    "no_print": ["ink"],
+    "fails": [
+      ["symbols", ["toilet", "bench"]],
+      ["print", ["ink", "bench"]]
+    ]
+  },
+  {
+    "name": "red used for something else",
+    "from": "light",
+    "colors": { "hospital": "#d6201f", "metroline": "#dc2a25" },
+    "no_print": [],
+    "fails": [["here", ["hospital", "metroline"]]]
+  }
+]

@@ -46,11 +46,11 @@ class IdCounter(models.Model):
     last = models.PositiveIntegerField(default=0)
 
 
-def new_ids(city: City, letter: str, count: int) -> list[str]:
-    """Reserve permanent IDs such as PUN-P-00208. Call it inside a transaction."""
+def new_ids(code: str, letter: str, count: int) -> list[str]:
+    """Reserve permanent IDs such as PUN-P-00208, where PUN is the city. Call it inside a transaction."""
     if not count:
         return []
-    prefix = f"{city.code}-{letter}"
+    prefix = f"{code}-{letter}"
     IdCounter.objects.get_or_create(prefix=prefix)
     counter = IdCounter.objects.select_for_update().get(prefix=prefix)
     first = counter.last + 1

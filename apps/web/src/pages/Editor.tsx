@@ -4,6 +4,7 @@ import {
   firstFrame,
   LOCATION_TYPES,
   mapLayers,
+  unproject,
   type FrameLayer,
   type Layer,
   type MapData,
@@ -16,10 +17,15 @@ import * as edit from '../editor/layers';
 import { useMapData } from '../editor/mapdata';
 import { NewCanvasDialog } from '../editor/NewCanvasDialog';
 import { Properties } from '../editor/Properties';
-import { draw, fontsReady, sceneOf } from '../editor/scene';
+import { drawCanvas, fontsReady, sceneOf } from '../editor/scene';
 import { countPlaces, fitView, Stage, TRUE_SIZE, zoomAt, type Tool, type View } from '../editor/Stage';
 import { CanvasStore, useStore, type Doc, type State } from '../editor/store';
 import { Versions } from '../editor/Versions';
+import { ElementPanel } from '../editor/ElementPanel';
+import { useFonts } from '../library/fonts';
+import { DRAG } from '../library/Packs';
+import { keepItem, useParts, type KnownItem } from '../library/parts';
+import { sharp } from './Library';
 import { Problem } from '../parts/ui';
 import { useUser } from '../session';
 import { T } from '../text';
@@ -93,17 +99,24 @@ function Editor({ store }: { store: CanvasStore }) {
   const [tool, setTool] = useState<Tool>('select');
   const [view, setView] = useState<View | null>(null);
   const [pointer, setPointer] = useState<{ metres: number } | null>(null);
-  const [open, setOpen] = useState<'add' | 'versions' | 'new' | null>(null);
+  const [open, setOpen] = useState<'add' | 'versions' | 'new' | 'elements' | 'symbol' | null>(null);
   const area = useRef<HTMLDivElement>(null);
   const types = useApi<LocationType[]>('location-types');
   const map = useMapData(canvas.project.city, doc.scene);
   const data = map.data ?? NOTHING;
 
-  const svg = useMemo(
-    () => draw(doc.name, doc.scene, doc.projectColors, data, true),
-    [doc.scene, doc.projectColors, data],
+  useFonts();
+  const library = useParts([doc.scene], [], true);
+  const scene = useMemo(
+    () => sceneOf(doc.name, doc.scene, { colors: doc.projectColors, fonts: doc.projectFonts }, library.parts),
+    [doc, library.parts],
   );
-  const scene = useMemo(() => sceneOf(doc.name, doc.scene, doc.projectColors), [doc]);
+  // The name is not part of the drawing, and a style must not show in the colours of another one while it loads.
+  const last = useRef('');
+  const svg = useMemo(
+    () => (library.ready || library.error ? (last.current = drawCanvas(scene, data, true)) : last.current),
+    [doc.scene, doc.projectColors, doc.projectFonts, library.parts, library.ready, library.error, data],
+  );
   const counts = useMemo(() => {
     const found: Record<string, Map<string, number>> = {};
     const visit = (layers: Layer[], inside?: Map<string, number>) => {
@@ -135,6 +148,45 @@ function Editor({ store }: { store: CanvasStore }) {
       edit.add(s, layer, selection, inFrame ? edit.targetFrame(s, selection) : undefined),
     );
     store.select([layer.id]);
+  };
+  /** Puts a library item on the sheet, or on the ground when a map frame is being worked on. */
+  const placeItem = (item: KnownItem, at?: [number, number]) => {
+    const r = area.current!.getBoundingClientRect();
+    const middle = view && [(r.width / 2 - view.x) / view.zoom, (r.height / 2 - view.y) / view.zoom];
+    const [x, y] = at ?? middle ?? [doc.scene.w / 2, doc.scene.h / 2];
+    const spot = selection.length ? edit.find(doc.scene.layers, selection[0]) : undefined;
+    const frame = spot?.layer.kind === 'frame' ? spot.layer : spot?.frame;
+    const inside = frame && x > frame.x && x < frame.x + frame.w && y > frame.y && y < frame.y + frame.h;
+    const position = inside ? unproject(frame)(x, y) : [x, y];
+    const size = Math.max(5, Math.min(doc.scene.w, doc.scene.h) / 12);
+    keepItem(item);
+    const layer: Layer = {
+      id: edit.newId('element'),
+      name: item.name,
+      kind: 'element',
+      locked: false,
+      hidden: false,
+      items: [
+        {
+          item: item.id,
+          x: Math.round(position[0] * 100) / 100,
+          y: Math.round(position[1] * 100) / 100,
+          size: Math.round(item.png ? Math.min(size, Math.max(1, sharp(item.vb))) : size),
+        },
+      ],
+    };
+    change(`Add ${item.name}`, (s) =>
+      edit.add(s, layer, selection, inside ? (edit.find(s.layers, frame.id)!.layer as FrameLayer) : undefined),
+    );
+    store.select([layer.id]);
+    setTool('select');
+  };
+  const pick = (item: KnownItem) => {
+    if (open !== 'symbol') return placeItem(item);
+    keepItem(item);
+    const id = selection[0];
+    change('Change symbol', (s) => void Object.assign(edit.find(s.layers, id)!.layer, { symbol: item.id }));
+    setOpen(null);
   };
   const actions = {
     remove: () => {
@@ -180,6 +232,7 @@ function Editor({ store }: { store: CanvasStore }) {
         const found = TOOLS.find((t) => t.key === key && (canEdit || !t.changes));
         if (found) return () => setTool(found.tool);
         if (key === '2' && canEdit) return () => setOpen('add');
+        if (key === '3' && canEdit) return () => setOpen(open === 'elements' ? null : 'elements');
       }
       if (!canEdit || !selection.length) return undefined;
       if (ctrl && key === '[') return actions.down;
@@ -274,7 +327,13 @@ function Editor({ store }: { store: CanvasStore }) {
         )}
         <button onClick={() => setOpen('versions')}>Versions</button>
       </header>
-      <Banner state={state} store={store} go={(to) => void go(to)} mapError={map.error} retryMap={map.retry} />
+      <Banner
+        state={state}
+        store={store}
+        go={(to) => void go(to)}
+        mapError={map.error ?? library.error}
+        retryMap={map.error ? map.retry : library.retry}
+      />
       <nav className="tools" aria-label="Tools">
         {TOOLS.filter((t) => canEdit || !t.changes).map((t) => (
           <button
@@ -295,6 +354,16 @@ function Editor({ store }: { store: CanvasStore }) {
           >
             <Icon name="pin" />
             Location
+          </button>
+        )}
+        {canEdit && (
+          <button
+            aria-expanded={open === 'elements'}
+            title="Element (3)"
+            onClick={() => setOpen(open === 'elements' ? null : 'elements')}
+          >
+            <Icon name="star" />
+            Element
           </button>
         )}
       </nav>
@@ -346,7 +415,31 @@ function Editor({ store }: { store: CanvasStore }) {
               change('Add text', (s) => s.layers.unshift(text));
               store.select([id]);
             }}
+            drop={(transfer, at) => {
+              const dragged = transfer.getData(DRAG);
+              if (dragged) placeItem(JSON.parse(dragged) as KnownItem, at);
+            }}
+            resizeElement={(id, size) =>
+              change('Size', (s) => {
+                const l = edit.find(s.layers, id)!.layer;
+                if (l.kind === 'element') l.items[0].size = Math.round(size * 10) / 10;
+              })
+            }
             pointer={setPointer}
+          />
+        )}
+        {canEdit && (open === 'elements' || (open === 'symbol' && layer?.kind === 'loc')) && (
+          <ElementPanel
+            symbolFor={open === 'symbol' ? layer?.name : undefined}
+            place={pick}
+            fonts={doc.projectFonts}
+            setFont={(script, family) =>
+              change('Project font', (_, d) => {
+                if (family) d.projectFonts[script] = family;
+                else delete d.projectFonts[script];
+              })
+            }
+            close={() => setOpen(null)}
           />
         )}
         {map.loading && <span className="updating">Updating the map…</span>}
@@ -424,6 +517,8 @@ function Editor({ store }: { store: CanvasStore }) {
             canEdit={canEdit}
             city={canvas.project.city}
             canvasCount={count}
+            parts={library.parts}
+            chooseSymbol={() => setOpen('symbol')}
           />
         </section>
       </aside>
@@ -457,7 +552,7 @@ function Editor({ store }: { store: CanvasStore }) {
       {open === 'versions' && <Versions store={store} uid={canvas.uid} close={() => setOpen(null)} />}
       {open === 'new' && (
         <NewCanvasDialog
-          project={{ ...canvas.project, colors: doc.projectColors }}
+          project={{ ...canvas.project, colors: doc.projectColors, fonts: doc.projectFonts }}
           close={() => setOpen(null)}
           made={(uid) => go(`/canvas/${uid}`)}
         />

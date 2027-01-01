@@ -1,4 +1,4 @@
-import { color, findItem, firstFrame, project, styleOf, walk } from './scene.ts';
+import { color, findItem, firstFrame, fontsOf, project, styleOf, symbolOf, walk } from './scene.ts';
 import type {
   BaseLayer,
   ElementLayer,
@@ -8,6 +8,7 @@ import type {
   LocationType,
   MapData,
   NamesLayer,
+  PackItem,
   Point,
   Scene,
   SheetLayer,
@@ -100,7 +101,15 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   const defs: string[] = [];
   const layerName = layerNamer();
   const colorOf = (layer: Layer, key?: string) => esc(color(scene, canvas, layer, key, style));
-  const family = `font-family="${esc(`'${scene.fonts.latin}','${scene.fonts.deva}',sans-serif`)}"`;
+  const fonts = fontsOf(scene, canvas);
+  const familyOf = (own?: string) =>
+    `font-family="${esc([...(own ? [own] : []), fonts.latin, fonts.deva].map((f) => `'${f}',`).join('') + 'sans-serif')}"`;
+  const family = familyOf();
+  const edge = 0.28 * (style.halo ?? 1);
+  /** Small map scales leave out the parts that the style says are too small to read. */
+  const shows = (part: string, frame: FrameLayer) => frame.scale <= (style.visible?.[part] ?? Infinity);
+  const bold = (kind: 'street' | 'place') => (style.bold?.includes(kind) ? ' font-weight="700"' : '');
+  const sizeOf = (type: LocationType) => markSize(type) * (style.symbols?.[type]?.size ?? 1);
 
   // Space already used by symbols and names, so that names avoid each other.
   const taken: Box[] = [];
@@ -118,9 +127,9 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       taken.push([x - 5, y - 11, x + 36, y + 6]);
     }
     walk(canvas!.layers, (l, fr) => {
-      if (!fr || l.kind !== 'loc' || fr.hidden || l.hidden) return;
+      if (!fr || l.kind !== 'loc' || fr.hidden || l.hidden || !shows(l.src, fr)) return;
       const at = project(fr);
-      const z = markSize(l.src);
+      const z = sizeOf(l.src);
       for (const p of data.places) {
         if (p.type !== l.src) continue;
         const [x, y] = at(p.x, p.y);
@@ -129,17 +138,13 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     });
   }
 
-  function art(id: string, x: number, y: number, size: number, tint?: string): string {
-    const item = findItem(scene, id);
-    if (!item) return '';
+  function art(item: PackItem, x: number, y: number, size: number, tint?: string): string {
     const [vx, vy, vw, vh] = item.vb;
     const k = size / Math.max(vw, vh);
     let svg = item.svg;
-    if (tint) {
-      svg = svg
-        .replace(/fill="(?!none)[^"]*"/g, `fill="${esc(tint)}"`)
-        .replace(/stroke="(?!none)[^"]*"/g, `stroke="${esc(tint)}"`);
-    }
+    if (item.own) tint = undefined;
+    // White stays white, so that a figure on a coloured square can still be seen.
+    if (tint) svg = svg.replace(/(fill|stroke)="(?!none|#ffffff)[^"]*"/g, `$1="${esc(tint)}"`);
     const place = `translate(${num(x - (vw * k) / 2)} ${num(y - (vh * k) / 2)}) scale(${k.toFixed(5)})`;
     return `<g transform="${place} translate(${-vx} ${-vy})"${tint ? ` fill="${esc(tint)}"` : ''}>${svg}</g>`;
   }
@@ -163,7 +168,14 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       case 'walk': {
         const [x, y] = at(...(data.station ?? [frame.cx, frame.cy]));
         const r = ((l.radius || 400) * 1000) / frame.scale;
-        return `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${colorOf(l)}"/>`;
+        const circle = (look: string) => `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" ${look}/>`;
+        const look = style.walk ?? 'area';
+        return (
+          (look === 'circle' ? '' : circle(`fill="${colorOf(l)}"`)) +
+          (look === 'area'
+            ? ''
+            : circle(`fill="none" stroke="${esc(colors.ink)}" stroke-width=".5" stroke-dasharray="2 1.5"`))
+        );
       }
       case 'metroline':
         return `<path d="${data.metroLines
@@ -171,7 +183,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
           .map(path)
           .join(
             '',
-          )}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(1.8 * zoom + 0.6)}" stroke-dasharray="6 2"/>`;
+          )}" fill="none" stroke="${colorOf(l)}" stroke-width="${num((1.8 * zoom + 0.6) * (style.metroline ?? 1))}" stroke-dasharray="6 2"/>`;
       case 'water':
         return (
           `<path d="${data.waterLines
@@ -191,18 +203,40 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       case 'buildings':
         return `<path d="${outlines(data.buildings)}" fill="${colorOf(l)}"/>`;
       case 'streets':
-        // Small streets first, so that main roads lie on top.
-        return ([4, 3, 2, 1] as const)
-          .flatMap((lvl) =>
-            data.streets
-              .filter((s) => s.lvl === lvl && visible(s.pts))
-              .map(
-                (s) =>
-                  `<path data-id="${esc(s.id)}" d="${path(s.pts)}" fill="none" stroke="${colorOf(l, ROAD_COLOUR[lvl])}" stroke-width="${num(ROAD_WIDTH[lvl] * (zoom * style.sizes.lines))}" stroke-linejoin="round" stroke-linecap="round"/>`,
-              ),
-          )
-          .join('');
+        return drawStreets(l, frame, path, visible, zoom);
     }
+  }
+
+  function drawStreets(
+    l: BaseLayer,
+    frame: FrameLayer,
+    path: (pts: Point[]) => string,
+    visible: (pts: Point[]) => boolean,
+    zoom: number,
+  ): string {
+    const edge = style.streets?.edge ?? 0;
+    // Small streets first, so that main roads lie on top.
+    const levels = ([4, 3, 2, 1] as const)
+      .filter((lvl) => shows(ROAD_COLOUR[lvl], frame))
+      .map((lvl) => ({
+        lvl,
+        width: ROAD_WIDTH[lvl] * (zoom * style.sizes.lines) * (style.streets?.widths?.[lvl - 1] ?? 1),
+        streets: data.streets.filter((s) => s.lvl === lvl && visible(s.pts)),
+      }));
+    const stroke = (pts: Point[], look: string, width: number, id = '') =>
+      `<path ${id}d="${path(pts)}" fill="none" stroke="${look}" stroke-width="${num(width)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // All edges lie below all streets, so that crossings stay open. Footpaths have none.
+    const edges = edge
+      ? levels.flatMap(({ lvl, width, streets }) =>
+          lvl === 4 ? [] : streets.map((s) => stroke(s.pts, esc(colors.streetedge ?? colors.paths), width + 2 * edge)),
+        )
+      : [];
+    return [
+      ...edges,
+      ...levels.flatMap(({ lvl, width, streets }) =>
+        streets.map((s) => stroke(s.pts, colorOf(l, ROAD_COLOUR[lvl]), width, `data-id="${esc(s.id)}" `)),
+      ),
+    ].join('');
   }
 
   function drawStreetNames(l: NamesLayer, frame: FrameLayer): string {
@@ -240,13 +274,14 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       defs.push(`<path id="${id}" d="${line(pts)}"/>`);
       out += `<text data-id="${esc(street.id)}" font-size="${num(size)}" dy="${num(size * 0.34)}"><textPath href="#${id}" startOffset="${num(start)}">${esc(text)}</textPath></text>`;
     }
-    return `<g ${family} fill="${colorOf(l)}" stroke="${esc(colors.halo)}" stroke-width="${num(size * 0.28)}" stroke-linejoin="round" paint-order="stroke">${out}</g>`;
+    return `<g ${family} fill="${colorOf(l)}" stroke="${esc(colors.halo)}" stroke-width="${num(size * edge)}" stroke-linejoin="round" paint-order="stroke"${bold('street')}>${out}</g>`;
   }
 
   function drawLocations(l: LocationLayer, frame: FrameLayer): string {
     const at = project(frame);
     const size = (l.size || (l.src === 'metro' ? style.sizes.station : style.sizes.place)) * PT;
-    const mark = markSize(l.src) * (l.scale || 1);
+    const mark = sizeOf(l.src) * (l.scale || 1);
+    const item = symbolOf(scene, canvas!, l);
     const halo = `stroke="${esc(colors.halo)}"`;
     let out = '';
     for (const p of data.places) {
@@ -255,15 +290,14 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       if (!inside(frame, [x, y], 0)) continue;
       const moved = canvas!.adjust[l.id]?.[p.id] ?? {};
       if (moved.hidden) continue;
-      const symbol =
-        l.symbol && findItem(scene, l.symbol)
-          ? art(l.symbol, x, y, mark * 2.6, l.keep ? undefined : color(scene, canvas!, l, undefined, style))
-          : `<path d="${markOf(l.src)}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" ${halo} stroke-width="${num(0.5 / mark)}"/>`;
+      const symbol = item
+        ? art(item, x, y, mark * 2.6, l.keep ? undefined : color(scene, canvas!, l, undefined, style))
+        : `<path d="${markOf(l.src)}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" ${halo} stroke-width="${num(0.5 / mark)}"/>`;
       let label = '';
-      if (l.labels !== false) {
+      if (l.labels !== false && shows('names', frame)) {
         const w = Math.max(textWidth(p.en, size), textWidth(p.mr, size));
         const h = size * 2.35;
-        const gap = mark + 1;
+        const gap = (item ? mark * 1.3 : mark) + 1;
         const choices: [number, number, 'start' | 'end' | 'middle'][] = [
           [x + gap, y - h / 2, 'start'],
           [x - gap - w, y - h / 2, 'end'],
@@ -282,8 +316,8 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
         const dy = moved.dy || 0;
         taken.push([left + dx, top + dy, left + w + dx, top + h + dy]);
         const row = (text: string, ty: number) =>
-          `<text ${halo} stroke-width="${num(size * 0.28)}" paint-order="stroke" x="${num(tx)}" y="${num(ty)}">${esc(text)}</text>`;
-        label = `<g data-label="${esc(p.id)}" transform="translate(${num(dx)} ${num(dy)})" text-anchor="${anchor}" font-size="${num(size)}"${l.src === 'metro' ? ' font-weight="700"' : ''}>${row(p.en, top + size)}${row(p.mr, top + size * 2.15)}</g>`;
+          `<text ${halo} stroke-width="${num(size * edge)}" paint-order="stroke" x="${num(tx)}" y="${num(ty)}">${esc(text)}</text>`;
+        label = `<g data-label="${esc(p.id)}" transform="translate(${num(dx)} ${num(dy)})" text-anchor="${anchor}" font-size="${num(size)}"${l.src === 'metro' ? ' font-weight="700"' : bold('place')}>${row(p.en, top + size)}${row(p.mr, top + size * 2.15)}</g>`;
       }
       out += `<g data-id="${esc(p.id)}">${symbol}${label}</g>`;
     }
@@ -294,7 +328,8 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     return l.items
       .map((e, i) => {
         const [x, y] = frame ? project(frame)(e.x, e.y) : [e.x, e.y];
-        return `<g data-el="${i}">${art(e.item, x, y, e.size, l.color)}</g>`;
+        const item = findItem(scene, e.item);
+        return `<g data-el="${i}">${item ? art(item, x, y, e.size, l.color) : ''}</g>`;
       })
       .join('');
   }
@@ -305,7 +340,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     const rows = l.text
       .split('\n')
       .map((t, i) => `<text x="${num(x)}" y="${num(y + i * size * 1.3)}">${esc(t)}</text>`);
-    return `<g ${family} fill="${colorOf(l)}" font-size="${num(size)}"${l.bold ? ' font-weight="700"' : ''} data-el="0">${rows.join('')}</g>`;
+    return `<g ${familyOf(l.font)} fill="${colorOf(l)}" font-size="${num(size)}"${l.bold ? ' font-weight="700"' : ''} data-el="0">${rows.join('')}</g>`;
   }
 
   function drawSheetItem(l: SheetLayer): string {
@@ -370,11 +405,11 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       case 'group':
         return paint(l.layers, frame);
       case 'base':
-        return frame ? drawBase(l, frame) : '';
+        return frame && shows(l.src, frame) ? drawBase(l, frame) : '';
       case 'names':
-        return frame ? drawStreetNames(l, frame) : '';
+        return frame && shows('streetnames', frame) ? drawStreetNames(l, frame) : '';
       case 'loc':
-        return frame ? drawLocations(l, frame) : '';
+        return frame && shows(l.src, frame) ? drawLocations(l, frame) : '';
       case 'element':
         return drawElements(l, frame);
       case 'text':

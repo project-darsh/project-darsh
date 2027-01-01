@@ -93,9 +93,9 @@ describe('the layer list', () => {
 });
 
 describe('colours', () => {
-  const doc = () => ({ name: 'C', scene: canvas(), projectColors: {} as Record<string, string> });
+  const doc = () => ({ name: 'C', scene: canvas(), projectColors: {} as Record<string, string>, projectFonts: {} });
   const from = (d: ReturnType<typeof doc>) => {
-    const scene = sceneOf(d.name, d.scene, d.projectColors);
+    const scene = sceneOf(d.name, d.scene, { colors: d.projectColors, fonts: {} }, { styles: [], items: [] });
     return source(scene, scene.canvases[0], find(d.scene.layers, 'area-toilet')!.layer, 'toilet');
   };
   it('a wider colour replaces the closer ones, and reset goes back one level at a time', () => {

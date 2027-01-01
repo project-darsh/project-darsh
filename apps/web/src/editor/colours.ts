@@ -34,6 +34,8 @@ export function parts(layer?: Layer): Part[] {
         { key: 'streetnames', label: 'Letters' },
         { key: 'halo', label: 'Edge around names' },
       ];
+    case 'element':
+      return []; // Its items have colours of their own.
     default:
       return [{ key: colorKey(layer), label: 'Colour' }];
   }

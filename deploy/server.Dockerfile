@@ -10,4 +10,4 @@ RUN DARSH_DEBUG=1 python manage.py collectstatic --noinput \
   && useradd --system darsh && mkdir /files && chown darsh /files
 USER darsh
 VOLUME /files
-CMD ["gunicorn", "darsh.wsgi", "--bind=0.0.0.0:8000", "--workers=3", "--timeout=60"]
+CMD ["gunicorn", "darsh.wsgi", "--bind=0.0.0.0:8000", "--workers=3", "--threads=4", "--timeout=60"]

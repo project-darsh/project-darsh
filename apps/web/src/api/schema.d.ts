@@ -118,6 +118,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fonts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Retired fonts are in the list too, because canvases may still use them. */
+        get: operations["fonts_list"];
+        put?: never;
+        /** @description Adds a font that is not on Google Fonts. */
+        post: operations["fonts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fonts/{uid}/{weight}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An admin takes something out of the lists, or puts it back. */
+        get: operations["fonts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fonts/{uid}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        post: operations["fonts_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fonts/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Searches the Google Fonts list, or copies one family to this server. */
+        get: operations["fonts_google_list"];
+        put?: never;
+        /** @description Searches the Google Fonts list, or copies one family to this server. */
+        post: operations["fonts_google_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fonts/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A few letters of a Google font, to see it before adding it. The browser never talks to Google itself. */
+        get: operations["fonts_sample_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports": {
         parameters: {
             query?: never;
@@ -280,6 +367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The styles and pack items that canvases name, with the items that the styles use. Also retired ones. */
+        get: operations["library_parts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/location-types": {
         parameters: {
             query?: never;
@@ -304,6 +408,125 @@ export interface paths {
             cookie?: never;
         };
         get: operations["map_data_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An admin takes something out of the lists, or puts it back. */
+        get: operations["packs_list"];
+        put?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        post: operations["packs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packs/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        patch: operations["packs_partial_update"];
+        trace?: never;
+    };
+    "/api/packs/{uid}/remove-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Takes items out of the newest version. They stay on the canvases that use them. */
+        post: operations["packs_remove_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packs/{uid}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        post: operations["packs_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packs/{uid}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds files to a pack. A file with the name of an item takes its place. */
+        post: operations["packs_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packs/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Opens the files and says what would be kept. Nothing is stored. */
+        post: operations["packs_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pictures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pictures_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -456,6 +679,59 @@ export interface paths {
         patch: operations["sources_partial_update"];
         trace?: never;
     };
+    "/api/styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An admin takes something out of the lists, or puts it back. */
+        get: operations["styles_list"];
+        put?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        post: operations["styles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/styles/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An admin takes something out of the lists, or puts it back. */
+        get: operations["styles_retrieve"];
+        /** @description Saves a draft, or shares a new version. Versions that were shared stay as they are. */
+        put: operations["styles_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/styles/{uid}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An admin takes something out of the lists, or puts it back. */
+        post: operations["styles_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -500,6 +776,13 @@ export interface components {
             colors: {
                 [key: string]: string;
             };
+            fonts: {
+                [key: string]: string;
+            };
+            style: {
+                id: string;
+                ver: number;
+            } | null;
             readonly canvases: components["schemas"]["CanvasLink"][];
         };
         Change: {
@@ -525,6 +808,14 @@ export interface components {
             /** Format: double */
             metres?: number;
             direction?: string;
+        };
+        CheckedItem: {
+            name: string;
+            notes: string[];
+        };
+        CheckedPack: {
+            items: components["schemas"]["CheckedItem"][];
+            refused: components["schemas"]["Refused"][];
         };
         /**
          * @description * `new` - new
@@ -570,6 +861,28 @@ export interface components {
             after: number[][][];
             nearby: components["schemas"]["Nearby"][];
         };
+        FilesRequest: {
+            files: string[];
+        };
+        Font: {
+            /** Permanent ID */
+            readonly uid: string;
+            family: string;
+            scripts: string[];
+            from_google?: boolean;
+            licence: string;
+            readonly has_bold: boolean;
+            added_by: string;
+            readonly retired: boolean;
+        };
+        GoogleFont: {
+            family: string;
+            readonly scripts: string[];
+            readonly licence: string;
+        };
+        GoogleFontRequest: {
+            family: string;
+        };
         Import: {
             readonly id: number;
             city: string;
@@ -613,6 +926,18 @@ export interface components {
          * @enum {string}
          */
         ImportStatusEnum: "reading" | "failed" | "ready" | "sent" | "applying" | "accepted" | "rejected" | "cancelled";
+        Item: {
+            id: string;
+            name: string;
+            vb: number[];
+            readonly svg: string;
+            one_colour: boolean;
+            /** @description It is a picture made of dots, sharp up to a certain size. */
+            readonly png: boolean;
+        };
+        ItemsRequest: {
+            remove: string[];
+        };
         /**
          * @description * `en` - English
          *     * `mr` - Marathi
@@ -700,6 +1025,41 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        NewFontRequest: {
+            /** Format: binary */
+            regular: string;
+            /** Format: binary */
+            bold?: string;
+            licence: string;
+            /**
+             * Format: binary
+             * @description The licence itself, or the letter that gives permission.
+             */
+            proof: string;
+        };
+        NewPackRequest: {
+            name: string;
+            owner: string;
+            /** @default  */
+            source: string;
+            /** @default  */
+            licence: string;
+            files: string[];
+        };
+        Pack: {
+            uid: string;
+            name: string;
+            owner: string;
+            source: string;
+            licence: string;
+            added_by: string;
+            may_change: boolean;
+            retired: boolean;
+            version: number;
+            /** @description How many canvases use one of its items. */
+            uses: number;
+            items: components["schemas"]["Item"][];
+        };
         PaginatedCanvasLinkList: {
             /** @example 123 */
             count: number;
@@ -775,8 +1135,49 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Project"][];
         };
+        PartItem: {
+            id: string;
+            name: string;
+            vb: number[];
+            readonly svg: string;
+            one_colour: boolean;
+            /** @description It is a picture made of dots, sharp up to a certain size. */
+            readonly png: boolean;
+            pack: string;
+            licence: string;
+            /** @description The item that took its place in the pack. */
+            newer: string | null;
+        };
+        PartStyle: {
+            id: string;
+            number: number;
+            name: string;
+            /** @description When to use this style. */
+            note?: string;
+            rules: {
+                [key: string]: unknown;
+            };
+            readonly shared: boolean;
+            saved_by: string;
+            /** Format: date-time */
+            readonly saved_at: string;
+            /** @description The number of the newest shared version. */
+            readonly newest: number;
+        };
+        Parts: {
+            styles: components["schemas"]["PartStyle"][];
+            items: components["schemas"]["PartItem"][];
+        };
         PatchedDifferenceRequest: {
             include?: boolean;
+        };
+        PatchedPackDetailsRequest: {
+            name?: string;
+            owner?: string;
+            /** @default  */
+            source: string;
+            /** @default  */
+            licence: string;
         };
         PatchedProjectChangeRequest: {
             name?: string;
@@ -784,6 +1185,15 @@ export interface components {
             colors?: {
                 [key: string]: string | null;
             };
+            /** @description Only the fonts that change. null goes back to the style. */
+            fonts?: {
+                [key: string]: string | null;
+            };
+            /** @description For new canvases. null means Light. */
+            style?: {
+                id: string;
+                ver: number;
+            } | null;
         };
         PatchedSourceRequest: {
             name?: string;
@@ -863,14 +1273,28 @@ export interface components {
             colors: {
                 [key: string]: string;
             };
+            fonts: {
+                [key: string]: string;
+            };
+            style: {
+                id: string;
+                ver: number;
+            } | null;
             canvases: components["schemas"]["CanvasCard"][];
         };
         ProjectRequest: {
             name: string;
             city: string;
         };
+        Refused: {
+            file: string;
+            reason: string;
+        };
         RejectRequest: {
             comment: string;
+        };
+        RetireRequest: {
+            retired: boolean;
         };
         /**
          * @description * `editor` - Editor
@@ -892,6 +1316,16 @@ export interface components {
              * @default false
              */
             separate: boolean;
+        };
+        SaveStyleRequest: {
+            name: string;
+            /** @default  */
+            note: string;
+            rules: {
+                [key: string]: unknown;
+            };
+            /** @default false */
+            share: boolean;
         };
         Saved: {
             version: number;
@@ -934,6 +1368,32 @@ export interface components {
              * @description Kept in separate tables, because its licence has share-alike duties.
              */
             open_map_data?: boolean;
+        };
+        Style: {
+            uid: string;
+            made_by: string;
+            may_change: boolean;
+            retired: boolean;
+            /** @description How many canvases use it. */
+            uses: number;
+            /** @description What everyone can use. */
+            shared: components["schemas"]["StyleVersion"] | null;
+            /** @description Your own changes that are not shared yet. */
+            draft: components["schemas"]["StyleVersion"] | null;
+        };
+        StyleVersion: {
+            id: string;
+            number: number;
+            name: string;
+            /** @description When to use this style. */
+            note?: string;
+            rules: {
+                [key: string]: unknown;
+            };
+            readonly shared: boolean;
+            saved_by: string;
+            /** Format: date-time */
+            readonly saved_at: string;
         };
         UploadRequest: {
             /** Format: binary */
@@ -1181,6 +1641,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["City"][];
+                };
+            };
+        };
+    };
+    fonts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Font"][];
+                };
+            };
+        };
+    };
+    fonts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["NewFontRequest"];
+                "application/json": components["schemas"]["NewFontRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Font"];
+                };
+            };
+        };
+    };
+    fonts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+                weight: "bold" | "regular";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "font/ttf": string;
+                };
+            };
+        };
+    };
+    fonts_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RetireRequest"];
+                "application/json": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fonts_google_list: {
+        parameters: {
+            query?: {
+                /** @description latin or deva */
+                script?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleFont"][];
+                };
+            };
+        };
+    };
+    fonts_google_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GoogleFontRequest"];
+                "application/json": components["schemas"]["GoogleFontRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Font"];
+                };
+            };
+        };
+    };
+    fonts_sample_retrieve: {
+        parameters: {
+            query: {
+                family: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "font/ttf": string;
                 };
             };
         };
@@ -1452,6 +2070,30 @@ export interface operations {
             };
         };
     };
+    library_parts_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Such as i12,i40 */
+                items?: string;
+                /** @description Such as LIB-T-00001.2,LIB-T-00004.1 */
+                styles?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Parts"];
+                };
+            };
+        };
+    };
     location_types_list: {
         parameters: {
             query?: never;
@@ -1492,6 +2134,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapData"];
+                };
+            };
+        };
+    };
+    packs_list: {
+        parameters: {
+            query?: {
+                /** @description 1 lists what was retired too. Admins only. */
+                retired?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pack"][];
+                };
+            };
+        };
+    };
+    packs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["NewPackRequest"];
+                "application/json": components["schemas"]["NewPackRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pack"];
+                };
+            };
+        };
+    };
+    packs_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["PatchedPackDetailsRequest"];
+                "application/json": components["schemas"]["PatchedPackDetailsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pack"];
+                };
+            };
+        };
+    };
+    packs_remove_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ItemsRequest"];
+                "application/json": components["schemas"]["ItemsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pack"];
+                };
+            };
+        };
+    };
+    packs_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["RetireRequest"];
+                "application/json": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    packs_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FilesRequest"];
+                "application/json": components["schemas"]["FilesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pack"];
+                };
+            };
+        };
+    };
+    packs_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FilesRequest"];
+                "application/json": components["schemas"]["FilesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedPack"];
+                };
+            };
+        };
+    };
+    pictures_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
                 };
             };
         };
@@ -1821,6 +2657,127 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Source"];
                 };
+            };
+        };
+    };
+    styles_list: {
+        parameters: {
+            query?: {
+                /** @description 1 lists what was retired too. Admins only. */
+                retired?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Style"][];
+                };
+            };
+        };
+    };
+    styles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStyleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveStyleRequest"];
+                "multipart/form-data": components["schemas"]["SaveStyleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Style"];
+                };
+            };
+        };
+    };
+    styles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Style"];
+                };
+            };
+        };
+    };
+    styles_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStyleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SaveStyleRequest"];
+                "multipart/form-data": components["schemas"]["SaveStyleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Style"];
+                };
+            };
+        };
+    };
+    styles_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RetireRequest"];
+                "multipart/form-data": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

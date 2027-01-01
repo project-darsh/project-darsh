@@ -14,6 +14,8 @@ export function Dialog(p: { label: string; close: () => void; wide?: boolean; ch
       aria-label={p.label}
       className={p.wide ? 'wide' : ''}
       onCancel={(e) => {
+        // A file field inside says "cancel" too, when no file was chosen.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         p.close();
       }}

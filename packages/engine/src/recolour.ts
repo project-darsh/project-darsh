@@ -1,7 +1,7 @@
 import { contrast } from './scene.ts';
 import type { Colours } from './types.ts';
 
-function toHsl(hex: string): [number, number, number] {
+export function toHsl(hex: string): [number, number, number] {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
@@ -11,7 +11,7 @@ function toHsl(hex: string): [number, number, number] {
   return [(h * 60) % 360, d / (1 - Math.abs(2 * l - 1)), l];
 }
 
-function toHex(h: number, s: number, l: number): string {
+export function toHex(h: number, s: number, l: number): string {
   const a = s * Math.min(l, 1 - l);
   const part = (n: number) => {
     const k = (n + h / 30) % 12;
