@@ -36,6 +36,7 @@ const FIELDS: Record<string, string> = {
 };
 
 export const T = {
+  projects: 'Projects',
   places: 'Places',
   data: 'Data',
   lists: 'Accounts and lists',
@@ -59,6 +60,8 @@ export const T = {
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 export const date = (iso: string) => day.format(new Date(iso));
+const clock = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+export const moment = (iso: string) => clock.format(new Date(iso));
 export const count = (n: number, one: string, many = one + 's') =>
   `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 

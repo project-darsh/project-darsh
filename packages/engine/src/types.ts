@@ -8,7 +8,8 @@ export type Point = [number, number];
 export type Colour = string;
 export type Cmyk = [number, number, number, number];
 
-export type LocationType = 'metro' | 'stop' | 'toilet' | 'hospital' | 'school' | 'garden';
+/** A code from the server's list of location types, such as "toilet". Admins can add more. */
+export type LocationType = string;
 export type BaseSource = 'streets' | 'buildings' | 'parks' | 'water' | 'walk' | 'metroline';
 export type SheetSource = 'here' | 'north' | 'scale' | 'credit' | 'version' | 'qr';
 
@@ -91,6 +92,8 @@ export interface Canvas {
   w: number;
   h: number;
   bleed: number;
+  /** Space to keep free along the edges. Shown while editing, never drawn. */
+  margin?: number;
   style: { id: string; ver: number };
   adjust: Adjustments;
   colors: Colours;
@@ -135,6 +138,7 @@ export interface Scene {
 
 // Map data: what the database supplies for a canvas.
 export interface Street {
+  /** Several pieces of one street share its id. */
   id: string;
   lvl: 1 | 2 | 3 | 4;
   en: string;
@@ -150,12 +154,18 @@ export interface Place {
   y: number;
 }
 export interface MapData {
-  version: number;
-  station: Point;
-  metroline: Point[];
+  /** The line that credits every source on the map. */
+  credit: string;
+  /** Says how old the data is, and that the map is a draft. */
+  versionLine: string;
+  /** Middle of the walk range. Without it, that is the middle of the map frame. */
+  station?: Point;
+  metroLines: Point[][];
   streets: Street[];
+  /** Outlines. A hole runs the other way round. */
   buildings: Point[][];
-  parks: { id: string; pts: Point[] }[];
-  river: Point[];
+  parks: { id: string; rings: Point[][] }[];
+  waterLines: Point[][];
+  waterAreas: Point[][];
   places: Place[];
 }

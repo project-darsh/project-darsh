@@ -13,6 +13,16 @@ export type Difference = S['Difference'];
 export type Change = S['Change'];
 export type DifferenceMap = S['DifferenceMap'];
 export type Layer = S['LayerEnum'];
+export type Project = S['Project'];
+export type ProjectDetail = S['ProjectDetail'];
+export type CanvasCard = S['CanvasCard'];
+export type CanvasLink = S['CanvasLink'];
+export type CanvasDetail = S['Canvas'];
+export type CanvasVersion = S['Version'];
+export type VersionScene = S['VersionScene'];
+export type Lock = S['Lock'];
+export type Saved = S['Saved'];
+export type MapAnswer = S['MapData'];
 export type Page<T> = { count: number; next?: string | null; previous?: string | null; results: T[] };
 
 export class ApiError extends Error {
@@ -61,6 +71,16 @@ export async function api<T>(path: string, method = 'GET', body?: object, signal
     response.status,
     data?.fields,
   );
+}
+
+/** Sends something while the window closes, when nothing can wait for the answer. */
+export function sendLast(path: string, body: object): void {
+  void fetch(`/api/${path}`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'X-CSRFToken': cookie('csrftoken'), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).catch(() => {});
 }
 
 /** Loads a path, and loads it again when it changes. The last answer stays visible while the next one loads. */

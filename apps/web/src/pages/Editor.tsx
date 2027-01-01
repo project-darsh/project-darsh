@@ -1,0 +1,561 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import {
+  firstFrame,
+  LOCATION_TYPES,
+  mapLayers,
+  type FrameLayer,
+  type Layer,
+  type MapData,
+  type NewCanvas,
+} from '@darsh/engine';
+import { api, useApi, type ApiError, type CanvasDetail, type LocationType, type Person } from '../api';
+import { AddMenu } from '../editor/AddMenu';
+import { Icon, LayerPanel } from '../editor/LayerPanel';
+import * as edit from '../editor/layers';
+import { useMapData } from '../editor/mapdata';
+import { NewCanvasDialog } from '../editor/NewCanvasDialog';
+import { Properties } from '../editor/Properties';
+import { draw, fontsReady, sceneOf } from '../editor/scene';
+import { countPlaces, fitView, Stage, TRUE_SIZE, zoomAt, type Tool, type View } from '../editor/Stage';
+import { CanvasStore, useStore, type Doc, type State } from '../editor/store';
+import { Versions } from '../editor/Versions';
+import { Problem } from '../parts/ui';
+import { useUser } from '../session';
+import { T } from '../text';
+
+const TOOLS: { tool: Tool; key: string; name: string; icon: Parameters<typeof Icon>[0]['name']; changes: boolean }[] = [
+  { tool: 'select', key: 'v', name: 'Select', icon: 'select', changes: false },
+  { tool: 'pan', key: 'h', name: 'Pan', icon: 'pan', changes: false },
+  { tool: 'frame', key: '1', name: 'Map frame', icon: 'frame', changes: true },
+  { tool: 'ground', key: 'm', name: 'Move map', icon: 'ground', changes: true },
+  { tool: 'text', key: 't', name: 'Text', icon: 'text', changes: true },
+];
+const STATUS = {
+  saved: 'Saved',
+  unsaved: 'Saving…',
+  saving: 'Saving…',
+  offline: 'Not saved',
+  refused: 'Not saved',
+};
+const NOTHING: MapData = {
+  credit: '', versionLine: '', streets: [], buildings: [], parks: [], waterLines: [], waterAreas: [], metroLines: [], places: [],
+}; // prettier-ignore
+
+export function EditorPage() {
+  const { uid } = useParams();
+  return <Opened key={uid} uid={uid!} />;
+}
+
+function Opened({ uid }: { uid: string }) {
+  const user = useUser();
+  const [canvas, setCanvas] = useState<CanvasDetail>();
+  const [error, setError] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let gone = false;
+    setError(null);
+    // The names are measured and drawn in this font, so the canvas waits for it.
+    Promise.all([api<CanvasDetail>(`canvases/${encodeURIComponent(uid)}`), fontsReady()]).then(
+      ([c]) => !gone && setCanvas(c),
+      (e) => !gone && setError(e as ApiError),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [uid, attempt]);
+  if (error)
+    return (
+      <main className="pad">
+        <Problem error={error} retry={() => setAttempt(attempt + 1)} />
+        <Link to="/projects">{T.projects}</Link>
+      </main>
+    );
+  return canvas ? <WithStore canvas={canvas} user={user} /> : <p className="wait">{T.loading}</p>;
+}
+
+function WithStore({ canvas, user }: { canvas: CanvasDetail; user: Person }) {
+  const [store, setStore] = useState<CanvasStore | null>(null);
+  useEffect(() => {
+    const made = new CanvasStore(canvas, { id: user.id, can_edit: user.can_edit });
+    setStore(made);
+    void made.open();
+    return () => made.close();
+  }, [canvas, user.id, user.can_edit]);
+  return store && <Editor store={store} />;
+}
+
+function Editor({ store }: { store: CanvasStore }) {
+  const state = useStore(store);
+  const { doc, selection, mode, canvas } = state;
+  const go = useNavigate();
+  const canEdit = mode.kind === 'edit';
+  const [tool, setTool] = useState<Tool>('select');
+  const [view, setView] = useState<View | null>(null);
+  const [pointer, setPointer] = useState<{ metres: number } | null>(null);
+  const [open, setOpen] = useState<'add' | 'versions' | 'new' | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const types = useApi<LocationType[]>('location-types');
+  const map = useMapData(canvas.project.city, doc.scene);
+  const data = map.data ?? NOTHING;
+
+  const svg = useMemo(
+    () => draw(doc.name, doc.scene, doc.projectColors, data, true),
+    [doc.scene, doc.projectColors, data],
+  );
+  const scene = useMemo(() => sceneOf(doc.name, doc.scene, doc.projectColors), [doc]);
+  const counts = useMemo(() => {
+    const found: Record<string, Map<string, number>> = {};
+    const visit = (layers: Layer[], inside?: Map<string, number>) => {
+      for (const l of layers) {
+        if (l.kind === 'frame') visit(l.layers, (found[l.id] = countPlaces(l, data.places)));
+        else if (l.kind === 'group') visit(l.layers, inside);
+        else if (inside) found[l.id] = inside;
+      }
+    };
+    visit(doc.scene.layers);
+    return found;
+  }, [doc.scene, data]);
+  const target = edit.targetFrame(doc.scene, selection);
+
+  const fit = useCallback(() => {
+    const r = area.current?.getBoundingClientRect();
+    if (r) setView(fitView(store.state.doc.scene, r.width, r.height));
+  }, [store]);
+  useEffect(fit, [fit]);
+  const zoom = (by: number) => {
+    const r = area.current!.getBoundingClientRect();
+    setView((v) => v && zoomAt(v, by, r.width / 2, r.height / 2));
+  };
+
+  const change = (label: string, run: (scene: NewCanvas, doc: Doc) => void, key?: string) =>
+    store.change(label, (d) => run(d.scene, d), key);
+  const add = (layer: Layer, inFrame: boolean) => {
+    change(`Add ${layer.name}`, (s) =>
+      edit.add(s, layer, selection, inFrame ? edit.targetFrame(s, selection) : undefined),
+    );
+    store.select([layer.id]);
+  };
+  const actions = {
+    remove: () => {
+      change('Delete layer', (s) => edit.remove(s, selection));
+      store.select(selection.filter((id) => edit.find(store.state.doc.scene.layers, id)));
+    },
+    duplicate: () => {
+      let made: string[] = [];
+      change('Duplicate layer', (s) => (made = edit.duplicate(s, selection)));
+      if (made.length) store.select(made);
+    },
+    group: () => {
+      let made: string | undefined;
+      change('Group layers', (s) => (made = edit.group(s, selection)));
+      if (made) store.select([made]);
+    },
+    ungroup: () => {
+      let made: string[] = [];
+      change('Ungroup', (s) => (made = edit.ungroup(s, selection[0])));
+      if (made.length) store.select(made);
+    },
+    up: () => change('Move layer up', (s) => edit.step(s, selection, -1)),
+    down: () => change('Move layer down', (s) => edit.step(s, selection, 1)),
+  };
+
+  const latest = useRef<(e: KeyboardEvent) => void>(() => {});
+  latest.current = (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest('input, select, textarea, dialog') || open === 'new' || open === 'versions') return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    const nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+    const run = (() => {
+      if (ctrl && key === 'z') return e.shiftKey ? store.redo : store.undo;
+      if (ctrl && key === 'y') return store.redo;
+      if (ctrl && key === 's') return () => void store.save();
+      if (ctrl && (key === '=' || key === '+')) return () => zoom(1.25);
+      if (ctrl && key === '-') return () => zoom(0.8);
+      if (ctrl && key === '0') return fit;
+      if (key === 'escape')
+        return () => (open ? setOpen(null) : tool !== 'select' ? setTool('select') : store.select([]));
+      if (!ctrl && !e.altKey) {
+        const found = TOOLS.find((t) => t.key === key && (canEdit || !t.changes));
+        if (found) return () => setTool(found.tool);
+        if (key === '2' && canEdit) return () => setOpen('add');
+      }
+      if (!canEdit || !selection.length) return undefined;
+      if (ctrl && key === '[') return actions.down;
+      if (ctrl && key === ']') return actions.up;
+      if (ctrl && key === 'j') return actions.duplicate;
+      if (ctrl && key === 'g') return e.shiftKey ? actions.ungroup : actions.group;
+      if (key === 'delete' || key === 'backspace') return actions.remove;
+      if (nudge && !el.closest('[role=tree]')) {
+        const by = e.shiftKey ? 10 : 1;
+        return () =>
+          change('Move', (s) => edit.shift(s, selection, nudge[0] * by, nudge[1] * by), `nudge ${selection}`);
+      }
+      return undefined;
+    })();
+    if (!run) return;
+    e.preventDefault();
+    run();
+  };
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => latest.current(e);
+    const leave = (e: BeforeUnloadEvent) => store.unsaved && e.preventDefault();
+    window.addEventListener('keydown', press);
+    window.addEventListener('beforeunload', leave);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('beforeunload', leave);
+    };
+  }, [store]);
+
+  const newFrame = (box: { x: number; y: number; w: number; h: number }) => {
+    setTool('select');
+    if (box.w < 20 || box.h < 20) return;
+    const model = firstFrame({ ...doc.scene, id: '', name: '' });
+    const id = edit.newId('frame');
+    const make = (at: number[]) => {
+      const frame: FrameLayer = {
+        id,
+        name: 'Map frame',
+        kind: 'frame',
+        locked: false,
+        hidden: false,
+        ...Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v * 10) / 10])),
+        cx: at[0],
+        cy: at[1],
+        scale: model?.scale ?? 2500,
+        bearing: model?.bearing ?? 0,
+        layers: mapLayers(id, (types.data ?? []).map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name_en })), true),
+      } as FrameLayer; // prettier-ignore
+      // A new frame goes below the titles and logos, and above the frames that are already there.
+      change('Add map frame', (s) => {
+        const at = s.layers.findIndex((l) => l.kind === 'frame');
+        s.layers.splice(at < 0 ? s.layers.length : at, 0, frame);
+      });
+      store.select([id]);
+    };
+    if (model) return make([model.cx, model.cy]);
+    void api<{ code: string; centre: number[] }[]>('cities').then((cities) =>
+      make(cities.find((c) => c.code === canvas.project.city)!.centre),
+    );
+  };
+
+  const layer = selection.length === 1 ? edit.find(doc.scene.layers, selection[0])?.layer : undefined;
+  const count = canvas.project.canvases.length;
+  return (
+    <div className="editor">
+      <header className="bar">
+        <Link to={`/projects/${canvas.project.uid}`} aria-label={`Back to ${canvas.project.name}`}>
+          ←
+        </Link>
+        <b>{canvas.project.name}</b>
+        <CanvasName store={store} name={doc.name} canEdit={canEdit} />
+        <span className="quiet">{canvas.uid}</span>
+        {canEdit ? (
+          <span role="status" className={`status ${state.status}`} title={state.message}>
+            {STATUS[state.status]}
+          </span>
+        ) : (
+          <span role="status" className="status">
+            {mode.kind === 'opening' ? 'Opening…' : 'View only'}
+          </span>
+        )}
+        <span className="grow" />
+        {canEdit && (
+          <>
+            <button disabled={!state.past.length} title={state.past.at(-1)?.label} onClick={store.undo}>
+              Undo
+            </button>
+            <button disabled={!state.future.length} title={state.future.at(-1)?.label} onClick={store.redo}>
+              Redo
+            </button>
+          </>
+        )}
+        <button onClick={() => setOpen('versions')}>Versions</button>
+      </header>
+      <Banner state={state} store={store} go={(to) => void go(to)} mapError={map.error} retryMap={map.retry} />
+      <nav className="tools" aria-label="Tools">
+        {TOOLS.filter((t) => canEdit || !t.changes).map((t) => (
+          <button
+            key={t.tool}
+            aria-pressed={tool === t.tool}
+            title={`${t.name} (${t.key.toUpperCase()})`}
+            onClick={() => setTool(t.tool)}
+          >
+            <Icon name={t.icon} />
+            {t.name}
+          </button>
+        ))}
+        {canEdit && (
+          <button
+            aria-expanded={open === 'add'}
+            title="Location (2)"
+            onClick={() => setOpen(open === 'add' ? null : 'add')}
+          >
+            <Icon name="pin" />
+            Location
+          </button>
+        )}
+      </nav>
+      <div className="desk" ref={area}>
+        {view && (
+          <Stage
+            svg={svg}
+            canvas={doc.scene}
+            tool={tool}
+            selection={selection}
+            canEdit={canEdit}
+            view={view}
+            setView={setView}
+            select={store.select}
+            move={(ids, dx, dy) => change('Move', (s) => edit.shift(s, ids, dx, dy))}
+            moveGround={(id, cx, cy) =>
+              change('Move map', (s) =>
+                Object.assign(edit.find(s.layers, id)!.layer, {
+                  cx: Math.round(cx * 100) / 100,
+                  cy: Math.round(cy * 100) / 100,
+                }),
+              )
+            }
+            resizeFrame={(id, box) =>
+              change('Frame size', (s) =>
+                Object.assign(edit.find(s.layers, id)!.layer, {
+                  x: Math.round(box.x * 10) / 10,
+                  y: Math.round(box.y * 10) / 10,
+                  w: Math.max(20, Math.round(box.w * 10) / 10),
+                  h: Math.max(20, Math.round(box.h * 10) / 10),
+                }),
+              )
+            }
+            drawFrame={newFrame}
+            addText={([x, y]) => {
+              setTool('select');
+              const id = edit.newId('text');
+              const text: Layer = {
+                id,
+                name: 'Text',
+                kind: 'text',
+                text: 'New text',
+                x: Math.round(x),
+                y: Math.round(y),
+                size: 24,
+                locked: false,
+                hidden: false,
+              };
+              change('Add text', (s) => s.layers.unshift(text));
+              store.select([id]);
+            }}
+            pointer={setPointer}
+          />
+        )}
+        {map.loading && <span className="updating">Updating the map…</span>}
+      </div>
+      <aside className="panel">
+        <div className="head tight">
+          <h2 className="grow">Layers</h2>
+          {canEdit && (
+            <button
+              className="link"
+              aria-expanded={open === 'add'}
+              onClick={() => setOpen(open === 'add' ? null : 'add')}
+            >
+              + Add layer
+            </button>
+          )}
+        </div>
+        {open === 'add' && (
+          <AddMenu
+            canvas={doc.scene}
+            frame={target}
+            types={types.data ?? []}
+            counts={(target && counts[target.id]) ?? new Map()}
+            add={add}
+            close={() => setOpen(null)}
+          />
+        )}
+        <LayerPanel
+          scene={scene}
+          canvas={scene.canvases[0]}
+          selection={selection}
+          canEdit={canEdit}
+          counts={counts}
+          select={store.select}
+          place={(ids, to, where) => change('Move layer', (s) => void edit.place(s, ids, to, where))}
+          set={(id, label, changes) => change(label, (s) => Object.assign(edit.find(s.layers, id)!.layer, changes))}
+        />
+        {canEdit && selection.length > 0 && (
+          <div className="row tight actions">
+            <button onClick={actions.up} title="Ctrl + ]">
+              Up
+            </button>
+            <button onClick={actions.down} title="Ctrl + [">
+              Down
+            </button>
+            <button onClick={actions.duplicate} title="Ctrl + J">
+              Duplicate
+            </button>
+            {layer?.kind === 'group' ? (
+              <button onClick={actions.ungroup} title="Ctrl + Shift + G">
+                Ungroup
+              </button>
+            ) : (
+              <button onClick={actions.group} title="Ctrl + G">
+                Group
+              </button>
+            )}
+            <button
+              onClick={actions.remove}
+              disabled={selection.every((id) => edit.find(doc.scene.layers, id)?.layer.locked)}
+              title="Delete"
+            >
+              Delete
+            </button>
+          </div>
+        )}
+        <section className="props" aria-label="Properties">
+          <Properties
+            store={store}
+            doc={doc}
+            scene={scene}
+            canvas={scene.canvases[0]}
+            layer={layer}
+            chosen={selection.length}
+            canEdit={canEdit}
+            city={canvas.project.city}
+            canvasCount={count}
+          />
+        </section>
+      </aside>
+      <nav className="tabs" aria-label="Canvases">
+        {canvas.project.canvases.map((c) => (
+          <Link key={c.uid} to={`/canvas/${c.uid}`} aria-current={c.uid === canvas.uid ? 'page' : undefined}>
+            {c.uid === canvas.uid ? doc.name : c.name}
+          </Link>
+        ))}
+        {store.state.mode.kind !== 'view' && (
+          <button className="link" onClick={() => setOpen('new')}>
+            + New canvas
+          </button>
+        )}
+      </nav>
+      <footer className="foot">
+        <button aria-label="Zoom out" onClick={() => zoom(0.8)}>
+          −
+        </button>
+        <span>Zoom {view ? Math.round((view.zoom / TRUE_SIZE) * 100) : 100}%</span>
+        <button aria-label="Zoom in" onClick={() => zoom(1.25)}>
+          +
+        </button>
+        <button onClick={fit}>Fit</button>
+        <span className="grow">
+          {pointer &&
+            `Pointer: ${Math.round(pointer.metres)} m from the middle of the map, ${Math.ceil(pointer.metres / 80)} min walk`}
+        </span>
+        <span>{data.versionLine}</span>
+      </footer>
+      {open === 'versions' && <Versions store={store} uid={canvas.uid} close={() => setOpen(null)} />}
+      {open === 'new' && (
+        <NewCanvasDialog
+          project={{ ...canvas.project, colors: doc.projectColors }}
+          close={() => setOpen(null)}
+          made={(uid) => go(`/canvas/${uid}`)}
+        />
+      )}
+    </div>
+  );
+}
+
+function CanvasName({ store, name, canEdit }: { store: CanvasStore; name: string; canEdit: boolean }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  if (!canEdit) return <span>{name}</span>;
+  return (
+    <input
+      aria-label="Canvas name"
+      maxLength={120}
+      value={typed ?? name}
+      onChange={(e) => setTyped(e.target.value)}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      onBlur={() => {
+        if (typed?.trim()) store.change('Rename canvas', (d) => (d.name = typed.trim()));
+        setTyped(null);
+      }}
+    />
+  );
+}
+
+/** Says why the canvas cannot be changed or saved right now, and what to do about it. */
+function Banner(p: {
+  state: State;
+  store: CanvasStore;
+  go: (to: string) => void;
+  mapError?: ApiError;
+  retryMap: () => void;
+}) {
+  const { state, store } = p;
+  const { mode, status, message } = state;
+  const [error, setError] = useState('');
+  const run = (action: () => Promise<unknown>) => () => {
+    setError('');
+    action().catch((e: Error) => setError(e.message));
+  };
+  const line = (() => {
+    switch (mode.kind) {
+      case 'held':
+        return (
+          <div className="note blue" role="status">
+            {mode.mine
+              ? 'You have this canvas open in another window.'
+              : message || `${mode.by} is editing this canvas. You can look, and edit when they have closed it.`}{' '}
+            <button onClick={run(() => store.open(mode.mine))}>{mode.mine ? 'Edit here instead' : 'Try again'}</button>
+          </div>
+        );
+      case 'paused':
+        return (
+          <div className="note blue" role="status">
+            {message || 'Editing paused, because nothing changed for a while. Others can edit this canvas now.'}{' '}
+            <button onClick={run(() => store.open())}>Continue editing</button>
+          </div>
+        );
+      case 'conflict':
+        return (
+          <div className="note amber" role="alert">
+            {message} Your changes are still here.{' '}
+            <button onClick={run(async () => p.go(`/canvas/${await store.keepAsCopy()}`))}>Keep mine as a copy</button>{' '}
+            <button onClick={run(() => store.openNewer())}>Open the newer one</button>
+          </div>
+        );
+      case 'edit':
+        if (status === 'offline')
+          return (
+            <div className="note amber" role="status">
+              Darsh cannot be reached. Keep working: your changes stay on this computer and are saved when it is back.
+            </div>
+          );
+        if (status === 'refused')
+          return (
+            <div className="note red" role="alert">
+              Not saved. {message}
+            </div>
+          );
+        return message ? (
+          <div className="note blue" role="status">
+            {message}
+          </div>
+        ) : null;
+      default:
+        return null;
+    }
+  })();
+  return (
+    <div className="banner">
+      {line}
+      {error && (
+        <div className="note red" role="alert">
+          {error}
+        </div>
+      )}
+      {p.mapError && <Problem error={p.mapError} retry={p.retryMap} />}
+    </div>
+  );
+}

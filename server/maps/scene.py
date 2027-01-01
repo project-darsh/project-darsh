@@ -1,0 +1,182 @@
+"""The shape of a saved canvas, the same as the types in packages/engine/src/types.ts.
+
+The engine writes numbers and colours straight into SVG, so nothing unknown may get past this check.
+"""
+
+from collections.abc import Iterator
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+
+FORMAT = 1
+MOST_LAYERS = 300
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,60}$")]
+Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+# Control characters would make the exported SVG unreadable.
+Name = Annotated[str, StringConstraints(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f\x7f]*$")]
+Millimetres = Annotated[float, Field(ge=-20_000, le=20_000)]
+Size = Annotated[float, Field(gt=0, le=10_000)]
+Metres = Annotated[float, Field(ge=-1e8, le=1e8)]
+Points = Annotated[float, Field(gt=0, le=2000)]
+
+
+class Part(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+
+class LayerPart(Part):
+    id: Id
+    name: Name
+    locked: bool
+    hidden: bool
+    color: Colour | None = None
+    opacity: float | None = Field(None, ge=0, le=1)
+
+
+class Base(LayerPart):
+    kind: Literal["base"]
+    src: Literal["streets", "buildings", "parks", "water", "walk", "metroline"]
+    radius: float | None = Field(None, gt=0, le=20_000)
+
+
+class Names(LayerPart):
+    kind: Literal["names"]
+    size: Points | None = None
+
+
+class Locations(LayerPart):
+    kind: Literal["loc"]
+    src: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,20}$")]
+    labels: bool | None = None
+    size: Points | None = None
+    scale: float | None = Field(None, gt=0, le=50)
+    symbol: Id | None = None
+    keep: bool | None = None
+    ink: Colour | None = None
+
+
+class Item(Part):
+    item: Id
+    x: Metres
+    y: Metres
+    size: Size
+
+
+class Elements(LayerPart):
+    kind: Literal["element"]
+    items: list[Item] = Field(max_length=1000)
+
+
+class Text(LayerPart):
+    kind: Literal["text"]
+    text: str = Field(max_length=2000, pattern=r"^[^\x00-\x09\x0b-\x1f\x7f]*$")
+    x: Metres
+    y: Metres
+    size: Points
+    bold: bool | None = None
+
+
+class Sheet(LayerPart):
+    kind: Literal["sheet"]
+    src: Literal["here", "north", "scale", "credit", "version", "qr"]
+    x: Millimetres | None = None
+    y: Millimetres | None = None
+
+
+class Group(LayerPart):
+    kind: Literal["group"]
+    layers: "list[Layer]"
+
+
+class Frame(LayerPart):
+    kind: Literal["frame"]
+    x: Millimetres
+    y: Millimetres
+    w: Size
+    h: Size
+    cx: Metres
+    cy: Metres
+    scale: float = Field(ge=100, le=500_000)
+    bearing: float = Field(ge=-360, le=360)
+    layers: "list[Layer]"
+
+
+Layer = Annotated[Base | Names | Locations | Elements | Text | Sheet | Group | Frame, Field(discriminator="kind")]
+
+
+class StyleChoice(Part):
+    id: Id
+    ver: int = Field(ge=1)
+
+
+class Adjustment(Part):
+    dx: Millimetres | None = None
+    dy: Millimetres | None = None
+    hidden: bool | None = None
+
+
+Colours = Annotated[dict[Id, Colour], Field(max_length=200)]
+
+
+class Scene(Part):
+    w: float = Field(ge=20, le=5000)
+    h: float = Field(ge=20, le=5000)
+    bleed: float = Field(ge=0, le=100)
+    margin: float | None = Field(None, ge=0, le=500)
+    style: StyleChoice
+    adjust: dict[Id, dict[Id, Adjustment]]
+    colors: Colours
+    layers: list[Layer]
+
+
+class SceneError(ValueError):
+    """Says in plain words what is wrong with a scene."""
+
+
+def walk(layers: list[Any], frame: Frame | None = None) -> Iterator[tuple[Any, Frame | None]]:
+    for layer in layers:
+        yield layer, frame
+        if isinstance(layer, Group | Frame):
+            yield from walk(layer.layers, layer if isinstance(layer, Frame) else frame)
+
+
+def _check(adapter: TypeAdapter, data: Any) -> Any:
+    try:
+        return adapter.validate_python(data)
+    except ValidationError as e:
+        first = e.errors(include_url=False, include_input=False)[0]
+        where = ".".join(str(p) for p in first["loc"])
+        raise SceneError(f"The canvas has a part that Darsh does not understand: {where}. {first['msg']}.") from None
+    except RecursionError:
+        raise SceneError("The canvas has too many groups inside each other.") from None
+
+
+SCENE = TypeAdapter(Scene)
+COLOUR_CHANGES = TypeAdapter(Annotated[dict[Id, Colour | None], Field(max_length=200)])
+
+
+def read_scene(data: Any) -> Scene:
+    scene = _check(SCENE, data)
+    seen: set[str] = set()
+    for layer, frame in walk(scene.layers):
+        if layer.id in seen:
+            raise SceneError(f"Two layers have the same id, {layer.id}.")
+        seen.add(layer.id)
+        if len(seen) > MOST_LAYERS:
+            raise SceneError(f"A canvas can have up to {MOST_LAYERS} layers.")
+        if isinstance(layer, Frame) and frame:
+            raise SceneError("A map frame cannot lie inside another one.")
+        if isinstance(layer, Base | Names | Locations) and not frame:
+            raise SceneError(f"The layer “{layer.name}” shows map data, so it belongs inside a map frame.")
+        if isinstance(layer, Sheet) and frame:
+            raise SceneError(f"The layer “{layer.name}” belongs on the sheet, outside the map frame.")
+    return scene
+
+
+def read_colour_changes(data: Any) -> dict[str, str | None]:
+    return _check(COLOUR_CHANGES, data)
+
+
+def frames(scene: Scene) -> list[Frame]:
+    return [layer for layer, _ in walk(scene.layers) if isinstance(layer, Frame)]

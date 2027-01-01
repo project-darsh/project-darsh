@@ -9,10 +9,13 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { CheckImport } from './pages/CheckImport';
 import { Data } from './pages/Data';
+import { EditorPage } from './pages/Editor';
 import { Login } from './pages/Login';
 import { NewImport } from './pages/NewImport';
 import { Places } from './pages/Places';
-import { SessionProvider, useSession } from './session';
+import { ProjectPage } from './pages/Project';
+import { Projects } from './pages/Projects';
+import { SessionProvider, useSession, useUser } from './session';
 import { ROLES, T } from './text';
 
 export const Brand = () => (
@@ -22,15 +25,23 @@ export const Brand = () => (
   </span>
 );
 
-function Shell() {
-  const { user, signOut } = useSession();
+function SignedIn() {
+  const { user } = useSession();
   const { pathname, search } = useLocation();
-  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: pathname + search }} />;
+}
+/** Editors start with their maps, approvers with what waits for them. */
+const Start = () => <Navigate to={useUser().can_edit ? '/projects' : '/data'} replace />;
+
+function Shell() {
+  const user = useUser();
+  const { signOut } = useSession();
   return (
     <>
       <header className="top">
         <Brand />
         <nav aria-label="Sections">
+          <NavLink to="/projects">{T.projects}</NavLink>
           <NavLink to="/places">{T.places}</NavLink>
           <NavLink to="/data">{T.data}</NavLink>
           {user.role === 'admin' && <a href="/django-admin/">{T.lists}</a>}
@@ -53,13 +64,18 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login brand={<Brand />} />} />
-          <Route element={<Shell />}>
-            <Route index element={<Navigate to="/data" replace />} />
-            <Route path="/data" element={<Data />} />
-            <Route path="/data/new" element={<NewImport />} />
-            <Route path="/data/imports/:id" element={<CheckImport />} />
-            <Route path="/places/:uid?" element={<Places />} />
-            <Route path="*" element={<h1>{T.noPage}</h1>} />
+          <Route element={<SignedIn />}>
+            <Route path="/canvas/:uid" element={<EditorPage />} />
+            <Route element={<Shell />}>
+              <Route index element={<Start />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/projects/:uid" element={<ProjectPage />} />
+              <Route path="/data" element={<Data />} />
+              <Route path="/data/new" element={<NewImport />} />
+              <Route path="/data/imports/:id" element={<CheckImport />} />
+              <Route path="/places/:uid?" element={<Places />} />
+              <Route path="*" element={<h1>{T.noPage}</h1>} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>

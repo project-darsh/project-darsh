@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "people",
     "register",
     "imports",
+    "maps",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

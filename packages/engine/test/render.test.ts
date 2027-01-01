@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { contrast, project, render, unproject, type FrameLayer } from '../src/index.ts';
+import { areaMap, contrast, FONTS, project, recolourBase, render, STARTER_STYLES, unproject } from '../src/index.ts';
+import type { FrameLayer, MapData, Scene } from '../src/index.ts';
 import { makeData, sampleScene } from '../src/sample/index.ts';
 import golden from './golden.json' with { type: 'json' };
 
@@ -50,4 +51,64 @@ describe('geometry and colour', () => {
     expect(y).toBeCloseTo(-45);
   });
   it('measures contrast', () => expect(contrast('#000000', '#ffffff')).toBeCloseTo(21));
+});
+
+describe('starting a canvas', () => {
+  const start = (w: number, h: number) =>
+    areaMap({
+      w, h, bleed: 3, margin: 15, style: { id: 'light', ver: 1 }, cx: 380000, cy: 2050000, scale: 2500, bearing: 20,
+      title: 'Exit 1', types: [{ code: 'metro', name: 'Metro' }, { code: 'bench', name: 'Benches' }],
+    }); // prettier-ignore
+  const draw = (canvas: ReturnType<typeof start>, data: Partial<MapData>) => {
+    const scene: Scene = {
+      format: 1, project: { name: '', colors: {} }, fonts: FONTS, styles: STARTER_STYLES, packs: [],
+      canvases: [{ id: 'c', name: 'C', ...canvas }],
+    }; // prettier-ignore
+    const none = { streets: [], buildings: [], parks: [], waterLines: [], waterAreas: [], metroLines: [], places: [] };
+    return render(scene, 'c', { credit: '', versionLine: '', ...none, ...data });
+  };
+
+  for (const [w, h] of [
+    [594, 841],
+    [841, 594],
+    [297, 420],
+    [1200, 300],
+    [100, 150],
+  ])
+    // prettier-ignore
+    it(`fits everything on a sheet of ${w} by ${h} mm`, () => {
+      for (const l of start(w, h).layers) {
+        if (l.kind === 'frame') expect([l.w > 20, l.h > 20, l.x + l.w <= w, l.y + l.h <= h]).toEqual(Array(4).fill(true));
+        else if ('x' in l) expect([l.x! >= 0, l.y! >= 0, l.x! < w, l.y! < h]).toEqual(Array(4).fill(true));
+      }
+    });
+
+  it('draws a street, a park and a name that only have corners outside the frame', () => {
+    const at = (x: number, y: number): [number, number] => [380000 + x, 2050000 + y];
+    const svg = draw(start(594, 841), {
+      streets: [{ id: 's1', lvl: 1, en: 'Long Road', mr: 'लांब रस्ता', pts: [at(-9000, 10), at(9000, 10)] }],
+      parks: [{ id: 'p1', rings: [[at(-9000, -9000), at(9000, -9000), at(9000, 9000), at(-9000, 9000)]] }],
+      buildings: [[at(5000, 5000), at(5010, 5000), at(5010, 5010)]],
+    });
+    expect(svg).toContain('data-id="s1" d=');
+    expect(svg).toContain('Long Road');
+    expect(svg).toContain('data-id="p1"');
+    expect(svg).toMatch(/inkscape:label="Buildings"><path d=""/);
+  });
+
+  it('draws a type that has no symbol of its own yet', () => {
+    const svg = draw(start(594, 841), {
+      places: [{ id: 'x1', type: 'bench', en: 'Bench', mr: 'बाक', x: 380000, y: 2050000 }],
+    });
+    expect(svg).toMatch(new RegExp(`data-id="x1"><path [^>]*fill="${STARTER_STYLES[0].colors.accent}"`));
+  });
+
+  it('keeps street names readable whatever ground colour is chosen', () => {
+    for (const ground of ['#f4f1e8', '#143357', '#808080', '#ffcc00', '#000000', '#ffffff', '#c2410c']) {
+      const c = recolourBase(ground);
+      expect(Object.values(c).every((v) => /^#[0-9a-f]{6}$/.test(v))).toBe(true);
+      expect(contrast(c.streetnames, c.halo)).toBeGreaterThan(4.5);
+      expect(contrast(c.ink, c.paper)).toBeGreaterThan(4.5);
+    }
+  });
 });

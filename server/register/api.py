@@ -1,6 +1,6 @@
 from django.db.models import Exists, OuterRef, Q
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -9,13 +9,23 @@ from people.models import log
 from people.permissions import EditorsWrite
 
 from .models import City, LocationType, Place, PlaceName, Record, Source
-from .nearby import surroundings
+from .nearby import metric, surroundings
+
+METRES = {"type": "array", "items": {"type": "number"}}
 
 
 class CitySerializer(serializers.ModelSerializer):
+    centre = serializers.SerializerMethodField()
+
     class Meta:
         model = City
-        fields = ["code", "name_en", "name_mr"]
+        fields = ["code", "name_en", "name_mr", "centre"]
+
+    @extend_schema_field(METRES)
+    def get_centre(self, city):
+        """East and north, in the metres that map frames use."""
+        middle = metric(city.bounds, city).centroid
+        return [round(middle.x), round(middle.y)]
 
 
 class LocationTypeSerializer(serializers.ModelSerializer):
@@ -67,14 +77,21 @@ class PlaceSerializer(serializers.ModelSerializer):
     source = SourceSerializer()
     longitude = serializers.FloatField(source="position.x")
     latitude = serializers.FloatField(source="position.y")
+    metres = serializers.SerializerMethodField()
     retired = serializers.SerializerMethodField()
 
     class Meta:
         model = Place
         fields = [
             "uid", "city", "type", "names", "priority", "owner", "sector", "source", "source_ref", "data_date",
-            "last_verified", "version", "longitude", "latitude", "retired",
+            "last_verified", "version", "longitude", "latitude", "metres", "retired",
         ]  # fmt: skip
+
+    @extend_schema_field(METRES)
+    def get_metres(self, place: Place):
+        """East and north, in the metres that map frames use."""
+        at = metric(place.position, place.city)
+        return [round(at.x, 2), round(at.y, 2)]
 
     def get_retired(self, place: Record) -> bool:
         return place.retired_at is not None
@@ -108,7 +125,7 @@ class SourceViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Updat
 
 
 class PlaceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = Place.objects.select_related("type", "source").prefetch_related("names")
+    queryset = Place.objects.select_related("type", "source", "city").prefetch_related("names")
     serializer_class = PlaceSerializer
     lookup_field = "uid"
 

@@ -29,9 +29,9 @@ for (const [name, version] of [
     ),
     streets: d.streets.map((s) => feature(line(s.pts), { id: s.id, name_en: s.en, name_mr: s.mr, level: s.lvl })),
     buildings: d.buildings.map((b) => feature(area(b), {})),
-    parks: d.parks.map((p) => feature(area(p.pts), { id: p.id })),
-    water: [feature(line(d.river), { id: 'river' })],
-    metro: [feature(line(d.metroline), { id: 'metro' })],
+    parks: d.parks.map((p) => feature(area(p.rings[0]), { id: p.id })),
+    water: [feature(line(d.waterLines[0]), { id: 'river' })],
+    metro: [feature(line(d.metroLines[0]), { id: 'metro' })],
   };
   for (const [layer, features] of Object.entries(files)) {
     const file = path.join(folder, `${layer}-${name}.geojson`);

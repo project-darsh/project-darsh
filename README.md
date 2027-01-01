@@ -12,17 +12,22 @@ places, stops and streets come from one shared database.
   and street keeps its permanent ID. Nobody can approve an import they worked on.
 - **Places.** Search the register in Marathi or English.
 
-Projects, canvases and the map editor come next.
+- **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
+  itself from the register.
+- **Map editor.** Layers can be reordered, locked, hidden, grouped and recoloured, for one canvas or a whole project.
+  Work saves by itself, one person edits a canvas at a time, and earlier versions can be brought back.
+
+Style making, element packs and font uploads come next, then moving labels and print export from the editor.
 
 ## Parts
 
-| Folder            | What it is                                                            |
-| ----------------- | --------------------------------------------------------------------- |
-| `packages/engine` | Draws a canvas as SVG. Used by both the screen and the print export   |
-| `packages/print`  | Turns the engine's drawing into print files, and holds the fonts      |
-| `apps/web`        | The web app (React)                                                   |
-| `server`          | The server (Django), with the apps `people`, `register` and `imports` |
-| `deploy`          | Containers                                                            |
+| Folder            | What it is                                                           |
+| ----------------- | -------------------------------------------------------------------- |
+| `packages/engine` | Draws a canvas as SVG. Used by both the screen and the print export  |
+| `packages/print`  | Turns the engine's drawing into print files, and holds the fonts     |
+| `apps/web`        | The web app (React)                                                  |
+| `server`          | The server (Django), with `people`, `register`, `imports` and `maps` |
+| `deploy`          | Containers                                                           |
 
 ## Trying it
 
@@ -74,6 +79,8 @@ separate schema, leave it unpublished, and name it in `DARSH_DB_SCHEMA`.
 
 - A permanent ID never changes and is never used twice. Records are retired, not deleted. The database enforces this.
 - OpenStreetMap streets, buildings, parks and water stay in their own table, because of their licence.
+- A save never overwrites a newer version of a canvas.
+- The server checks every part of a canvas before storing it, because the engine draws it as SVG.
 - No passwords, keys or real map data go into this repository.
 
 ## Fonts

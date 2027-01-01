@@ -1,21 +1,10 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './sign-in';
 
-const PASSWORD = process.env.DARSH_SAMPLE_PASSWORD ?? '';
 const SAMPLES = process.env.DARSH_SAMPLES ?? path.resolve('../../out/sample-data');
 // A source of its own each time, so that the test can run again on the same database.
 const SOURCE = `Test survey ${Date.now()}`;
-
-async function signIn(page: Page, role: string) {
-  await page.goto('/');
-  const signOut = page.getByRole('button', { name: 'Sign out' });
-  await expect(signOut.or(page.getByLabel('Email'))).toBeVisible();
-  if (await signOut.isVisible()) await signOut.click();
-  await page.getByLabel('Email').fill(`${role}@example.org`);
-  await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible();
-}
 
 async function upload(page: Page, file: string, layer: string, isNew = false) {
   await page.getByRole('link', { name: 'Import a GIS file' }).click();
@@ -52,6 +41,7 @@ test('an import goes from file to register, and the same file again changes noth
   page.on('pageerror', (e) => problems.push(e.message));
 
   await signIn(page, 'editor');
+  await page.getByRole('link', { name: 'Data', exact: true }).click();
   const streets = await upload(page, 'streets-first', 'streets', true);
   await send(page);
   await expect(page.getByRole('button', { name: /^Accept / })).toHaveCount(0);
@@ -62,6 +52,7 @@ test('an import goes from file to register, and the same file again changes noth
   await accept(page, places);
 
   await signIn(page, 'editor');
+  await page.getByRole('link', { name: 'Data', exact: true }).click();
   await upload(page, 'places-first', 'places');
   await expect(page.getByText('Nothing differs.')).toBeVisible();
   await page.getByRole('link', { name: 'Back to Data' }).click();
