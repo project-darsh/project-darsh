@@ -1,0 +1,92 @@
+import type { Canvas, Colour, FrameLayer, Layer, LocationType, PackItem, Point, Scene, Style } from './types.ts';
+
+export const LOCATION_TYPES: Record<LocationType, string> = {
+  metro: 'Metro',
+  stop: 'Bus stops',
+  toilet: 'Toilets',
+  hospital: 'Hospitals',
+  school: 'Schools and libraries',
+  garden: 'Gardens',
+};
+
+export const styleOf = (scene: Scene, canvas: Canvas): Style =>
+  scene.styles.find((s) => s.id === canvas.style.id && s.ver === canvas.style.ver) ?? scene.styles[0];
+
+/** The style colour a layer uses unless it has its own. */
+export function colorKey(layer: Layer): string {
+  if (layer.kind === 'sheet') return layer.src === 'here' ? 'here' : 'ink';
+  if (layer.kind === 'base' || layer.kind === 'loc') return layer.src;
+  if (layer.kind === 'names') return 'streetnames';
+  return layer.kind === 'text' ? 'ink' : 'accent';
+}
+
+/** Order of effect: the layer, then the canvas, then the project, then the style. */
+export function color(scene: Scene, canvas: Canvas, layer: Layer, key = colorKey(layer), style?: Style): Colour {
+  return (
+    (key === colorKey(layer) && layer.color) ||
+    canvas.colors[key] ||
+    scene.project.colors[key] ||
+    (style ?? styleOf(scene, canvas)).colors[key] ||
+    '#888888'
+  );
+}
+
+export function walk(layers: Layer[], visit: (layer: Layer, frame?: FrameLayer) => void, frame?: FrameLayer): void {
+  for (const layer of layers) {
+    visit(layer, frame);
+    if ('layers' in layer) walk(layer.layers, visit, layer.kind === 'frame' ? layer : frame);
+  }
+}
+
+export function firstFrame(canvas: Canvas): FrameLayer | undefined {
+  let found: FrameLayer | undefined;
+  walk(canvas.layers, (layer) => {
+    if (!found && layer.kind === 'frame') found = layer;
+  });
+  return found;
+}
+
+/** Map metres to sheet millimetres, turned so that the facing direction points up. */
+export function project(frame: FrameLayer): (x: number, y: number) => Point {
+  const turn = (frame.bearing * Math.PI) / 180;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const k = 1000 / frame.scale;
+  return (x, y) => {
+    const a = x - frame.cx;
+    const b = y - frame.cy;
+    return [frame.x + frame.w / 2 + (a * c - b * s) * k, frame.y + frame.h / 2 - (a * s + b * c) * k];
+  };
+}
+
+/** Sheet millimetres back to map metres. */
+export function unproject(frame: FrameLayer): (x: number, y: number) => Point {
+  const turn = (frame.bearing * Math.PI) / 180;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const k = frame.scale / 1000;
+  return (x, y) => {
+    const a = (x - frame.x - frame.w / 2) * k;
+    const b = -(y - frame.y - frame.h / 2) * k;
+    return [frame.cx + a * c + b * s, frame.cy - a * s + b * c];
+  };
+}
+
+export function findItem(scene: Scene, id: string): PackItem | undefined {
+  for (const pack of scene.packs) for (const item of pack.items) if (item.id === id) return item;
+  return undefined;
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two #rrggbb colours. */
+export function contrast(a: Colour, b: Colour): number {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
