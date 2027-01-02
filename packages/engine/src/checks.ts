@@ -23,8 +23,6 @@ export interface Problem {
 
 /** Height of a capital letter, where 1 is the text size. */
 const CAPITAL = 0.714;
-/** Smaller text is for people who have come close. */
-const TITLE = 40;
 /** A picture needs this many dots to the inch. */
 const SHARP = 300;
 /** Smaller codes only work from very close by. */
@@ -158,6 +156,8 @@ export function checkCanvas(
   const least = Math.min(...languages.map((l) => smallest(l.script)));
   const most = Math.max(...languages.map((l) => smallest(l.script)));
   // The share of a second language never takes it below its smallest size, unless the full size is below it too.
+  // Smaller text is for people who have come closer.
+  const largest = Math.max(0, ...shown.map((l) => (l.kind === 'directions' || l.kind === 'text' ? l.size : 0)));
   for (const l of shown) {
     if (l.kind === 'loc' && l.labels !== false && names.some((n) => n.layer === l.id))
       small(l, l.size ?? (l.src === 'metro' ? style.sizes.station : style.sizes.place), most);
@@ -167,7 +167,7 @@ export function checkCanvas(
     if (l.kind === 'directions')
       small(l, Math.round(l.size * (l.rows.some((d) => d.minutes) ? 0.6 : 1) * 10) / 10, least);
     // Capital letters have to be a 250th of the distance (T-E).
-    if (canvas.read && (l.kind === 'directions' || (l.kind === 'text' && l.size >= TITLE))) {
+    if (canvas.read && (l.kind === 'directions' || l.kind === 'text') && l.size === largest) {
       const tall = (l.size * 25.4 * CAPITAL) / 72;
       const needed = (canvas.read * 1000) / 250;
       if (tall < needed * 0.99)

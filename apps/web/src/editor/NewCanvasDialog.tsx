@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { areaMap, blankCanvas, LOCATION_TYPES, type NewCanvas, type ProjectLook } from '@darsh/engine';
+import { blankCanvas, fromTemplate, LOCATION_TYPES, TEMPLATES, type NewCanvas, type ProjectLook } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasLink, type City, type LocationType } from '../api';
 import { Dialog } from '../parts/Dialog';
 import { PlacePicker } from '../parts/PlacePicker';
@@ -36,7 +36,7 @@ export function NewCanvasDialog(p: {
   const types = useApi<LocationType[]>('location-types');
   const city = cities.data?.find((c) => c.code === p.project.city);
   const [v, setV] = useState({
-    name: '', w: 594, h: 841, unit: 'mm' as Unit, bleed: 3, margin: 15, style: p.project.style ?? { id: 'light', ver: 1 }, from: 'area', scale: 2500, facing: 0,
+    name: '', w: 594, h: 841, unit: 'mm' as Unit, bleed: 3, margin: 15, style: p.project.style ?? { id: 'light', ver: 1 }, from: 'T1', scale: 2500, facing: 0,
   }); // prettier-ignore
   const [centre, setCentre] = useState<{ at: [number, number]; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,10 +45,11 @@ export function NewCanvasDialog(p: {
   const set = (changes: Partial<typeof v>) => setV((old) => ({ ...old, ...changes }));
   const show = (mm: number) => Math.round((mm / UNITS[v.unit]) * 100) / 100;
 
+  const template = TEMPLATES.find((t) => t.code === v.from);
   const scene = useMemo((): NewCanvas | null => {
     if (!city || !types.data) return null;
     const at = centre?.at ?? (city.centre as [number, number]);
-    return (v.from === 'area' ? areaMap : blankCanvas)({
+    const options = {
       w: limit(v.w, 20, 5000),
       h: limit(v.h, 20, 5000),
       bleed: limit(v.bleed, 0, 100),
@@ -60,8 +61,10 @@ export function NewCanvasDialog(p: {
       bearing: ((limit(v.facing, -360, 360) % 360) + 360) % 360,
       title: v.name || 'New canvas',
       types: types.data.map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name })),
-    });
-  }, [v, centre, city, types.data]);
+      languages: p.project.languages?.list.map((l) => l.code) ?? ['en', 'mr'],
+    };
+    return template ? fromTemplate(template, options) : blankCanvas(options);
+  }, [v, template, centre, city, types.data, p.project.languages]);
 
   const { parts } = useParts([scene]);
   const styleName = parts.styles.find((s) => s.id === v.style.id && s.ver === v.style.ver)?.name;
@@ -116,6 +119,26 @@ export function NewCanvasDialog(p: {
               onChange={(e) => set({ name: e.target.value })}
             />
           </Field>
+          <div className="templates" role="group" aria-label="Start from">
+            <button type="button" aria-pressed={!template} onClick={() => set({ from: '' })}>
+              <b>Blank sheet</b>
+              <small>A brand new sign of any size and shape</small>
+            </button>
+            {TEMPLATES.map((t) => (
+              <button
+                key={t.code}
+                type="button"
+                aria-pressed={t === template}
+                onClick={() => set({ from: t.code, w: t.w, h: t.h })}
+              >
+                <b>{t.name}</b>
+                <small>{t.about}</small>
+                <small>
+                  {t.w.toLocaleString('en-IN')} × {t.h.toLocaleString('en-IN')} mm
+                </small>
+              </button>
+            ))}
+          </div>
           <div className="presets" role="group" aria-label="Size">
             {SIZES.map(([name, w, h]) => (
               <button
@@ -157,14 +180,8 @@ export function NewCanvasDialog(p: {
                 {styleName ?? '…'}
               </button>
             </div>
-            <Field label="Start from">
-              <select value={v.from} onChange={(e) => set({ from: e.target.value })}>
-                <option value="area">Area map</option>
-                <option value="blank">Blank sheet</option>
-              </select>
-            </Field>
           </div>
-          {v.from === 'area' && (
+          {template?.map && (
             <div className="grid three">
               <div className="field">
                 <span>Middle of the map</span>

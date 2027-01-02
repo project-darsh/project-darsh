@@ -33,7 +33,11 @@ export function useMapData(city: string, scene: NewCanvas | null, buildings = tr
   const key = useMemo(
     () =>
       (scene ? mapNeeds(scene, buildings) : [])
-        .map((n) => `map-data?city=${city}&box=${n.box.join()}&layers=${n.layers.join()}`)
+        .map((n) =>
+          'ids' in n
+            ? `map-data?city=${city}&ids=${n.ids.join()}`
+            : `map-data?city=${city}&box=${n.box.join()}&layers=${n.layers.join()}`,
+        )
         .join('\n'),
     [city, scene, buildings],
   );

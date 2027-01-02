@@ -5,6 +5,7 @@ import {
   walk,
   type Adjustment,
   type FrameLayer,
+  type ShapeLayer,
   type NameNote,
   type NewCanvas,
   type Point,
@@ -199,7 +200,7 @@ export function Stage(p: Props) {
       undo: () => shifted(groups, 0, 0),
     });
   };
-  const startCorner = (e: Press, frame: FrameLayer, corner: (typeof CORNERS)[number]) => {
+  const startCorner = (e: Press, frame: FrameLayer | ShapeLayer, corner: (typeof CORNERS)[number]) => {
     e.stopPropagation();
     const fixed: Point = [
       corner.endsWith('w') ? frame.x + frame.w : frame.x,
@@ -332,7 +333,12 @@ export function Stage(p: Props) {
 
   const only = selection.length === 1 ? find(canvas.layers, selection[0])?.layer : undefined;
   const px = 1 / view.zoom;
-  const handles = p.canEdit && p.tool === 'select' && only?.kind === 'frame' && !only.locked && !only.hidden;
+  const handles =
+    p.canEdit &&
+    p.tool === 'select' &&
+    (only?.kind === 'frame' || (only?.kind === 'shape' && !only.turn)) &&
+    !only.locked &&
+    !only.hidden;
   const element = p.canEdit && p.tool === 'select' && only?.kind === 'element' && only.items.length === 1 && !only.locked ? only : undefined; // prettier-ignore
   const { w, h, bleed, margin = 0 } = canvas;
   return (

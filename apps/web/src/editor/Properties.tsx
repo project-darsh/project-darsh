@@ -27,6 +27,7 @@ import { ItemPicture } from '../library/Packs';
 import { keepStyle, type KnownItem, type KnownStyle, type Parts } from '../library/parts';
 import { StyleDialog } from '../library/Styles';
 import { PlacePicker } from '../parts/PlacePicker';
+import { Badge, DirectionRows, Shape } from './SignParts';
 import { CanvasLanguages } from './CanvasLanguages';
 import { ownColour, parts, resetColour, setColour, source, type Part, type Scope } from './colours';
 import { ColourInput, NumberField, Row } from './fields';
@@ -41,6 +42,9 @@ const KINDS: Record<Layer['kind'], string> = {
   loc: 'location layer',
   element: 'element layer',
   text: 'text',
+  shape: 'shape',
+  badge: 'badge',
+  directions: 'direction list',
   sheet: 'sheet item',
   group: 'group',
   frame: 'map frame',
@@ -132,6 +136,9 @@ export function Properties(p: Props) {
           </label>
         </>
       )}
+      {l?.kind === 'shape' && <Shape layer={l} set={set} fixed={fixed} chooseSymbol={p.chooseSymbol} />}
+      {l?.kind === 'badge' && <Badge layer={l} set={set} fixed={fixed} />}
+      {l?.kind === 'directions' && <DirectionRows {...p} key={l.id} layer={l} set={set} fixed={fixed} />}
       {l?.kind === 'element' && <Element {...p} layer={l} set={set} fixed={fixed} />}
       {l?.kind === 'loc' && (
         <>
@@ -532,7 +539,7 @@ function TextWords(p: Props & { layer: TextLayer; set: Set; fixed: boolean }) {
             maxLength={2000}
             disabled={fixed}
             value={layer.text}
-            onChange={(e) => set('Change text', { text: e.target.value })}
+            onChange={(e) => set('Change text', { text: e.target.value, sample: undefined })}
           />
         </Row>
         {!fixed && (
@@ -556,7 +563,11 @@ function TextWords(p: Props & { layer: TextLayer; set: Set; fixed: boolean }) {
             value={names[l.code] ?? ''}
             onChange={(e) => {
               const { [l.code]: _, ...rest } = names;
-              set('Change text', { names: e.target.value ? { ...rest, [l.code]: e.target.value } : rest }, l.code);
+              set(
+                'Change text',
+                { names: e.target.value ? { ...rest, [l.code]: e.target.value } : rest, sample: undefined },
+                l.code,
+              );
             }}
           />
         </Row>
@@ -754,6 +765,30 @@ function Sheet(p: Props) {
         />
       </div>
       {outside.length > 0 && <p className="note amber">No longer fits on the sheet: {outside.join(', ')}.</p>}
+      <Row label="Cut to">
+        <select
+          disabled={!p.canEdit}
+          value={c.outline ?? ''}
+          onChange={(e) => set('Outline of the sheet', { outline: e.target.value || undefined })}
+        >
+          <option value="">Rectangle</option>
+          <option value="round">Rounded corners</option>
+          <option value="circle">Circle</option>
+          <option value="triangle">Triangle</option>
+          <option value="octagon">Octagon</option>
+          <option value="blade-right">Arrow blade, right</option>
+          <option value="blade-left">Arrow blade, left</option>
+        </select>
+      </Row>
+      <NumberField
+        label="Read from"
+        unit="m"
+        min={0}
+        max={500}
+        value={c.read ?? 0}
+        disabled={!p.canEdit}
+        set={(read) => set('Reading distance', { read: read || undefined })}
+      />
       <Sign {...p} />
       <CanvasLanguages store={p.store} doc={p.doc} canEdit={p.canEdit} />
       <div className="prop">

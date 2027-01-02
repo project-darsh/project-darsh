@@ -13,8 +13,8 @@ from darsh.parts import Colour, Colours, Family, Id, Part
 from library.use import PLAIN, Missing, check_fonts, check_items, check_style
 
 FORMAT = 3
-"""2 added languages, words, and text in several languages. 3 added drawn shapes, badges, direction lists, the outline of
-the sheet and the reading distance. All of it may be left out, so the earlier formats are still read."""
+"""2 added languages, words, and text in several languages. 3 added drawn shapes, badges, direction lists, the outline
+of the sheet and the reading distance. All of it may be left out, so the earlier formats are still read."""
 MOST_LAYERS = 300
 
 # Control characters would make the exported SVG unreadable.

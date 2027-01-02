@@ -115,7 +115,7 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    code: 'T4', name: 'Direction blade', group: WALKING, about: 'One arm on a pole: arrow, place, walking time', w: 900, h: 200, map: false, read: 10,
+    code: 'T4', name: 'Direction blade', group: WALKING, about: 'One arm on a pole: arrow, place, walking time', w: 900, h: 200, map: false, read: 7,
     make: (o) => {
       const { m, list, mark, canvas } = parts(o);
       const tip = Math.min(o.h / 2, o.w / 3);
@@ -129,7 +129,7 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    code: 'T5', name: 'Direction panel', group: WALKING, about: 'A list of places with arrows and walking times', w: 900, h: 600, map: false, read: 8,
+    code: 'T5', name: 'Direction panel', group: WALKING, about: 'A list of places with arrows and walking times', w: 900, h: 600, map: false, read: 6,
     make: (o) => {
       const { m, list, mark, canvas } = parts(o);
       return canvas([
@@ -139,7 +139,7 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    code: 'T9', name: 'Street name plate', group: STREETS, about: 'Street name, with area or PIN code', w: 900, h: 300, map: false, read: 15,
+    code: 'T9', name: 'Street name plate', group: STREETS, about: 'Street name, with area or PIN code', w: 900, h: 300, map: false, read: 12,
     make: (o) => {
       const { text, mark, canvas } = parts(o);
       const size = fill(o.h * 0.56, o.languages.length);
@@ -151,7 +151,7 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    code: 'T15', name: 'Bus stop flag', group: BUS, about: 'Stop name, stop letter, route numbers, direction', w: 450, h: 450, map: false, read: 6,
+    code: 'T15', name: 'Bus stop flag', group: BUS, about: 'Stop name, stop letter, route numbers, direction', w: 450, h: 450, map: false, read: 5,
     make: (o) => {
       const { m, text, badge, mark, canvas } = parts(o);
       const size = o.h * 0.15;
@@ -194,7 +194,7 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    code: 'T31', name: 'Facility sign', group: FACILITIES, about: 'Symbol and name, such as toilet or hospital', w: 300, h: 400, map: false, read: 8,
+    code: 'T31', name: 'Facility sign', group: FACILITIES, about: 'Symbol and name, such as toilet or hospital', w: 300, h: 400, map: false, read: 5,
     make: (o) => {
       const { text, mark, canvas } = parts(o);
       const size = Math.min(o.w, o.h * 0.75) * 0.7;
