@@ -7,6 +7,7 @@ import './app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
+import { InstallButton } from './install';
 import { CheckImport } from './pages/CheckImport';
 import { Data } from './pages/Data';
 import { EditorPage } from './pages/Editor';
@@ -52,6 +53,7 @@ function Shell() {
         <span className="who">
           {user.name} <b>{ROLES[user.role ?? 'editor']}</b>
         </span>
+        <InstallButton />
         <button onClick={() => void signOut()}>{T.signOut}</button>
       </header>
       <main>

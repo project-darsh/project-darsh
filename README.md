@@ -53,6 +53,13 @@ For files to import, run `pnpm install && pnpm sample-data`, then choose the cit
 Do not run `sampledata` on a server that other people can reach. To add the first real admin there, run
 `docker compose exec server python manage.py createsuperuser`. Admins add everyone else under “Accounts and lists”.
 
+## Installing it on a computer
+
+Everyone works on one shared Darsh, so nothing but a window is installed. Open the address of Darsh in Edge or Chrome,
+on Windows or a Mac, and choose “Install Darsh” on the sign-in page or at the top of any list. Darsh then has its own
+icon and window. It needs a connection, and always shows the version that is on the server. Browsers offer this only
+over HTTPS, or on `localhost`. In Safari, use File > Add to Dock. Firefox cannot install it.
+
 ## Working on it
 
 You need Node 22.18 or later (the server uses it too, for print files), [pnpm](https://pnpm.io), [uv](https://docs.astral.sh/uv/), the GDAL library, and a
