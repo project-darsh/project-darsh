@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api, useApi, type ApiError, type City, type DataImport, type Source } from '../api';
 import { Field, Problem } from '../parts/ui';
-import { LAYERS, T } from '../text';
+import { HOLDS, T } from '../text';
 import { SourceFields } from './Data';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -51,26 +51,33 @@ export function NewImport() {
         <h1>Import a GIS file</h1>
       </div>
       <form className="card pad narrow" onSubmit={submit}>
-        <p>Nothing in the register changes until an approver accepts the import.</p>
+        <p>
+          Nothing in the register changes until an approver accepts the import. One import has one source and one
+          licence, so import parts that come from elsewhere as files of their own.
+        </p>
         <Problem error={error} />
         <Field
           label="File"
           error={error?.fields.file}
-          hint="GeoJSON, GeoPackage or CSV, or a ZIP with a shapefile or a GTFS bus feed. Up to 50 MB."
+          hint="GeoJSON, GeoPackage, CSV or OpenStreetMap (.osm), or a ZIP with shapefiles or a GTFS bus feed. Up to 50 MB."
         >
-          <input name="file" type="file" accept=".geojson,.json,.csv,.zip,.gpkg" required />
+          <input name="file" type="file" accept=".geojson,.json,.csv,.zip,.gpkg,.osm,.pbf" required />
         </Field>
         <div className="grid">
-          <Field label="What the file holds" error={error?.fields.layer}>
+          <Field
+            label="What the file holds"
+            error={error?.fields.layer}
+            hint="With “Several kinds”, Darsh sorts the records and you check that before sending."
+          >
             <select name="layer">
-              {Object.entries(LAYERS).map(([k, v]) => (
+              {Object.entries(HOLDS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="City" error={error?.fields.city}>
+          <Field label="City" error={error?.fields.city} hint="An admin can add cities, on the Data page.">
             <select name="city">
               {cities.data.map((c) => (
                 <option key={c.code} value={c.code}>

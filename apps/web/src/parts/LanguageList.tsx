@@ -6,7 +6,7 @@ import { AddFont, FontSelect } from '../library/Fonts';
 import { Word } from './ui';
 
 /** Finds a language among all of them. */
-function LanguagePicker(p: { not: string[]; pick: (code: string) => void }) {
+export function LanguagePicker(p: { not: string[]; pick: (code: string) => void }) {
   const [search, setSearch] = useState('');
   const found = search.trim() ? findLanguages(search, p.not) : [];
   return (
