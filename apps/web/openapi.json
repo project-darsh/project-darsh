@@ -1446,6 +1446,14 @@
                 "operationId": "name_changes_list",
                 "parameters": [
                     {
+                        "in": "query",
+                        "name": "key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "A permanent ID, or type- or word- and a code"
+                    },
+                    {
                         "name": "page",
                         "required": false,
                         "in": "query",
