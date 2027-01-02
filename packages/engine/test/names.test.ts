@@ -172,7 +172,7 @@ describe('checks', () => {
 it('asks for the ground of each map frame, and joins the answers', () => {
   const needs = mapNeeds(sampleScene().canvases[0]);
   expect(needs.length).toBe(2);
-  expect(needs[0].layers).toContain('places');
+  expect(needs[0]).toHaveProperty('layers', expect.arrayContaining(['places']));
   const { credit, versionLine, types, words, station, ...rest } = makeData();
   const area = {
     ...rest,

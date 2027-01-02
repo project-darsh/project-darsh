@@ -18,7 +18,7 @@ export type NewCanvas = Omit<Canvas, 'id' | 'name'>;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 type Rest<T> = T extends Layer ? Omit<T, 'id' | 'name' | 'locked' | 'hidden'> : never;
-const layer = (id: string, name: string, rest: Rest<Layer>, locked = false) =>
+export const layer = (id: string, name: string, rest: Rest<Layer>, locked = false) =>
   ({ id, name, locked, hidden: false, ...rest }) as Layer;
 
 const BASE = [

@@ -4,7 +4,7 @@
 import type { LanguageSettings, Names } from './languages.ts';
 
 /** Raise this, and add an upgrade step, whenever the shape of a saved scene changes. */
-export const SCENE_FORMAT = 1;
+export const SCENE_FORMAT = 3;
 
 export type Point = [number, number];
 export type Colour = string;
@@ -13,7 +13,8 @@ export type Cmyk = [number, number, number, number];
 /** A code from the server's list of location types, such as "toilet". Admins can add more. */
 export type LocationType = string;
 export type BaseSource = 'streets' | 'buildings' | 'parks' | 'water' | 'walk' | 'metroline';
-export type SheetSource = 'here' | 'north' | 'scale' | 'credit' | 'version' | 'qr' | 'key';
+/** "mark" is the small line with the sign ID and the copyright, for signs without a map. */
+export type SheetSource = 'here' | 'north' | 'scale' | 'credit' | 'version' | 'qr' | 'key' | 'mark';
 
 export type WalkLook = 'area' | 'circle' | 'both';
 
@@ -66,7 +67,70 @@ export interface TextLayer extends LayerCommon {
   bold?: boolean;
   /** A font family of its own, in place of the one for the language. */
   font?: string;
+  /** Words of a template, which have to be replaced before the sign can be published. */
+  sample?: boolean;
 }
+export type ShapeForm = 'rect' | 'round' | 'circle' | 'triangle' | 'octagon' | 'line' | 'arrow';
+/** A drawn shape that fills its box. */
+export interface ShapeLayer extends LayerCommon {
+  kind: 'shape';
+  form: ShapeForm;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Degrees clockwise, around the middle. */
+  turn?: number;
+  /** The colour of the style that it uses. Without it, the strong colour. */
+  tone?: string;
+  /** Only the outline. */
+  hollow?: boolean;
+  /** Width of the outline, or of a line, in millimetres. */
+  line?: number;
+  /** Stands for a symbol that still has to be chosen. */
+  sample?: boolean;
+}
+/** A number or letter on a coloured shape, such as exit 3, stop B or route 10. */
+export interface BadgeLayer extends LayerCommon {
+  kind: 'badge';
+  text: string;
+  form: 'circle' | 'round';
+  x: number;
+  y: number;
+  /** Height in millimetres. */
+  size: number;
+  tone?: string;
+  sample?: boolean;
+}
+export type Arrow = 'ahead' | 'ahead-right' | 'right' | 'back-right' | 'back' | 'back-left' | 'left' | 'ahead-left';
+/** One line of a direction list. */
+export interface Direction {
+  id: string;
+  arrow?: Arrow;
+  /** A number or letter in front of the name, such as an exit. */
+  badge?: string;
+  /** A pack item, or a location type with its built-in symbol. */
+  symbol?: string;
+  /** Permanent ID of the place whose name it shows. */
+  place?: string;
+  /** The name by language, where it does not come from the register. */
+  names?: Names;
+  minutes?: number;
+  sample?: boolean;
+}
+export interface DirectionLayer extends LayerCommon {
+  kind: 'directions';
+  x: number;
+  y: number;
+  w: number;
+  /** Text size in points. */
+  size: number;
+  rows: Direction[];
+  /** No lines between the rows. */
+  plain?: boolean;
+}
+/** What the sheet is cut to. Without it, a rectangle. */
+export type Outline = 'round' | 'circle' | 'triangle' | 'octagon' | 'blade-left' | 'blade-right';
 export interface SheetLayer extends LayerCommon {
   kind: 'sheet';
   src: SheetSource;
@@ -99,7 +163,17 @@ export interface FrameLayer extends LayerCommon {
   layers: Layer[];
 }
 export type Layer =
-  BaseLayer | NamesLayer | LocationLayer | ElementLayer | TextLayer | SheetLayer | GroupLayer | FrameLayer;
+  | BaseLayer
+  | NamesLayer
+  | LocationLayer
+  | ElementLayer
+  | TextLayer
+  | ShapeLayer
+  | BadgeLayer
+  | DirectionLayer
+  | SheetLayer
+  | GroupLayer
+  | FrameLayer;
 
 /** What a person changed by hand on one place or street of a layer. */
 export interface Adjustment {
@@ -131,6 +205,9 @@ export interface Canvas {
   bleed: number;
   /** Space to keep free along the edges. Shown while editing, never drawn. */
   margin?: number;
+  outline?: Outline;
+  /** Distance in metres from which people read the sign. */
+  read?: number;
   /** Permanent ID of the sign that shows this canvas. The QR code is made from it. */
   sign?: string;
   style: { id: string; ver: number };
@@ -236,6 +313,8 @@ export interface MapData {
   waterLines: Point[][];
   waterAreas: Point[][];
   places: Place[];
+  /** Names of places that a direction list shows, by permanent ID. */
+  named?: Record<string, Names>;
   /** What each location type is called in the key. */
   types?: Record<LocationType, Names>;
   /** The fixed words, such as “You are here”, by their code. */

@@ -10,12 +10,18 @@ export interface AreaData extends Omit<MapData, 'credit' | 'versionLine' | 'type
   types: { code: LocationType; names: Names }[];
   words: { code: string; names: Names }[];
   credits: string[];
+  /** Names that were asked for by permanent ID. */
+  named?: Record<string, Names>;
   data_date: string | null;
 }
 export interface Need {
   /** West, south, east and north, in metres. */
   box: [number, number, number, number];
   layers: string[];
+}
+/** Places that are only named on the sign. */
+export interface NamesNeed {
+  ids: string[];
 }
 
 const MARGIN = 60; // metres, for names and wide roads that reach into the frame
@@ -43,14 +49,21 @@ function need(frame: FrameLayer, buildings: boolean): Need {
 }
 
 /** One request for each map frame that shows, always in the same order. */
-export function mapNeeds(canvas: { layers: FrameLayer['layers'] }, buildings = true): Need[] {
+export function mapNeeds(canvas: { layers: FrameLayer['layers'] }, buildings = true): (Need | NamesNeed)[] {
   const found = new Map<string, Need>();
+  let ids: Set<string> | undefined;
   walk(canvas.layers, (l) => {
+    if (l.kind === 'directions' && !l.hidden) {
+      ids ??= new Set();
+      for (const row of l.rows) if (row.place) ids.add(row.place);
+    }
     if (l.kind !== 'frame' || l.hidden) return;
     const n = need(l, buildings);
     found.set(`${n.box}/${n.layers}`, n);
   });
-  return [...found].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, n]) => n);
+  const areas = [...found].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, n]) => n);
+  // Also without places, because the walking time is a word that can be changed for everyone.
+  return ids ? [...areas, { ids: [...ids].sort() }] : areas;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
@@ -90,6 +103,7 @@ export function joinMapData(answers: AreaData[]): MapData {
     waterAreas: once((a) => a.waterAreas, (w) => `a${start(w)}`),
     metroLines: once((a) => a.metroLines, (m) => `m${start(m)}`),
     places: once((a) => a.places, (p) => p.id),
+    named: Object.assign({}, ...answers.map((a) => a.named)),
     types: byCode((a) => a.types),
     words: byCode((a) => a.words),
     unlicensed: all((a) => a.unlicensed),
