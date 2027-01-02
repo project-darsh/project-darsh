@@ -14,6 +14,7 @@ const SHEET: [SheetSource, string][] = [
   ['here', 'You are here'],
   ['north', 'North arrow'],
   ['scale', 'Scale bar'],
+  ['key', 'Key'],
   ['qr', 'QR code'],
   ['credit', 'Data credit'],
   ['version', 'Version line'],

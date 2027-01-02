@@ -18,7 +18,7 @@ import { ProjectPage } from './pages/Project';
 import { Projects } from './pages/Projects';
 import { StyleMaker } from './pages/StyleMaker';
 import { SessionProvider, useSession, useUser } from './session';
-import { ROLES, T } from './text';
+import { COPYRIGHT, ROLES, T } from './text';
 
 export const Brand = () => (
   <span className="brand">
@@ -57,6 +57,7 @@ function Shell() {
       <main>
         <Outlet />
       </main>
+      <footer className="rights">{COPYRIGHT}</footer>
     </>
   );
 }

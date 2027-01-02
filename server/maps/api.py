@@ -1,9 +1,11 @@
 import json
 import math
+from datetime import timedelta
 from secrets import token_urlsafe
 
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
+from django.http import FileResponse
 from django.utils import timezone
 from django.utils.cache import patch_cache_control
 from drf_spectacular.types import OpenApiTypes
@@ -19,10 +21,10 @@ from darsh.errors import Conflict
 from library.use import Missing, check_fonts, check_style
 from people.models import log
 from people.permissions import EditorsWrite
-from register.models import City, new_ids
+from register.models import City, Sign, new_ids
 
 from .mapdata import BASE_LAYERS, WIDEST, TooMuch, map_data, records_used, stamp, what_it_shows
-from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, Project
+from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, Project, Proof
 from .scene import (
     FORMAT,
     SceneError,
@@ -32,8 +34,11 @@ from .scene import (
     read_scene,
     read_style_choice,
 )
+from .tasks import make_proof
 
 MOST_SCENE_BYTES = 2_000_000
+PROOF_LOST = timedelta(minutes=15)
+"""After this time a proof that is not ready will never be, because its worker stopped."""
 
 
 @extend_schema_field({"type": "object", "additionalProperties": True})
@@ -88,6 +93,11 @@ class StyleChoiceField(serializers.JSONField):
         except (SceneError, Missing) as e:
             raise ValidationError(str(e)) from None
         return choice
+
+
+def _check_sign(scene, project: Project) -> None:
+    if scene.sign and not Sign.objects.filter(uid=scene.sign, city=project.city_id).exists():
+        raise ValidationError({"scene": f"There is no sign {scene.sign} in this city. Choose the sign again."})
 
 
 def _parts(scene) -> list[str]:
@@ -211,6 +221,26 @@ class VersionSceneSerializer(VersionSerializer):
         fields = [*VersionSerializer.Meta.fields, "format", "scene"]
 
 
+class CheckSerializer(serializers.Serializer):
+    level = serializers.ChoiceField(["stop", "advice"])
+    text = serializers.CharField()
+
+
+class ProofSerializer(serializers.ModelSerializer):
+    made_by = serializers.CharField(source="made_by.name")
+    checks = CheckSerializer(many=True)
+    warnings = serializers.ListField(child=serializers.CharField())
+
+    class Meta:
+        model = Proof
+        fields = ["id", "number", "name", "status", "step", "message", "checks", "warnings", "made_by", "made_at"]
+
+    def to_representation(self, proof):
+        if proof.status in Proof.UNFINISHED and proof.made_at < timezone.now() - PROOF_LOST:
+            proof.status, proof.message = Proof.Status.FAILED, "Making these files was interrupted. Try again."
+        return super().to_representation(proof)
+
+
 class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     queryset = Project.objects.select_related("created_by")
     permission_classes = [EditorsWrite]
@@ -276,6 +306,7 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         data.is_valid(raise_exception=True)
         project = get_object_or_404(Project, uid=uid)
         scene = data.validated_data["scene"]
+        _check_sign(scene, project)
         with transaction.atomic():
             canvas = Canvas.objects.create(
                 uid=new_ids(project.city_id, "M", 1)[0], project=project, name=data.validated_data["name"],
@@ -367,6 +398,7 @@ class CanvasViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
                     raise Conflict("Someone else has started editing this canvas. Nothing was overwritten.")
                 if what_it_shows(scene) != what_it_shows(read_scene(canvas.scene)):
                     canvas.uses = records_used(canvas.project.city, scene)
+                _check_sign(scene, canvas.project)
                 canvas.name, canvas.scene, canvas.format = wanted["name"], content, FORMAT
                 canvas.parts = _parts(scene)
                 canvas.version += 1
@@ -404,6 +436,49 @@ class CanvasViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
         entry = get_object_or_404(self.get_object().versions.select_related("saved_by"), number=int(number))
         return Response(VersionSceneSerializer(entry).data)
 
+    @extend_schema(methods=["GET"], responses=ProofSerializer(many=True), filters=False)
+    @extend_schema(methods=["POST"], request=None, responses={201: ProofSerializer})
+    @action(detail=True, methods=["get", "post"], pagination_class=None)
+    def proofs(self, request, uid=None):
+        """The print files that were made, newest first. POST makes new ones of the canvas as it was last saved."""
+        canvas = self.get_object()
+        if request.method == "GET":
+            return Response(ProofSerializer(canvas.proofs.select_related("made_by").defer("scene"), many=True).data)
+        with transaction.atomic():
+            canvas = self._for_change(uid)
+            busy = canvas.proofs.filter(
+                status__in=Proof.UNFINISHED,
+                made_at__gt=timezone.now() - PROOF_LOST,
+            ).first()
+            if busy and busy.number == canvas.version:
+                return Response(ProofSerializer(busy).data, status=status.HTTP_201_CREATED)
+            proof = canvas.proofs.create(
+                number=canvas.version, name=canvas.name, scene=canvas.scene, made_by=request.user
+            )
+            log(request.user, "made proof", canvas)
+            transaction.on_commit(lambda: make_proof.defer(proof_id=proof.pk))
+        return Response(ProofSerializer(proof).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY, (200, "image/svg+xml"): OpenApiTypes.BINARY},
+        parameters=[
+            OpenApiParameter("proof", OpenApiTypes.INT, OpenApiParameter.PATH),
+            OpenApiParameter("kind", OpenApiTypes.STR, OpenApiParameter.PATH, enum=["pdf", "svg"]),
+        ],
+    )
+    @action(detail=True, url_path=r"proofs/(?P<proof>\d+)/(?P<kind>pdf|svg)", pagination_class=None)
+    def proof_file(self, request, uid=None, proof=None, kind=None):
+        canvas = self.get_object()
+        made = get_object_or_404(canvas.proofs, pk=int(proof), status=Proof.Status.READY)
+        response = FileResponse(
+            getattr(made, kind).open(), as_attachment=True, filename=f"{canvas.uid}-version-{made.number}.{kind}",
+            content_type="application/pdf" if kind == "pdf" else "image/svg+xml",
+        )  # fmt: skip
+        # A drawing could carry a script if it were opened in the browser.
+        response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
 
 def _line() -> serializers.ListField:
     point = serializers.ListField(child=serializers.FloatField(), min_length=2, max_length=2)
@@ -432,6 +507,12 @@ class MapPlaceSerializer(serializers.Serializer):
     y = serializers.FloatField()
 
 
+class MapTypeSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    en = serializers.CharField()
+    mr = serializers.CharField()
+
+
 class MapDataSerializer(serializers.Serializer):
     streets = MapStreetSerializer(many=True)
     buildings = serializers.ListField(child=_line())
@@ -440,6 +521,9 @@ class MapDataSerializer(serializers.Serializer):
     waterAreas = serializers.ListField(child=_line())  # noqa: N815
     metroLines = serializers.ListField(child=_line())  # noqa: N815
     places = MapPlaceSerializer(many=True)
+    types = MapTypeSerializer(many=True, help_text="What each location type is called in the key.")
+    unapproved = serializers.ListField(child=serializers.CharField(), help_text="Places with a name to approve.")
+    unlicensed = serializers.ListField(child=serializers.CharField(), help_text="Sources without a licence.")
     credits = serializers.ListField(child=serializers.CharField())
     data_date = serializers.DateField(allow_null=True)
 

@@ -3,14 +3,18 @@ import { Link } from 'react-router';
 import {
   color,
   contrast,
+  KEY_SIZE,
   PLAIN,
+  QR_SIZE,
   recolourBase,
   styleOf,
   symbolOf,
+  WALK_SPEED,
   type Canvas,
   type ElementLayer,
   type Layer,
   type LocationLayer,
+  type Point,
   type Scene,
 } from '@darsh/engine';
 import { FontSelect } from '../library/Fonts';
@@ -21,6 +25,7 @@ import { PlacePicker } from '../parts/PlacePicker';
 import { ownColour, parts, resetColour, setColour, source, type Part, type Scope } from './colours';
 import { ColourInput, NumberField, Row } from './fields';
 import { find, resizeSheet } from './layers';
+import { SignPicker } from './SignPicker';
 import type { CanvasStore, Doc } from './store';
 
 const KINDS: Record<Layer['kind'], string> = {
@@ -48,6 +53,9 @@ interface Props {
   parts: Parts;
   /** Opens the library to choose a symbol for the layer. */
   chooseSymbol: () => void;
+  /** Map position of “You are here”. */
+  reader?: Point;
+  moveNames: () => void;
 }
 
 export function Properties(p: Props) {
@@ -158,6 +166,9 @@ export function Properties(p: Props) {
           set={(size) => set('Name size', { size })}
         />
       )}
+      {(l?.kind === 'names' || (l?.kind === 'loc' && l.labels !== false)) && !fixed && (
+        <button onClick={p.moveNames}>Move names</button>
+      )}
       {l?.kind === 'base' && l.src === 'walk' && (
         <>
           <NumberField
@@ -170,7 +181,33 @@ export function Properties(p: Props) {
             disabled={fixed}
             set={(radius) => set('Walk range', { radius })}
           />
-          <p className="quiet">About {Math.round((l.radius ?? 400) / 80)} minutes, in a straight line.</p>
+          <div className="row tight" role="group" aria-label="Minutes">
+            {[5, 10, 15].map((m) => (
+              <button
+                key={m}
+                disabled={fixed}
+                aria-pressed={(l.radius ?? 400) === m * WALK_SPEED}
+                onClick={() => set('Walk range', { radius: m * WALK_SPEED }, '')}
+              >
+                {m} minutes
+              </button>
+            ))}
+          </div>
+          <Row label="Look">
+            <select
+              disabled={fixed}
+              value={l.look ?? ''}
+              onChange={(e) => set('Walk range look', { look: e.target.value || undefined }, '')}
+            >
+              <option value="">As in the style</option>
+              <option value="area">Coloured area</option>
+              <option value="circle">Dashed circle</option>
+              <option value="both">Both</option>
+            </select>
+          </Row>
+          <p className="quiet">
+            About {Math.round((l.radius ?? 400) / WALK_SPEED)} minutes, in a straight line from “You are here”.
+          </p>
         </>
       )}
       {l?.kind === 'frame' && (
@@ -225,6 +262,63 @@ export function Properties(p: Props) {
             </div>
           )}
           <BaseColour {...p} />
+        </>
+      )}
+      {l?.kind === 'sheet' && l.src === 'here' && !fixed && (
+        <>
+          <div className="prop">
+            <span>Position</span>
+            <PlacePicker
+              city={p.city}
+              label="Put it on a place"
+              pick={(spot, name) => set(`“You are here” at ${name}`, { spot }, '')}
+            />
+          </div>
+          <p className="quiet">You can also drag it on the map. The walk range moves with it.</p>
+          {l.spot && (
+            <button onClick={() => set('“You are here” in the middle', { spot: undefined }, '')}>
+              Back to the middle of the map
+            </button>
+          )}
+        </>
+      )}
+      {l?.kind === 'sheet' && l.src === 'qr' && (
+        <>
+          <Sign {...p} />
+          <NumberField
+            label="Size"
+            unit="mm"
+            min={10}
+            max={500}
+            value={l.size ?? QR_SIZE}
+            disabled={fixed}
+            set={(size) => set('QR code size', { size })}
+          />
+          <p className="quiet">Phones read it from about ten times its width.</p>
+        </>
+      )}
+      {l?.kind === 'sheet' && l.src === 'key' && (
+        <>
+          <div className="pair">
+            <NumberField
+              label="Text size"
+              unit="pt"
+              min={4}
+              max={200}
+              value={l.size ?? KEY_SIZE}
+              disabled={fixed}
+              set={(size) => set('Key size', { size })}
+            />
+            <NumberField
+              label="Columns"
+              min={1}
+              max={12}
+              value={l.cols ?? 1}
+              disabled={fixed}
+              set={(v) => set('Key columns', { cols: Math.round(v) })}
+            />
+          </div>
+          <p className="quiet">It lists what the first map frame shows, and follows when the map changes.</p>
         </>
       )}
       {l && 'x' in l && !(l.kind === 'sheet' && l.src === 'here') && inSheet(p, l.id) && (
@@ -291,6 +385,16 @@ function ItemNews(p: { item: KnownItem; fixed: boolean; update: (id: string) => 
     </>
   );
 }
+
+const Sign = (p: Props) => (
+  <SignPicker
+    city={p.city}
+    sign={p.canvas.sign}
+    canEdit={p.canEdit}
+    at={p.reader}
+    set={(sign) => p.store.change('Choose sign', (doc) => void (doc.scene.sign = sign))}
+  />
+);
 
 type Set = (label: string, changes: object, key?: string) => void;
 function Symbol(p: Props & { layer: LocationLayer; set: Set; fixed: boolean }) {
@@ -542,6 +646,7 @@ function Sheet(p: Props) {
         />
       </div>
       {outside.length > 0 && <p className="note amber">No longer fits on the sheet: {outside.join(', ')}.</p>}
+      <Sign {...p} />
       <div className="prop">
         <span>Style</span>
         <span className="row tight">

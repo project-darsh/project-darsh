@@ -1,8 +1,10 @@
 // Changes to the layer list, as plain functions, so that they can be tested without a browser.
 import {
   firstFrame,
+  walk,
   project,
   unproject,
+  type Adjustment,
   type FrameLayer,
   type GroupLayer,
   type Layer,
@@ -57,7 +59,7 @@ function positions(layer: Layer, move: (p: Point) => Point): void {
 export function canDrag(layer: Layer): boolean {
   if (layer.locked) return false;
   if (layer.kind === 'group') return layer.layers.some(canDrag);
-  return layer.kind === 'text' || layer.kind === 'element' || layer.kind === 'frame' || (layer.kind === 'sheet' && layer.src !== 'here'); // prettier-ignore
+  return layer.kind === 'text' || layer.kind === 'element' || layer.kind === 'frame' || layer.kind === 'sheet';
 }
 
 const tidy = (n: number) => Math.round(n * 100) / 100;
@@ -73,7 +75,26 @@ export function shift(canvas: NewCanvas, ids: string[], dx: number, dy: number):
       return unproject(frame)(sx + dx, sy + dy).map(tidy) as Point;
     };
     positions(layer, move);
+    // “You are here” has a position on the map, and not on the sheet.
+    const main = mainFrame(canvas);
+    walk([layer], (l) => {
+      if (!main || l.kind !== 'sheet' || l.src !== 'here') return;
+      const [x, y] = project(main)(...(l.spot ?? [main.cx, main.cy]));
+      l.spot = unproject(main)(x + dx, y + dy).map(tidy) as Point;
+    });
   }
+}
+
+const mainFrame = (canvas: NewCanvas) => firstFrame({ ...canvas, id: '', name: '' });
+
+/** Changes what was done by hand to one name. undefined takes something back, and nothing is kept of what is empty. */
+export function adjust(canvas: NewCanvas, layer: string, id: string, changes: Partial<Adjustment>): void {
+  const own = { ...canvas.adjust[layer]?.[id], ...changes };
+  const kept = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined));
+  const list = { ...canvas.adjust[layer], [id]: kept };
+  if (!Object.keys(kept).length) delete list[id];
+  canvas.adjust[layer] = list;
+  if (!Object.keys(list).length) delete canvas.adjust[layer];
 }
 
 export type Where = 'before' | 'after' | 'inside';
@@ -217,7 +238,7 @@ export function targetFrame(canvas: NewCanvas, selection: string[]): FrameLayer 
     if (spot?.layer.kind === 'frame') return spot.layer;
     if (spot?.frame) return spot.frame;
   }
-  return firstFrame({ ...canvas, id: '', name: '' });
+  return mainFrame(canvas);
 }
 
 /** Adds a layer above the chosen one, or on top of the list where it belongs. */

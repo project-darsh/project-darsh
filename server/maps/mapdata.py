@@ -6,10 +6,10 @@ from collections.abc import Iterable
 
 from django.contrib.gis.db.models.functions import ForcePolygonCW, Transform
 from django.contrib.gis.geos import GEOSGeometry, Polygon
-from django.db.models import Max
+from django.db.models import Count, Max
 
 from imports.models import DataImport
-from register.models import City, Layer, OpenFeature, PartnerFeature, Place, Source
+from register.models import City, Layer, LocationType, OpenFeature, PartnerFeature, Place, PlaceName, Source
 
 from .scene import Base, Frame, Locations, Names, Scene, frames, walk
 
@@ -22,6 +22,8 @@ BASE_LAYERS = {
     "water": Layer.WATER,
     "metroline": Layer.METRO,
 }
+OSM_CREDIT = "© OpenStreetMap contributors, openstreetmap.org/copyright"
+"""Its licence asks for this line on every map. A source can have more to say, but never less."""
 Box = tuple[float, float, float, float]
 
 
@@ -61,14 +63,17 @@ def _parts(shape: GEOSGeometry) -> tuple[list, list]:
 def stamp(city: City) -> str:
     """Changes whenever the register of the city may have changed."""
     last = DataImport.objects.filter(city=city, status="accepted").aggregate(n=Max("decided_at"), i=Max("id"))
-    sources = Source.objects.order_by("id").values_list("id", "credit", "name")
-    return hashlib.sha256(repr((city.pk, last, list(sources))).encode()).hexdigest()[:20]
+    sources = Source.objects.order_by("id").values_list("id", "credit", "publisher", "name", "licence")
+    types = LocationType.objects.order_by("code").values_list("code", "name_en", "name_mr")
+    names = PlaceName.objects.filter(place__city=city).aggregate(n=Count("approved_at"), last=Max("approved_at"))
+    return hashlib.sha256(repr((city.pk, last, list(sources), list(types), names)).encode()).hexdigest()[:20]
 
 
 def map_data(city: City, box: Box, layers: set[str]) -> dict:
     """What lies in the box. `layers` holds base map layers, and "places" for all places and stops."""
     area = _area(city, box)
     out: dict = {k: [] for k in ("streets", "buildings", "parks", "waterLines", "waterAreas", "metroLines", "places")}
+    out["unapproved"] = []
     sources: set[int] = set()
     dates = []
     total = 0
@@ -111,16 +116,28 @@ def map_data(city: City, box: Box, layers: set[str]) -> dict:
             total += 1
             sources.add(p.source_id)
             dates.append(p.data_date)
+            if any(n.approved_at is None for n in p.names.all()):
+                out["unapproved"].append(p.uid)
             out["places"].append(
                 {"id": p.uid, "type": p.type_id, "en": p.name("en"), "mr": p.name("mr"),
                  "x": round(p.metres.x, 2), "y": round(p.metres.y, 2)}
             )  # fmt: skip
     if total > MOST:
         raise TooMuch("This map frame covers too much ground. Choose a larger map scale, or hide the buildings.")
-    credits = Source.objects.filter(pk__in=sources).order_by("id")
-    out["credits"] = [s.credit or s.publisher or s.name for s in credits]
+    used = list(Source.objects.filter(pk__in=sources).order_by("id"))
+    out["credits"] = [_credit(s) for s in used]
+    out["unlicensed"] = [s.name for s in used if not s.licence]
+    kinds = LocationType.objects.filter(pk__in={p["type"] for p in out["places"]})
+    out["types"] = [{"code": t.code, "en": t.name_en, "mr": t.name_mr} for t in kinds]
     out["data_date"] = max(dates).isoformat() if dates else None
     return out
+
+
+def _credit(source: Source) -> str:
+    own = source.credit or source.publisher or source.name
+    if not source.open_map_data or "openstreetmap.org/copyright" in own:
+        return own
+    return OSM_CREDIT if "openstreetmap" in own.lower() else f"{own}. {OSM_CREDIT}"
 
 
 def records_used(city: City, scene: Scene) -> list[str]:

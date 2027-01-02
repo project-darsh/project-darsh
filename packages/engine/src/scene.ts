@@ -9,6 +9,7 @@ import type {
   PackItem,
   Point,
   Scene,
+  SheetLayer,
   Style,
 } from './types.ts';
 
@@ -72,6 +73,20 @@ export function firstFrame(canvas: Canvas): FrameLayer | undefined {
   walk(canvas.layers, (layer) => {
     if (!found && layer.kind === 'frame') found = layer;
   });
+  return found;
+}
+
+/** The sheet item for "You are here", if the canvas shows it. */
+export function hereOf(canvas: Canvas): SheetLayer | undefined {
+  let found: SheetLayer | undefined;
+  const look = (layers: Layer[]) => {
+    for (const l of layers) {
+      if (l.hidden) continue;
+      if (l.kind === 'sheet' && l.src === 'here') found ??= l;
+      else if (l.kind === 'group') look(l.layers);
+    }
+  };
+  look(canvas.layers);
   return found;
 }
 

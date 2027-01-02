@@ -1,26 +1,14 @@
-import zlib from 'node:zlib';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeData, sampleScene } from '@darsh/engine/sample';
+import type { Job } from '../src/export.ts';
 import { printCanvas, type PrintFiles } from '../src/index.ts';
+import { inspectPdf, layersIn } from '../src/inspect.ts';
 
-const MM = 72 / 25.4;
-const raw = (pdf: Buffer) => pdf.toString('latin1');
-/** The page's drawing instructions. */
-const content = (pdf: Buffer) => {
-  const text = raw(pdf);
-  const id = text.match(/\/Contents (\d+) 0 R/)![1];
-  const from = text.indexOf('stream\n', text.indexOf(`\n${id} 0 obj\n`)) + 7;
-  return zlib.inflateSync(pdf.subarray(from, text.indexOf('\nendstream', from))).toString('latin1');
-};
-const box = (pdf: Buffer, name: string) =>
-  raw(pdf)
-    .match(new RegExp(`/${name}\\[([^\\]]+)\\]`))![1]
-    .split(' ')
-    .map((v) => +v / MM);
-const layers = (pdf: Buffer) =>
-  [...raw(pdf).matchAll(/\/Type\/OCG\/Name<FEFF([0-9A-F]*)>/g)].map((m) =>
-    m[1].replace(/.{4}/g, (h) => String.fromCharCode(parseInt(h, 16))),
-  );
+const sheet = { w: 420, h: 594, bleed: 3, layers: ['Area map', 'Bus stops', 'Street names', 'You are here'] };
 
 describe('print files', () => {
   let out: PrintFiles;
@@ -28,26 +16,21 @@ describe('print files', () => {
     out = await printCanvas(sampleScene(), 'a', makeData());
   });
 
-  it('has the true size, with 3 mm of bleed on each side', () => {
-    const [left, bottom, right, top] = box(out.pdf, 'TrimBox');
-    expect([left, bottom, right - left, top - bottom].map((v) => +v.toFixed(2))).toEqual([3, 3, 420, 594]);
-    expect(box(out.pdf, 'MediaBox').map((v) => +v.toFixed(2))).toEqual([0, 0, 426, 600]);
-  });
-
-  it('uses CMYK colours only', () => {
-    const page = content(out.pdf);
-    expect(page).toMatch(/ k$/m);
-    expect(page).not.toMatch(/ (rg|RG|g|G|sc|SC|scn|SCN|cs|CS)$/m);
-    expect(raw(out.pdf)).not.toContain('/DeviceRGB');
-  });
-
-  it('keeps the layer names', () => {
-    expect(layers(out.pdf)).toEqual(expect.arrayContaining(['Area map', 'Bus stops', 'Street names', 'You are here']));
+  it('has the true size, CMYK colours, its fonts and its layers', () => {
+    expect(inspectPdf(out.pdf, sheet)).toEqual([]);
+    expect(layersIn(out.pdf)).toEqual(expect.arrayContaining(sheet.layers));
+    expect(out.pdf.toString('latin1').match(/\/FontFile2 /g)!.length).toBeGreaterThanOrEqual(4);
     expect(out.svg).toContain('inkscape:label="Bus stops"');
   });
 
-  it('embeds the fonts', () => {
-    expect(raw(out.pdf).match(/\/FontFile2 /g)!.length).toBeGreaterThanOrEqual(4);
+  it('notices a file that a printer would refuse', () => {
+    const changed = (from: string, to: string) =>
+      inspectPdf(Buffer.from(out.pdf.toString('latin1').replaceAll(from, to), 'latin1'), sheet).join();
+    expect(inspectPdf(out.pdf, { ...sheet, w: 400 }).join()).toContain('420.0 × 594.0 mm, not 400');
+    expect(inspectPdf(out.pdf, { ...sheet, bleed: 5 }).join()).toContain('bleed is not 5 mm');
+    expect(inspectPdf(out.pdf, { ...sheet, layers: ['Trees'] }).join()).toContain('missing from the file: Trees');
+    expect(changed('/DeviceCMYK', '/DeviceRGB ')).toContain('not CMYK');
+    expect(changed('/FontFile2', '/FontFile9')).toContain('font is not inside');
   });
 
   it('gives the same file on a repeat run', async () => {
@@ -60,5 +43,34 @@ describe('print files', () => {
     const { warnings } = await printCanvas(scene, 'a', makeData());
     expect(warnings.join()).toContain('#00ff00 has no CMYK value');
     expect(out.warnings.join()).not.toContain('#00ff00');
+  });
+
+  it('makes the files from a job of the server', () => {
+    const { canvases, project } = sampleScene();
+    const { id, name, ...canvas } = canvases[0];
+    const { credit, versionLine, types, station, ...area } = makeData();
+    const job: Job = {
+      name, canvas, project: { colors: project.colors, fonts: {} }, styles: [], fonts: {}, draft: 'DRAFT 7',
+      items: ['mosaic', 'tree'].map((id) => ({
+        id, name: id, vb: [0, 0, 10, 10], svg: '<path d="M0 0H10V10Z" fill="#000000"/>', one_colour: true, png: false, licence: '',
+      })),
+      areas: [{ ...area, types: [], credits: [credit], data_date: '2027-01-02' }],
+    }; // prettier-ignore
+    const run = (...args: string[]) => {
+      const done = spawnSync(process.execPath, [path.join(import.meta.dirname, '../src/export.ts'), ...args], {
+        input: JSON.stringify(job),
+        encoding: 'utf8',
+      });
+      expect(done.stderr).toBe('');
+      return JSON.parse(done.stdout);
+    };
+    expect(run('needs')).toHaveLength(2);
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'darsh-'));
+    const answer = run('files', folder);
+    expect(answer.faults).toEqual([]);
+    expect(answer.checks.map((c: { text: string }) => c.text)).toContain('Choose the sign that the QR code opens.');
+    expect(fs.readFileSync(path.join(folder, 'sheet.svg'), 'utf8')).toContain('DRAFT 7');
+    expect(layersIn(fs.readFileSync(path.join(folder, 'sheet.pdf')))).toContain('Draft mark');
+    fs.rmSync(folder, { recursive: true });
   });
 });

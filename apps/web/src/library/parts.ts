@@ -1,6 +1,16 @@
 // The styles and pack items that canvases name. Each version never changes, so it is asked for once and then kept.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { PLAIN, STARTER_STYLES, walk, type NewCanvas, type PackItem, type Style, type StyleRules } from '@darsh/engine';
+import {
+  itemFrom,
+  PLAIN,
+  STARTER_STYLES,
+  styleFrom,
+  walk,
+  type NewCanvas,
+  type PackItem,
+  type Style,
+  type StyleRules,
+} from '@darsh/engine';
 import { api, type ApiError, type Item, type Parts as Answer, type StyleVersion } from '../api';
 
 export interface KnownStyle extends Style {
@@ -40,23 +50,15 @@ function add(styles: KnownStyle[], items: KnownItem[]) {
 }
 
 export const asStyle = (v: StyleVersion, newest = v.number): KnownStyle => ({
-  ...(v.rules as unknown as StyleRules),
-  id: v.id,
-  ver: v.number,
-  name: v.name,
+  ...styleFrom(v),
   note: v.note ?? '',
-  shared: v.shared,
   newest,
 });
 export const asItem = (i: Item, pack: string, licence: string, newer: string | null = null): KnownItem => ({
-  id: i.id,
-  name: i.name,
-  vb: i.vb as KnownItem['vb'],
-  svg: i.svg,
-  own: !i.one_colour,
+  ...itemFrom(i, licence),
   png: i.png,
-  pack,
   licence,
+  pack,
   newer,
 });
 export const keepStyle = (style: KnownStyle) => add([style], []);

@@ -7,7 +7,7 @@ import { makeData, sampleScene } from '@darsh/engine/sample';
 import type { ApiError } from '../api';
 import { Field, Problem } from '../parts/ui';
 import { useSession } from '../session';
-import { T } from '../text';
+import { COPYRIGHT, T } from '../text';
 
 /** The picture beside the form is a real map, drawn by the same engine as every sign. */
 function samplePicture(): string {
@@ -65,6 +65,7 @@ export function Login({ brand }: { brand: ReactNode }) {
           </div>
         </form>
         <p className="quiet">{T.invited}</p>
+        <footer className="rights">{COPYRIGHT}</footer>
       </main>
     </div>
   );

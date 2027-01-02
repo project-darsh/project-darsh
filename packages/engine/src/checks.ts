@@ -1,0 +1,181 @@
+// Tests a canvas against the map design rules. It needs no browser, so the server can run the same checks.
+
+import { checkStyle, MAP_COLOURS, rulesFrom } from './generate.ts';
+import { KEY_SIZE, QR_SIZE, type NameNote } from './render.ts';
+import { firstFrame, fontsOf, findItem, hereOf, project, styleOf, symbolOf, walk } from './scene.ts';
+import type { Canvas, Layer, MapData, PackItem, Point, Scene, SheetSource } from './types.ts';
+
+export interface Problem {
+  id: string;
+  /** "stop" has to be solved before a map can be published. "advice" is worth a look. */
+  level: 'stop' | 'advice';
+  text: string;
+  /** What to choose, to solve it. */
+  layer?: string;
+  /** Where it is, in millimetres on the sheet. */
+  at?: Point;
+  /** The name that it is about. */
+  name?: string;
+  /** Opens the list of names. */
+  names?: boolean;
+}
+
+/** Smallest text, in points. Marathi letters need a little more than English ones (rule M11). */
+export const SMALLEST = { latin: 8, deva: 9 };
+/** A picture needs this many dots to the inch. */
+const SHARP = 300;
+/** Smaller codes only work from very close by. */
+const SMALL_CODE = 30;
+const NEEDED: Partial<Record<SheetSource, string>> = {
+  here: '“You are here”',
+  north: 'the north arrow',
+  credit: 'the data credit',
+  qr: 'the QR code',
+  version: 'the version line',
+};
+const DEVANAGARI = /[\u0900-\u097f]/;
+const several = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const list = (names: string[], most = 4) =>
+  names.length > most ? `${names.slice(0, most).join(', ')} and ${names.length - most} more` : names.join(', ');
+
+export function checkCanvas(scene: Scene, canvas: Canvas, data: MapData, names: NameNote[]): Problem[] {
+  const stop: Problem[] = [];
+  const advice: Problem[] = [];
+  const style = styleOf(scene, canvas);
+  const main = firstFrame(canvas);
+  const shown: Layer[] = [];
+  const hidden: Layer[] = [];
+  const visit = (layers: Layer[]) => {
+    for (const l of layers) {
+      if (l.hidden) hidden.push(l);
+      else {
+        shown.push(l);
+        if ('layers' in l) visit(l.layers);
+      }
+    }
+  };
+  visit(canvas.layers);
+  const sheet = (src: SheetSource) => shown.find((l) => l.kind === 'sheet' && l.src === src);
+
+  // What every map has to show (M2, M3, M9, M10).
+  if (main)
+    for (const [src, name] of Object.entries(NEEDED))
+      if (!sheet(src as SheetSource)) stop.push({ id: `no-${src}`, level: 'stop', text: `Add ${name}, or show it.` });
+  if (main && !data.credit)
+    stop.push({
+      id: 'no-data',
+      level: 'stop',
+      text: 'The register has no map data for this area yet.',
+      layer: main.id,
+    });
+  const qr = sheet('qr');
+  if (qr?.kind === 'sheet') {
+    const size = qr.size ?? QR_SIZE;
+    const at: Point = [qr.x ?? 0, qr.y ?? 0];
+    if (!canvas.sign)
+      stop.push({ id: 'no-sign', level: 'stop', text: 'Choose the sign that the QR code opens.', layer: qr.id, at });
+    if (size < SMALL_CODE)
+      advice.push({
+        id: 'small-code', level: 'advice', layer: qr.id, at,
+        text: `The QR code is ${Math.round(size)} mm wide, so phones can read it from about ${Math.round(size)} cm. Make it larger if people stand further away.`,
+      }); // prettier-ignore
+  }
+  const here = hereOf(canvas);
+  if (main && here?.spot) {
+    const [x, y] = project(main)(...here.spot);
+    if (x < main.x || x > main.x + main.w || y < main.y || y > main.y + main.h)
+      stop.push({ id: 'here-outside', level: 'stop', text: '“You are here” lies outside the map.', layer: here.id });
+  }
+
+  // Colours (M15, M16, M37).
+  const rules = rulesFrom(scene, canvas);
+  const types = new Set(shown.flatMap((l) => (l.kind === 'loc' ? [l.src] : [])));
+  const used = ([k]: [string, unknown]) => MAP_COLOURS.includes(k) || types.has(k);
+  const colors = Object.fromEntries(Object.entries(rules.colors).filter(used));
+  const layerOf = (key: string) => shown.find((l) => l.kind === 'loc' && l.src === key);
+  for (const { id, ok, colours } of checkStyle({ colors, print: rules.print })) {
+    if (ok) continue;
+    if (id === 'names')
+      stop.push({
+        id,
+        level: 'stop',
+        text: 'Some names are hard to read. Make the text or its edge lighter or darker.',
+      });
+    if (id === 'print')
+      advice.push({ id, level: 'advice', text: `${several(colours.length, 'colour has', 'colours have')} no print colour. Set them in the style before the final print.` }); // prettier-ignore
+    for (const key of id === 'symbols' || id === 'here' ? colours : []) {
+      const layer = layerOf(key);
+      if (!layer && key !== 'here' && id === 'symbols') continue;
+      const what = layer ? `“${layer.name}”` : key === 'here' ? '“You are here”' : 'The metro line or strong colour';
+      const why = id === 'here' ? 'is too close to the red of “You are here”' : 'is hard to see on the ground colour';
+      stop.push({ id: `${id}-${key}`, level: 'stop', text: `${what} ${why}.`, layer: layer?.id });
+    }
+  }
+
+  // Text sizes (M11).
+  const small = (l: Layer, size: number, least: number, at?: Point) =>
+    size < least &&
+    stop.push({ id: `small-${l.id}`, level: 'stop', text: `“${l.name}” has text of ${size} pt. The smallest allowed is ${least} pt.`, layer: l.id, at }); // prettier-ignore
+  for (const l of shown) {
+    if (l.kind === 'loc' && l.labels !== false && names.some((n) => n.layer === l.id))
+      small(l, l.size ?? (l.src === 'metro' ? style.sizes.station : style.sizes.place), SMALLEST.deva);
+    if (l.kind === 'names') small(l, l.size ?? style.sizes.street, SMALLEST.deva);
+    if (l.kind === 'text') small(l, l.size, DEVANAGARI.test(l.text) ? SMALLEST.deva : SMALLEST.latin);
+    if (l.kind === 'sheet' && l.src === 'key') small(l, l.size ?? KEY_SIZE, SMALLEST.deva);
+  }
+
+  // Names (M19, M21, M22, M23).
+  const lacking = names.filter((n) => n.state === 'shown' && (!n.en.trim() || !n.mr.trim()));
+  for (const n of lacking.slice(0, 20))
+    stop.push({
+      id: `lacks-${n.layer}-${n.id}`, level: 'stop', layer: n.layer, name: n.id, at: n.at,
+      text: `${n.en.trim() || n.mr.trim() || n.id} has no ${n.mr.trim() ? 'English' : 'Marathi'} name in the register.`,
+    }); // prettier-ignore
+  const unknown = new Set(data.unapproved);
+  const waiting = new Set(names.filter((n) => n.state === 'shown' && unknown.has(n.id)).map((n) => n.id));
+  if (waiting.size)
+    advice.push({ id: 'unapproved', level: 'advice', text: `${several(waiting.size, 'place has', 'places have')} a name that is not approved yet.` }); // prettier-ignore
+  const out = names.filter((n) => n.state === 'full' || n.state === 'short');
+  if (out.length)
+    advice.push({ id: 'left-out', level: 'advice', text: `${several(out.length, 'name')} did not fit on the map.`, names: true }); // prettier-ignore
+  for (const n of names.filter((n) => n.over))
+    advice.push({ id: `over-${n.layer}-${n.id}`, level: 'advice', text: `The name ${n.en} lies over a symbol or another name.`, layer: n.layer, name: n.id, at: n.at, names: true }); // prettier-ignore
+  for (const n of names.filter((n) => n.moved))
+    advice.push({ id: `moved-${n.layer}-${n.id}`, level: 'advice', text: `${n.en} has moved since its name was placed by hand. Check the name.`, layer: n.layer, name: n.id, at: n.at, names: true }); // prettier-ignore
+
+  // Licences (M42).
+  for (const name of data.unlicensed ?? [])
+    stop.push({ id: `source-${name}`, level: 'stop', text: `The data source “${name}” has no licence yet.` });
+  const items = new Map<string, { item: PackItem; layer: Layer }>();
+  for (const l of shown) {
+    const found = l.kind === 'element' ? l.items.map((i) => findItem(scene, i.item)) : l.kind === 'loc' ? [symbolOf(scene, canvas, l)] : []; // prettier-ignore
+    for (const item of found) if (item && !items.has(item.id)) items.set(item.id, { item, layer: l });
+    if (l.kind === 'element')
+      l.items.forEach((i) => {
+        const item = findItem(scene, i.item);
+        const most = item?.png ? (Math.max(item.vb[2], item.vb[3]) / SHARP) * 25.4 : Infinity;
+        if (i.size > most)
+          advice.push({ id: `blurred-${l.id}`, level: 'advice', text: `“${l.name}” is only sharp up to ${Math.floor(most)} mm in print.`, layer: l.id }); // prettier-ignore
+      });
+  }
+  for (const { item, layer } of items.values())
+    if (item.licence === '')
+      stop.push({ id: `licence-${item.id}`, level: 'stop', text: `The drawing “${item.name}” comes from a pack without a licence.`, layer: layer.id }); // prettier-ignore
+
+  // The sheet.
+  walk(canvas.layers, (l, frame) => {
+    if (frame || !shown.includes(l)) return;
+    const spots: Point[] = l.kind === 'element' ? l.items.map((i) => [i.x, i.y]) : l.kind === 'text' || (l.kind === 'sheet' && l.src !== 'here') ? [[l.x ?? 0, l.y ?? 0]] : []; // prettier-ignore
+    if (spots.some(([x, y]) => x < 0 || y < 0 || x > canvas.w || y > canvas.h))
+      advice.push({ id: `off-${l.id}`, level: 'advice', text: `“${l.name}” lies outside the sheet.`, layer: l.id });
+  });
+  if (main && !sheet('key') && types.size)
+    advice.push({ id: 'no-key', level: 'advice', text: 'There is no key that explains the symbols.' });
+  const fonts = new Set(Object.values(fontsOf(scene, canvas)));
+  const own = new Set(shown.flatMap((l) => (l.kind === 'text' && l.font && !fonts.has(l.font) ? [l.font] : [])));
+  if (own.size > 1)
+    advice.push({ id: 'fonts', level: 'advice', text: `Besides the fonts for the names, this canvas uses ${list([...own])}. One more font is enough.` }); // prettier-ignore
+  if (hidden.length)
+    advice.push({ id: 'hidden', level: 'advice', text: `Hidden layers are left out of the print file: ${list(hidden.map((l) => l.name))}.`, layer: hidden[0].id }); // prettier-ignore
+  return [...stop, ...advice];
+}

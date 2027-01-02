@@ -9,7 +9,7 @@ const MODES = { edit: { edit: true }, bleed: { bleed: true }, print: { bleed: tr
 const area = () => sampleScene().canvases[0].layers.find((l) => l.kind === 'frame') as FrameLayer;
 
 describe('render', () => {
-  // golden.json holds the output of the engine that passed the map editor and print tests of 31 December 2026.
+  // golden.json holds the output of the engine of 2 January 2027, which places main roads before smaller names.
   // A change here means every map looks different, so update it only on purpose.
   for (const [name, hash] of Object.entries(golden)) {
     it(`draws the tested sheet: ${name}`, () => {

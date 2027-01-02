@@ -1,7 +1,23 @@
 export * from './types.ts';
 export * from './scene.ts';
-export { esc, render, type RenderOptions } from './render.ts';
+export {
+  COPYRIGHT,
+  draw,
+  esc,
+  KEY_SIZE,
+  QR_SIZE,
+  render,
+  SIGN_ADDRESS,
+  WALK_SPEED,
+  type Box,
+  type Drawing,
+  type NameNote,
+  type RenderOptions,
+} from './render.ts';
 export * from './styles.ts';
 export * from './start.ts';
 export * from './recolour.ts';
 export * from './generate.ts';
+export * from './mapdata.ts';
+export * from './checks.ts';
+export * from './library.ts';

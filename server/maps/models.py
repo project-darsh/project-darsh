@@ -71,6 +71,38 @@ class Canvas(models.Model):
         return bool(self.lock_token and self.lock_until and self.lock_until > timezone.now())
 
 
+class Proof(models.Model):
+    """One set of print files, made in the background from a saved canvas."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "Waiting"
+        MAKING = "making", "Being made"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
+
+    UNFINISHED = (Status.WAITING, Status.MAKING)
+
+    canvas = models.ForeignKey(Canvas, on_delete=models.CASCADE, related_name="proofs")
+    number = models.PositiveIntegerField(help_text="The canvas version that it shows.")
+    name = models.CharField(max_length=120)
+    scene = models.JSONField()
+    status = models.CharField(max_length=10, choices=Status, default=Status.WAITING)
+    step = models.CharField(max_length=80, blank=True)
+    message = models.CharField(max_length=500, blank=True, help_text="Why it failed.")
+    checks = models.JSONField(default=list, help_text="What the map design rules say, each with its level.")
+    warnings = models.JSONField(default=list, help_text="What the printer should know, such as converted colours.")
+    pdf = models.FileField(upload_to="proofs", blank=True)
+    svg = models.FileField(upload_to="proofs", blank=True)
+    made_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.canvas_id} version {self.number}, proof {self.pk}"
+
+
 class CanvasVersion(models.Model):
     """What a canvas looked like after a stretch of work by one person."""
 
