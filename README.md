@@ -9,7 +9,8 @@ places, stops and streets come from one shared database.
   fonts. The files still have to be checked in Illustrator and on paper.
 - **Accounts** for three roles: editor, approver and admin.
 - **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
-  and street keeps its permanent ID. Nobody can approve an import they worked on.
+  and street keeps its permanent ID. Nobody can approve an import they worked on,
+  except when an admin has marked its source as CDSA's own data.
 - **Places.** Search the register in Marathi or English.
 - **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
   itself from the register.

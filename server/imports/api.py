@@ -122,8 +122,10 @@ class DifferenceMapSerializer(serializers.Serializer):
 
 
 def _may_decide(user, data_import: DataImport) -> bool:
-    """Nobody approves their own change, and that includes admins."""
-    return user.can_approve and not data_import.contributors.filter(pk=user.pk).exists()
+    """Nobody approves their own change, and that includes admins. CDSA's own data is the one exception."""
+    if not user.can_approve:
+        return False
+    return data_import.source.from_cdsa or not data_import.contributors.filter(pk=user.pk).exists()
 
 
 def _locked(pk, *allowed: str) -> DataImport:

@@ -4538,9 +4538,16 @@
                         "type": "boolean",
                         "title": "From OpenStreetMap",
                         "description": "Kept in separate tables, because its licence has share-alike duties."
+                    },
+                    "from_cdsa": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "CDSA's own data",
+                        "description": "An approver or admin may then accept an import of it that they worked on. Only an admin sets this."
                     }
                 },
                 "required": [
+                    "from_cdsa",
                     "id",
                     "name"
                 ]

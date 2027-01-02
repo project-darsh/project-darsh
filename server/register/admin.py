@@ -26,7 +26,7 @@ class LocationTypeAdmin(NoDelete, admin.ModelAdmin):
 
 @admin.register(Source)
 class SourceAdmin(NoDelete, admin.ModelAdmin):
-    list_display = ["name", "licence", "open_map_data"]
+    list_display = ["name", "licence", "open_map_data", "from_cdsa"]
 
     def get_readonly_fields(self, request, obj=None):
         return ["open_map_data"] if obj else []

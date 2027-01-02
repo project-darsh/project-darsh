@@ -52,7 +52,7 @@ class DataImport(models.Model):
 
     uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
-    # Everyone who uploaded it, chose its changes or sent it. None of them may approve it.
+    # Everyone who uploaded it, chose its changes or sent it. None of them may approve it, unless it is CDSA's own data.
     contributors = models.ManyToManyField(User, related_name="+")
     decided_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
     decided_at = models.DateTimeField(null=True)

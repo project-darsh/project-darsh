@@ -56,6 +56,23 @@ def test_nobody_approves_their_own_import(as_, town, source):
     assert as_("admin2").post(f"/api/imports/{made}/accept").status_code == 200
 
 
+def test_cdsa_accepts_its_own_import(as_, town, source):
+    source.from_cdsa = True
+    source.save()
+    made = send_file(as_("admin"), town, source).data["id"]
+    read_import(made)
+    assert as_("admin").post(f"/api/imports/{made}/accept").status_code == 409
+    sent = as_("admin").post(f"/api/imports/{made}/send")
+    assert sent.data["may_decide"] is True
+    assert as_("editor").post(f"/api/imports/{made}/accept").status_code == 403
+    assert as_("admin").post(f"/api/imports/{made}/accept").status_code == 200
+
+
+def test_only_the_lists_page_marks_a_source_as_cdsas(as_, source):
+    answer = as_("editor").patch(f"/api/sources/{source.pk}", {"from_cdsa": True}, format="json")
+    assert answer.status_code == 200 and answer.data["from_cdsa"] is False
+
+
 def test_choosing_changes_counts_as_working_on_it(as_, town, source):
     made = send_file(as_("editor"), town, source).data["id"]
     read_import(made)

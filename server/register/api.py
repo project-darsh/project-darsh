@@ -37,7 +37,8 @@ class LocationTypeSerializer(serializers.ModelSerializer):
 class SourceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Source
-        fields = ["id", "name", "publisher", "licence", "licence_url", "credit", "open_map_data"]
+        fields = ["id", "name", "publisher", "licence", "licence_url", "credit", "open_map_data", "from_cdsa"]
+        read_only_fields = ["from_cdsa"]
 
     def validate_open_map_data(self, value):
         if self.instance and self.instance.open_map_data != value:

@@ -72,6 +72,11 @@ class Source(models.Model):
         default=False,
         help_text="Kept in separate tables, because its licence has share-alike duties.",
     )
+    from_cdsa = models.BooleanField(
+        "CDSA's own data",
+        default=False,
+        help_text="An approver or admin may then accept an import of it that they worked on. Only an admin sets this.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

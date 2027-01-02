@@ -1354,6 +1354,11 @@ export interface components {
              * @description Kept in separate tables, because its licence has share-alike duties.
              */
             open_map_data?: boolean;
+            /**
+             * CDSA's own data
+             * @description An approver or admin may then accept an import of it that they worked on. Only an admin sets this.
+             */
+            readonly from_cdsa: boolean;
         };
         SourceRequest: {
             name: string;
