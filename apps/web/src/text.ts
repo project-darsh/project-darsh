@@ -75,6 +75,7 @@ export const T = {
   lists: 'Accounts and lists',
   signOut: 'Sign out',
   signIn: 'Sign in',
+  install: 'Install Darsh',
   email: 'Email',
   password: 'Password',
   show: 'Show',
