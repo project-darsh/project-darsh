@@ -35,6 +35,32 @@ for (const [name, version] of [
     water: [feature(line(d.waterLines[0]), { id: 'river' })],
     metro: [feature(line(d.metroLines[0]), { id: 'metro' })],
   };
+  // Everything in one file, described with the words of OpenStreetMap, plus two things that Darsh does not
+  // know. They stand outside the neighbourhood, so that they are not on its maps.
+  const tags: Record<string, (own: Record<string, unknown>) => object> = {
+    streets: (own) => ({
+      highway: ['', 'primary', 'secondary', 'residential', 'footway'][Number(own.level)],
+      level: null,
+    }),
+    buildings: () => ({ building: 'yes' }),
+    parks: () => ({ leisure: 'park' }),
+    water: () => ({ waterway: 'river' }),
+    metro: () => ({ railway: 'subway' }),
+  };
+  const mixed = Object.entries(files).flatMap(([layer, features]) =>
+    features.map((f) => ({
+      ...f,
+      properties: { ...f.properties, ...tags[layer]?.(f.properties as Record<string, unknown>) },
+    })),
+  );
+  const extra = [
+    feature({ type: 'Point', coordinates: position([1500, 1500]) }, { id: 'bench-1', amenity: 'bench' }),
+    feature({ type: 'Point', coordinates: position([1525, 1500]) }, { id: 'bench-2', amenity: 'bench' }),
+  ];
+  fs.writeFileSync(
+    path.join(folder, `mixed-${name}.geojson`),
+    JSON.stringify({ type: 'FeatureCollection', features: [...mixed, ...extra] }),
+  );
   for (const [layer, features] of Object.entries(files)) {
     const file = path.join(folder, `${layer}-${name}.geojson`);
     fs.writeFileSync(file, JSON.stringify({ type: 'FeatureCollection', features }));

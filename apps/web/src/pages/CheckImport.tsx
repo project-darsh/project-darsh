@@ -1,11 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { firstName } from '@darsh/engine';
-import { api, useApi, type ApiError, type DataImport, type Difference, type DifferenceMap, type Page } from '../api';
+import {
+  api,
+  useApi,
+  type ApiError,
+  type DataImport,
+  type Difference,
+  type DifferenceMap,
+  type Layer,
+  type Page,
+} from '../api';
 import { languageName } from '../languages';
 import { MiniMap } from '../parts/MiniMap';
+import { Sorting } from '../parts/Sorting';
 import { Names, Pager, Pill, Problem } from '../parts/ui';
-import { changeDetails, changeLabel, count, date, LAYERS, STATUS, T } from '../text';
+import { changeDetails, changeLabel, count, date, HOLDS, LAYERS, STATUS, T } from '../text';
 
 const KINDS = { changed: 'Changed', returned: 'Back in the file', new: 'New', missing: 'Missing in file' } as const;
 type KindName = keyof typeof KINDS;
@@ -30,10 +40,11 @@ function Check({ item, reload }: { item: DataImport; reload: () => Promise<void>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [unsorted, setUnsorted] = useState(false);
   const { counts } = item;
   const status = item.status!;
   const differ = counts.new + counts.changed + counts.missing + counts.returned;
-  const choosing = (status === 'ready' && item.may_edit) || (status === 'sent' && item.may_decide);
+  const choosing = !unsorted && ((status === 'ready' && item.may_edit) || (status === 'sent' && item.may_decide));
   const act = async (path: string, body?: object) => {
     setBusy(true);
     setError(null);
@@ -71,7 +82,7 @@ function Check({ item, reload }: { item: DataImport; reload: () => Promise<void>
       <div className="head">
         <h1>Check import</h1>
         <span className="quiet grow">
-          {item.file_name} · {LAYERS[item.layer]} · {item.city} · data of {date(item.data_date)}
+          {item.file_name} · {HOLDS[item.layer]} · {item.city} · data of {date(item.data_date)}
         </span>
         <Pill tone={STATUS[status].tone}>{STATUS[status].text}</Pill>
         {item.may_edit && ['reading', 'ready', 'sent', 'failed'].includes(status) && (
@@ -80,7 +91,7 @@ function Check({ item, reload }: { item: DataImport; reload: () => Promise<void>
           </button>
         )}
         {status === 'ready' && item.may_edit && counts.included > 0 && (
-          <button className="main" disabled={busy} onClick={() => void act('send')}>
+          <button className="main" disabled={busy || unsorted} onClick={() => void act('send')}>
             Send {count(counts.included, 'change')} for approval
           </button>
         )}
@@ -133,6 +144,14 @@ function Check({ item, reload }: { item: DataImport; reload: () => Promise<void>
       {status === 'sent' && !item.may_decide && (
         <div className="note blue">Someone who did not work on this import has to approve it.</div>
       )}
+      {item.groups.length > 0 && (
+        <Sorting
+          groups={item.groups}
+          disabled={busy || status !== 'ready' || !item.may_edit}
+          changed={setUnsorted}
+          sort={(choices) => act('sort', { choices })}
+        />
+      )}
       {!!item.problem_count && <Problems item={item} />}
       {differ > 0 && <Differences item={item} choosing={choosing} changed={reload} />}
       {status === 'ready' && differ === 0 && (
@@ -148,9 +167,10 @@ const Problems = ({ item }: { item: DataImport }) => (
   <details className="note amber">
     <summary>{count(item.problem_count!, 'row was', 'rows were')} left out of this import</summary>
     <ul>
-      {(item.problems as { row: number; name: string; text: string }[]).map((p, i) => (
+      {(item.problems as { row: number; part?: string; name: string; text: string }[]).map((p, i) => (
         <li key={i}>
           Row {p.row}
+          {p.part && ` of ${p.part}`}
           {p.name && `, ${p.name}`}: {p.text}
         </li>
       ))}
@@ -162,13 +182,17 @@ const Problems = ({ item }: { item: DataImport }) => (
 function Differences(p: { item: DataImport; choosing: boolean; changed: () => Promise<void> }) {
   const { item, choosing } = p;
   const [kind, setKind] = useState<KindName | ''>('');
+  const [layer, setLayer] = useState<Layer | ''>('');
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<number>();
   const [error, setError] = useState<ApiError | null>(null);
-  const list = useApi<Page<Difference>>(`imports/${item.id}/differences?page=${page}${kind && `&kind=${kind}`}`);
+  const list = useApi<Page<Difference>>(
+    `imports/${item.id}/differences?page=${page}${kind && `&kind=${kind}`}${layer && `&layer=${layer}`}`,
+  );
   const rows = list.data?.results ?? [];
   const shown = rows.find((d) => d.id === picked) ?? rows[0];
   const done = item.status === 'accepted';
+  const only = { ...(kind && { kind }), ...(layer && { layer }) };
   const run = async (path: string, method: string, body: object) => {
     setError(null);
     try {
@@ -179,9 +203,11 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
     await Promise.all([list.reload(), p.changed()]);
   };
   const include = (d: Difference, yes: boolean) => run(String(d.id), 'PATCH', { include: yes });
-  const total = kind
-    ? item.counts[kind]
-    : item.counts.new + item.counts.changed + item.counts.missing + item.counts.returned;
+  const total = layer
+    ? (list.data?.count ?? 0)
+    : kind
+      ? item.counts[kind]
+      : item.counts.new + item.counts.changed + item.counts.missing + item.counts.returned;
   return (
     <div className="split">
       <section className="card">
@@ -205,10 +231,33 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
                 ))}
             </select>
           </label>
-          {choosing && kind && (
+          {item.layers.length > 1 && (
+            <label>
+              of{' '}
+              <select
+                value={layer}
+                aria-label="Kind of data"
+                onChange={(e) => {
+                  setLayer(e.target.value as Layer | '');
+                  setPage(1);
+                }}
+              >
+                <option value="">all kinds of data</option>
+                {item.layers.map((l) => (
+                  <option key={l} value={l}>
+                    {LAYERS[l]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {choosing && (kind || layer) && (
             <>
-              <button onClick={() => void run('choose', 'POST', { include: true, kind })}>Include all {total}</button>
-              <button onClick={() => void run('choose', 'POST', { include: false, kind })}>
+              <button onClick={() => void run('choose', 'POST', { include: true, ...only })}>
+                Include all {total}
+                {item.counts.doubtful > 0 && ' except doubtful ones'}
+              </button>
+              <button onClick={() => void run('choose', 'POST', { include: false, ...only })}>
                 Leave out all {total}
               </button>
             </>
@@ -243,7 +292,10 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
                     </td>
                     <td>
                       <Names names={d.names} />
-                      <small>{d.uid || 'New ID on acceptance'}</small>
+                      <small>
+                        {item.layers.length > 1 && `${LAYERS[d.layer]} · `}
+                        {d.uid || 'New ID on acceptance'}
+                      </small>
                     </td>
                     <td>
                       <Pill tone={label.tone}>{label.text}</Pill>
@@ -252,7 +304,13 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
                       {changeDetails(d, done).map((t) => (
                         <div key={t}>{t}</div>
                       ))}
-                      {d.doubtful && <div className="bad">Another name, far away. Is this really the same place?</div>}
+                      {d.doubtful && (
+                        <div className="bad">
+                          {d.kind === 'new'
+                            ? 'The file seems to have this place twice. Include it only if it is another place.'
+                            : 'Another name, far away. Is this really the same place?'}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <button className="link" onClick={() => setPicked(d.id)} aria-label={`Show ${name} on the map`}>

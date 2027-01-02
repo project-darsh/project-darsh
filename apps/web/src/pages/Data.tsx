@@ -4,7 +4,7 @@ import { api, useApi, type ApiError, type DataImport, type Page, type Source } f
 import { NameChanges } from '../parts/NameChanges';
 import { Field, Pager, Pill, Problem } from '../parts/ui';
 import { useUser } from '../session';
-import { count, date, LAYERS, STATUS, T } from '../text';
+import { count, date, HOLDS, STATUS, T } from '../text';
 
 const differ = ({ counts: c }: DataImport) => c.new + c.changed + c.missing + c.returned;
 
@@ -17,6 +17,11 @@ export function Data() {
     <>
       <div className="head">
         <h1>{T.data}</h1>
+        {user.role === 'admin' && (
+          <Link className="button" to="/data/cities/new">
+            Add a city
+          </Link>
+        )}
         {user.can_edit && (
           <Link className="button main" to="/data/new">
             Import a GIS file
@@ -53,7 +58,7 @@ export function Data() {
                       <small>{i.source.name}</small>
                     </td>
                     <td>
-                      {LAYERS[i.layer]}
+                      {HOLDS[i.layer]}
                       <small>{i.city}</small>
                     </td>
                     <td>

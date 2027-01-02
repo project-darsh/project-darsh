@@ -8,7 +8,9 @@ places, stops and streets come from one shared database.
 - **One drawing engine** for the screen and for print. The print files still have to be checked in Illustrator and on
   paper.
 - **Accounts** for three roles: editor, approver and admin.
-- **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
+- **GIS imports.** Upload a file, see what differs from the register, and send it for approval. One file can hold
+  places, stops, streets, buildings, parks, water and metro lines together. Darsh sorts them, leaves out what it does not
+  know, and an editor can correct it. Files straight from OpenStreetMap (.osm) work too. Each place, stop
   and street keeps its permanent ID. Nobody can approve an import they worked on,
   except for data that an admin has marked as CDSA's own. Editors can accept that data too.
 - **Languages.** A sign can be in any language, in any number of them, also in those that are written from the right. A

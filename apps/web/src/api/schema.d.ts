@@ -145,7 +145,7 @@ export interface paths {
         };
         get: operations["cities_list"];
         put?: never;
-        post?: never;
+        post: operations["cities_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -313,7 +313,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Include or leave out every change, or every change of one kind. */
+        /** @description Include or leave out every change, or every change of one kind, of one kind of data. */
         post: operations["imports_differences_choose_create"];
         delete?: never;
         options?: never;
@@ -395,6 +395,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["imports_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Changes what groups of a mixed file become, and reads the file again with that. */
+        post: operations["imports_sort_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -884,6 +901,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        BlankEnum: "";
         Canvas: {
             /** Permanent ID */
             readonly uid: string;
@@ -989,6 +1008,14 @@ export interface components {
             items: components["schemas"]["CheckedItem"][];
             refused: components["schemas"]["Refused"][];
         };
+        /** @description What a group of records becomes. An empty layer leaves it out. */
+        ChoiceRequest: {
+            layer: components["schemas"]["LayerEnum"] | components["schemas"]["BlankEnum"];
+            /** @default  */
+            type: string;
+            level?: number | null;
+            key: string;
+        };
         /**
          * @description * `new` - new
          *     * `changed` - changed
@@ -1000,6 +1027,7 @@ export interface components {
         ChooseRequest: {
             include: boolean;
             kind?: components["schemas"]["ChooseKindEnum"];
+            layer?: components["schemas"]["LayerEnum"];
         };
         City: {
             code: string;
@@ -1016,10 +1044,12 @@ export interface components {
             missing: number;
             returned: number;
             included: number;
+            doubtful: number;
         };
         Difference: {
             readonly id: number;
             readonly kind: components["schemas"]["ChangeKindEnum"];
+            readonly layer: components["schemas"]["LayerEnum"];
             readonly uid: string;
             readonly source_ref: string;
             readonly names: {
@@ -1027,7 +1057,7 @@ export interface components {
             };
             readonly type: string;
             readonly changes: components["schemas"]["Change"][];
-            /** @description Looks like a different place with the same ID. */
+            /** @description Looks like a different place with the same ID, or like the same place twice. */
             readonly doubtful: boolean;
             include?: boolean;
             readonly applied: boolean;
@@ -1051,6 +1081,14 @@ export interface components {
             added_by: string;
             readonly retired: boolean;
         };
+        /**
+         * @description * `points` - points
+         *     * `lines` - lines
+         *     * `areas` - areas
+         *     * `other` - other
+         * @enum {string}
+         */
+        FormEnum: "points" | "lines" | "areas" | "other";
         GoogleFont: {
             family: string;
             readonly scripts: string[];
@@ -1059,11 +1097,45 @@ export interface components {
         GoogleFontRequest: {
             family: string;
         };
+        /** @description Records of a mixed file that the file describes alike. */
+        Group: {
+            layer: components["schemas"]["LayerEnum"] | components["schemas"]["BlankEnum"];
+            /** @default  */
+            type: string;
+            level?: number | null;
+            key: string;
+            /** @description The layer of the file, when it has several. */
+            part: string;
+            /** @description How the file describes them, such as highway: residential. */
+            word: string;
+            form: components["schemas"]["FormEnum"];
+            count: number;
+            samples: string[];
+            /** @description What Darsh made of it. */
+            guessed: components["schemas"]["Target"];
+            /** @description An editor decided this, now or for an earlier file. */
+            chosen: boolean;
+            /** @description Its records take part in the import. */
+            complete: boolean;
+        };
+        /**
+         * @description * `mixed` - Several kinds
+         *     * `places` - Places
+         *     * `stops` - Bus stops
+         *     * `streets` - Streets
+         *     * `buildings` - Buildings
+         *     * `parks` - Parks
+         *     * `water` - Water
+         *     * `metro` - Metro line
+         * @enum {string}
+         */
+        HoldsEnum: "mixed" | "places" | "stops" | "streets" | "buildings" | "parks" | "water" | "metro";
         Import: {
             readonly id: number;
             city: string;
             source: components["schemas"]["Source"];
-            layer: components["schemas"]["LayerEnum"];
+            /** What it holds */
+            layer: components["schemas"]["HoldsEnum"];
             /**
              * Date of the data
              * Format: date
@@ -1080,6 +1152,8 @@ export interface components {
             name_columns: {
                 [key: string]: string[];
             };
+            groups: components["schemas"]["Group"][];
+            layers: components["schemas"]["LayerEnum"][];
             /** @description Rows that were left out, and why. */
             problems?: unknown;
             problem_count?: number;
@@ -1266,6 +1340,23 @@ export interface components {
             scene: {
                 [key: string]: unknown;
             };
+        };
+        NewCityRequest: {
+            /** @description Part of every permanent ID in this city, so it can never change. */
+            code: string;
+            /** @description Its usual languages, the main one first. */
+            languages: string[];
+            names: {
+                [key: string]: string;
+            };
+            /** Format: double */
+            west: number;
+            /** Format: double */
+            south: number;
+            /** Format: double */
+            east: number;
+            /** Format: double */
+            north: number;
         };
         NewFontRequest: {
             /** Format: binary */
@@ -1679,6 +1770,9 @@ export interface components {
             /** @description East and north, in the metres that map frames use. */
             metres?: number[];
         };
+        SortRequest: {
+            choices: components["schemas"]["ChoiceRequest"][];
+        };
         Source: {
             readonly id: number;
             name: string;
@@ -1739,12 +1833,20 @@ export interface components {
             /** Format: date-time */
             readonly saved_at: string;
         };
+        /** @description What a group of records becomes. An empty layer leaves it out. */
+        Target: {
+            layer: components["schemas"]["LayerEnum"] | components["schemas"]["BlankEnum"];
+            /** @default  */
+            type: string;
+            level?: number | null;
+        };
         UploadRequest: {
             /** Format: binary */
             file: string;
             city: string;
             source: number;
-            layer: components["schemas"]["LayerEnum"];
+            /** What it holds */
+            layer: components["schemas"]["HoldsEnum"];
             /**
              * Date of the data
              * Format: date
@@ -2085,6 +2187,31 @@ export interface operations {
             };
         };
     };
+    cities_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCityRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NewCityRequest"];
+                "multipart/form-data": components["schemas"]["NewCityRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["City"];
+                };
+            };
+        };
+    };
     fonts_list: {
         parameters: {
             query?: never;
@@ -2296,6 +2423,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: string;
+                layer?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
@@ -2501,6 +2629,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+        };
+    };
+    imports_sort_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this data import. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["SortRequest"];
+                "application/json": components["schemas"]["SortRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

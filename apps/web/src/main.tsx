@@ -15,6 +15,7 @@ import { EditorPage } from './pages/Editor';
 import { LibraryPage } from './pages/Library';
 import { Languages } from './pages/Languages';
 import { Login } from './pages/Login';
+import { NewCity } from './pages/NewCity';
 import { NewImport } from './pages/NewImport';
 import { Places } from './pages/Places';
 import { ProjectPage } from './pages/Project';
@@ -81,6 +82,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/projects/:uid/languages" element={<Languages />} />
               <Route path="/data" element={<Data />} />
               <Route path="/data/new" element={<NewImport />} />
+              <Route path="/data/cities/new" element={<NewCity />} />
               <Route path="/data/imports/:id" element={<CheckImport />} />
               <Route path="/places/:uid?" element={<Places />} />
               <Route path="/library" element={<Navigate to="/library/styles" replace />} />

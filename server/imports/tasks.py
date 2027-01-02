@@ -11,22 +11,32 @@ from people.models import log
 from register.models import BUS_STOP, Layer, Place, Record, Source, model_for, new_ids
 
 from .matching import compare
-from .models import DataImport, Difference, Kind, Status
+from .models import MIXED, DataImport, Difference, Kind, Status
 from .readers import UnreadableFile, read_file
 
 KEPT_PROBLEMS = 500  # shown to the editor; the count covers all of them
 CHANGED_MEANWHILE = "The register changed while this import was waiting. The list below is new, so check it again."
 
 
-def _records(data_import: DataImport):
-    model = model_for(data_import.layer, data_import.source)
-    return model.objects.filter(city=data_import.city, source=data_import.source, layer=data_import.layer)
+LOOKS_OPEN = (
+    "This looks like OpenStreetMap data, but its source, “{}”, is not marked as OpenStreetMap. The licence asks for "
+    "that data to be kept apart. If it is, cancel this import and upload it again with a source for OpenStreetMap."
+)
+
+
+def _records(data_import: DataImport, layer: str):
+    model = model_for(layer, data_import.source)
+    return model.objects.filter(city=data_import.city, source=data_import.source, layer=layer)
 
 
 def register_state(data_import: DataImport) -> str:
     """Changes whenever one of the records is added or changed, because versions only go up."""
-    now = _records(data_import).aggregate(count=Count("pk"), versions=Sum("version"))
-    return f"{now['count']}-{now['versions'] or 0}"
+    count = versions = 0
+    for layer in Layer if data_import.layer == MIXED else [data_import.layer]:
+        now = _records(data_import, layer).aggregate(count=Count("pk"), versions=Sum("version"))
+        count += now["count"]
+        versions += now["versions"] or 0
+    return f"{count}-{versions}"
 
 
 @app.task(lock="imports")
@@ -36,7 +46,8 @@ def read_import(import_id: int, message: str = "") -> None:
         return
     try:
         state = register_state(data_import)
-        read = read_file(Path(data_import.file.path), data_import.file_name, data_import.layer, data_import.city)
+        path = Path(data_import.file.path)
+        read = read_file(path, data_import.file_name, data_import.layer, data_import.city, data_import.choices)
         result = compare(data_import, read)
     except UnreadableFile as e:
         _finish(import_id, status=Status.FAILED, message=str(e))
@@ -45,13 +56,18 @@ def read_import(import_id: int, message: str = "") -> None:
         text = "Something went wrong while reading the file. Nothing in the register has changed."
         _finish(import_id, status=Status.FAILED, message=text)
         raise
-    problems = sorted(read.problems + result.problems, key=lambda p: p["row"])
+    problems = sorted(read.problems + result.problems, key=lambda p: (p["part"], p["row"]))
+    if read.looks_open and not data_import.source.open_map_data:
+        message = " ".join(filter(None, [message, LOOKS_OPEN.format(data_import.source.name)]))
     with transaction.atomic():
         done = _finish(
             import_id,
             status=Status.READY,
             message=message,
-            records=len(read.rows) + len(read.problems),
+            records=read.total,
+            groups=read.groups,
+            layers=result.layers,
+            covered=result.covered,
             unchanged=result.unchanged,
             matched_by=read.id_column[:100],
             name_columns=read.name_columns,
@@ -103,19 +119,25 @@ def _read_again(data_import: DataImport) -> None:
 
 
 def _apply(data_import: DataImport) -> int:
+    layers = data_import.layers or [data_import.layer]  # imports from before mixed files have no list
+    return sum(_apply_layer(data_import, layer) for layer in layers)
+
+
+def _apply_layer(data_import: DataImport, layer: str) -> int:
     now = timezone.now()
-    model = model_for(data_import.layer, data_import.source)
-    chosen = list(data_import.differences.filter(include=True))
+    model = model_for(layer, data_import.source)
+    found = data_import.differences.filter(layer=layer)
+    chosen = list(found.filter(include=True))
     existing = {r.uid: r for r in model.objects.filter(uid__in=[d.uid for d in chosen if d.uid])}
 
     new = [d for d in chosen if d.kind == Kind.NEW]
-    for letter, group in _by_letter(data_import.layer, new).items():
+    for letter, group in _by_letter(layer, new).items():
         for d, uid in zip(group, new_ids(data_import.city_id, letter, len(group)), strict=True):
             d.uid = uid
     added = []
     for d in new:
         record = model(
-            uid=d.uid, city=data_import.city, source=data_import.source, layer=data_import.layer,
+            uid=d.uid, city=data_import.city, source=data_import.source, layer=layer,
             data_date=data_import.data_date,
         )  # fmt: skip
         _fill(record, d.values, d.new_geometry)
@@ -146,8 +168,10 @@ def _apply(data_import: DataImport) -> int:
         d.applied = True
     Difference.objects.bulk_update(chosen, ["uid", "applied"], batch_size=1000)
 
-    absent = data_import.differences.filter(kind=Kind.MISSING).values("uid")
-    seen = _records(data_import).filter(retired_at=None, data_date__lt=data_import.data_date)
+    absent = found.filter(kind=Kind.MISSING).values("uid")
+    seen = _records(data_import, layer).filter(retired_at=None, data_date__lt=data_import.data_date)
+    if data_import.covered:
+        seen = seen.filter(**{f"{model.geometry_field}__coveredby": data_import.covered})
     seen.exclude(uid__in=absent).update(data_date=data_import.data_date)
     return len(chosen)
 

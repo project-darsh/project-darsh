@@ -12,6 +12,14 @@ export const LAYERS: Record<Layer, string> = {
   water: 'Water',
   metro: 'Metro line',
 };
+/** What an uploaded file can hold. */
+export const HOLDS: Record<DataImport['layer'], string> = { mixed: 'Several kinds', ...LAYERS };
+export const STREET_LEVELS: Record<number, string> = {
+  1: 'main road',
+  2: 'middle road',
+  3: 'small street',
+  4: 'footpath',
+};
 export const ROLES = { editor: 'Editor', approver: 'Approver', admin: 'Admin' };
 type Status = NonNullable<DataImport['status']>;
 export const STATUS: Record<Status, { text: string; tone: Tone }> = {

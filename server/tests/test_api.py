@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from imports.tasks import apply_import, read_import
 from people.models import Activity, User
-from register.models import Place
+from register.models import City, Place
 
 FILE = geojson(place("t1", "Toilet", "शौचालय"), place("h1", "Hospital", "रुग्णालय", "hospital", at=(60, 0)))
 
@@ -192,3 +192,35 @@ def test_migrations_are_complete(db):
     from django.core.management import call_command
 
     call_command("makemigrations", check=True, dry_run=True, verbosity=0)
+
+
+NAGPUR = {
+    "code": "NGP", "languages": ["mr", "en"], "names": {"en": "Nagpur", "mr": "नागपूर"},
+    "west": 78.9, "south": 21.0, "east": 79.25, "north": 21.3,
+}  # fmt: skip
+
+
+def test_an_admin_adds_a_city(as_, db):
+    assert as_("editor").post("/api/cities", NAGPUR, format="json").status_code == 403
+    admin = as_("admin")
+    made = admin.post("/api/cities", NAGPUR, format="json")
+    assert made.status_code == 201, made.json()
+    city = City.objects.get(code="NGP")
+    assert (city.srid, city.label, city.name("mr")) == (32644, "Nagpur", "नागपूर")
+    assert Activity.objects.filter(action="added city").exists()
+    assert "Another city" in str(admin.post("/api/cities", NAGPUR, format="json").json())
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        ({"south": 21.3, "north": 21.0}, "larger number than the south"),
+        ({"east": 97.25}, "too large for a city"),
+        ({"code": "Np"}, "three capital letters"),
+        ({"names": {"mr": "नागपूर"}}, "English name"),
+        ({"languages": ["xx"]}, "not the code of a language"),
+    ],
+)
+def test_a_wrong_city_is_refused(as_, db, change, says):
+    answer = as_("admin").post("/api/cities", {**NAGPUR, **change}, format="json")
+    assert answer.status_code == 400 and says in str(answer.json())
