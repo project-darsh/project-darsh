@@ -441,6 +441,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description What lies in an area. A background job collects it, so the first answers may only say that it is waiting. */
         get: operations["map_data_retrieve"];
         put?: never;
         post?: never;
@@ -1211,6 +1212,14 @@ export interface components {
                 [key: string]: string;
             };
         };
+        MapWaiting: {
+            status: components["schemas"]["MapWaitingStatusEnum"];
+        };
+        /**
+         * @description * `waiting` - waiting
+         * @enum {string}
+         */
+        MapWaitingStatusEnum: "waiting";
         NameChange: {
             readonly id: number;
             readonly keys: string[];
@@ -2567,6 +2576,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapData"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapWaiting"];
                 };
             };
         };

@@ -5,11 +5,14 @@ import json
 import logging
 import subprocess
 import tempfile
+import zlib
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from django.utils import timezone
 from PIL import Image
 from procrastinate.contrib.django import app
 
@@ -17,7 +20,7 @@ from library.models import Font, PackItem
 from library.use import item_ids, rules_parts, styles_wanted
 
 from .mapdata import WIDEST, TooMuch, map_data
-from .models import Proof
+from .models import MapFill, Proof
 from .scene import Elements, Locations, read_scene, walk
 
 logger = logging.getLogger(__name__)
@@ -25,11 +28,14 @@ Status = Proof.Status
 TRY_AGAIN = "Something went wrong while making the files. Try again. If it happens twice, tell an admin."
 
 
+FILLS_KEPT = timedelta(days=1)
+
+
 class CannotPrint(Exception):
     """Says in plain words why there are no files."""
 
 
-@app.task
+@app.task(lock="proofs")
 def make_proof(proof_id: int) -> None:
     proof = Proof.objects.select_related("canvas__project__city").get(pk=proof_id)
     if proof.status != Status.WAITING:
@@ -42,6 +48,28 @@ def make_proof(proof_id: int) -> None:
         _tell(proof, status=Status.FAILED, step="", message=TRY_AGAIN)
         raise
     _tidy(proof)
+
+
+@app.task
+def fill_map(fill_id: int) -> None:
+    """Collects what lies in a map frame. The last good map stays on the screen meanwhile."""
+    found = MapFill.objects.filter(pk=fill_id, status=MapFill.Status.WAITING)
+    fill = found.select_related("city").first()
+    if not fill:
+        return
+    try:
+        data = json.dumps(map_data(fill.city, tuple(fill.box), set(fill.layers)), separators=(",", ":"))
+    except TooMuch as e:
+        found.update(status=MapFill.Status.TOO_MUCH, message=str(e))
+    except Exception:
+        found.update(
+            status=MapFill.Status.FAILED,
+            message="Reading the map data for this frame failed. The last map stays as it was. Try again.",
+        )
+        raise
+    else:
+        found.update(status=MapFill.Status.READY, data=zlib.compress(data.encode(), 5))
+    MapFill.objects.filter(asked_at__lt=timezone.now() - FILLS_KEPT).delete()
 
 
 def _tell(proof: Proof, **values) -> None:

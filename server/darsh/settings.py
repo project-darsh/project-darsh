@@ -147,3 +147,6 @@ PROOFS_KEPT = 10  # for each canvas
 
 # A pack can come as many single files.
 DATA_UPLOAD_MAX_NUMBER_FILES = 300
+
+# A map frame is filled while print files are being made, so that nobody waits for someone else's job.
+PROCRASTINATE_WORKER_DEFAULTS = {"concurrency": 4}

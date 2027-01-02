@@ -1,11 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { joinMapData, mapNeeds, type AreaData, type MapData, type NewCanvas } from '@darsh/engine';
-import { api, type ApiError, type MapAnswer } from '../api';
+import { api, ApiError, type MapAnswer, type MapWaiting } from '../api';
 
 const MOST_KEPT = 40;
+const LONGEST = 90_000;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** A background job collects the map data. Asks until it is ready, first often and then less so. */
+export async function fetchMapData(path: string, sleep = pause): Promise<MapAnswer> {
+  for (let waited = 0, next = 150; waited < LONGEST; waited += next, next = Math.min(next * 1.4, 2000)) {
+    const answer = await api<MapAnswer | MapWaiting>(path);
+    if (!('status' in answer)) return answer;
+    await sleep(next);
+  }
+  throw new ApiError('Filling this map takes much longer than usual. The last map stays as it was. Try again.');
+}
+
 const kept = new Map<string, Promise<MapAnswer>>();
 function load(path: string): Promise<MapAnswer> {
-  const found = kept.get(path) ?? api<MapAnswer>(path);
+  const found = kept.get(path) ?? fetchMapData(path);
   kept.delete(path);
   kept.set(path, found);
   found.catch(() => kept.delete(path));

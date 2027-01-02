@@ -25,6 +25,7 @@ export type VersionScene = S['VersionScene'];
 export type Lock = S['Lock'];
 export type Saved = S['Saved'];
 export type MapAnswer = S['MapData'];
+export type MapWaiting = S['MapWaiting'];
 export type LibraryStyle = S['Style'];
 export type StyleVersion = S['StyleVersion'];
 export type Pack = S['Pack'];

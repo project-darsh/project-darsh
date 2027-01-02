@@ -1,18 +1,20 @@
+import hashlib
 import json
 import math
+import zlib
 from datetime import timedelta
 from secrets import token_urlsafe
 
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.utils import timezone
 from django.utils.cache import patch_cache_control
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,8 +25,8 @@ from people.models import log
 from people.permissions import EditorsWrite
 from register.models import City, Sign, new_ids
 
-from .mapdata import BASE_LAYERS, WIDEST, TooMuch, map_data, records_used, stamp, what_it_shows
-from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, Project, Proof
+from .mapdata import BASE_LAYERS, WIDEST, records_used, stamp, what_it_shows
+from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, MapFill, Project, Proof
 from .scene import (
     FORMAT,
     MOST_WORDS,
@@ -36,10 +38,12 @@ from .scene import (
     read_style_choice,
     read_word_changes,
 )
-from .tasks import make_proof
+from .tasks import fill_map, make_proof
 from .words import project_words
 
 MOST_SCENE_BYTES = 2_000_000
+FILL_LOST = timedelta(minutes=2)
+"""A map frame takes seconds to fill. After this time its worker must have stopped, and it is asked again."""
 PROOF_LOST = timedelta(minutes=15)
 """After this time a proof that is not ready will never be, because its worker stopped."""
 
@@ -618,9 +622,35 @@ class MapDataSerializer(serializers.Serializer):
     data_date = serializers.DateField(allow_null=True)
 
 
+class MapWaitingSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(["waiting"])
+
+
+class FillFailed(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+
+def _fill(city: City, box: tuple, layers: set[str], stamped: str) -> MapFill:
+    """The answer to this question, or the background job that is working on it."""
+    key = hashlib.sha256(repr((city.pk, box, sorted(layers), stamped)).encode()).hexdigest()
+    now = timezone.now()
+    with transaction.atomic():
+        fill, new = MapFill.objects.get_or_create(
+            key=key, defaults={"city": city, "box": list(box), "layers": sorted(layers), "asked_at": now}
+        )
+        if not new and fill.status == MapFill.Status.WAITING:
+            lost = MapFill.objects.filter(pk=fill.pk, asked_at__lt=now - FILL_LOST)
+            new = bool(lost.update(asked_at=now))
+        if new:
+            transaction.on_commit(lambda: fill_map.defer(fill_id=fill.pk))
+    return fill
+
+
 class MapDataView(APIView):
+    """What lies in an area. A background job collects it, so the first answers may only say that it is waiting."""
+
     @extend_schema(
-        responses=MapDataSerializer,
+        responses={200: MapDataSerializer, 202: MapWaitingSerializer},
         parameters=[
             OpenApiParameter("city", OpenApiTypes.STR, required=True),
             OpenApiParameter("box", OpenApiTypes.STR, required=True, description="west,south,east,north in metres"),
@@ -645,10 +675,17 @@ class MapDataView(APIView):
         if request.headers.get("If-None-Match") == tag:
             response = Response(status=status.HTTP_304_NOT_MODIFIED)
         else:
-            try:
-                response = Response(map_data(city, (west, south, east, north), layers))
-            except TooMuch as e:
-                raise ValidationError([str(e)]) from None
+            fill = _fill(city, (west, south, east, north), layers, tag)
+            if fill.status == MapFill.Status.TOO_MUCH:
+                raise ValidationError([fill.message])
+            if fill.status == MapFill.Status.FAILED:
+                fill.delete()  # The next question starts again.
+                raise FillFailed(fill.message)
+            if fill.status == MapFill.Status.WAITING:
+                response = Response({"status": "waiting"}, status=status.HTTP_202_ACCEPTED)
+                patch_cache_control(response, no_store=True)
+                return response
+            response = HttpResponse(zlib.decompress(fill.data), content_type="application/json")
         response["ETag"] = tag
         patch_cache_control(response, private=True, no_cache=True)
         return response
