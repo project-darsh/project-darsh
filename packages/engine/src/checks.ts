@@ -224,7 +224,14 @@ export function checkCanvas(
     stop.push({ id: `source-${name}`, level: 'stop', text: `The data source “${name}” has no licence yet.` });
   const items = new Map<string, { item: PackItem; layer: Layer }>();
   for (const l of shown) {
-    const found = l.kind === 'element' ? l.items.map((i) => findItem(scene, i.item)) : l.kind === 'loc' ? [symbolOf(scene, canvas, l)] : []; // prettier-ignore
+    const found =
+      l.kind === 'element'
+        ? l.items.map((i) => findItem(scene, i.item))
+        : l.kind === 'directions'
+          ? l.rows.map((d) => (d.symbol ? findItem(scene, d.symbol) : undefined))
+          : l.kind === 'loc'
+            ? [symbolOf(scene, canvas, l)]
+            : [];
     for (const item of found) if (item && !items.has(item.id)) items.set(item.id, { item, layer: l });
     if (l.kind === 'element')
       l.items.forEach((i) => {

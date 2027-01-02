@@ -95,6 +95,7 @@ function wanted(scenes: NewCanvas[], rules: StyleRules[]): { styles: Set<string>
     walk(scene.layers, (l) => {
       if (l.kind === 'element') l.items.forEach((i) => items.add(i.item));
       if (l.kind === 'loc' && l.symbol) items.add(l.symbol);
+      if (l.kind === 'directions') l.rows.forEach((d) => d.symbol && items.add(d.symbol));
     });
   }
   items.delete(PLAIN);

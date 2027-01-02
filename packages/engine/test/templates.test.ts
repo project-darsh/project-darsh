@@ -55,3 +55,15 @@ it('blocks publishing until the sample words are replaced, and names places as t
   expect(tight.map((t) => t.row)).toEqual(['b']);
   expect(look(scene).some((p) => p.id.startsWith('sample-'))).toBe(false);
 });
+
+it('asks for the licence of a symbol in a direction list', () => {
+  const scene = make(
+    TEMPLATES.find((t) => t.code === 'T5')!,
+    'light',
+    ['mr', 'en'],
+  );
+  (scene.canvases[0].layers[0] as DirectionLayer).rows[0].symbol = 'i1';
+  const item = { id: 'i1', name: 'Library', vb: [0, 0, 10, 10] as [number, number, number, number], svg: '<path d="M0 0h10v10z"/>', licence: '' }; // prettier-ignore
+  scene.packs = [{ id: 'p', name: 'Icons', licence: '', items: [item] }];
+  expect(look(scene).map((p) => p.id)).toContain('licence-i1');
+});
