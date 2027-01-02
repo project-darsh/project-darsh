@@ -320,3 +320,32 @@ def test_a_canvas_lists_the_records_it_shows(as_, project, canvas, upload, accep
         sheet(layer("h", "loc", src="hospital"), layer("t", "loc", src="toilet") | {"hidden": True}),
     )
     assert used() == {"Hospital"}
+
+
+def test_a_direction_list_names_places_of_the_register(fill, as_, project, canvas, upload, accept):
+    accept(upload(geojson(place("t1", "Library", type="toilet"), place("t2", "Other", at=(50, 50)))))
+    uid, other = Place.objects.order_by("uid").values_list("uid", flat=True)
+    answer = fill(as_("editor"), {"city": "TST", "ids": f"{uid},TST-P-99999"}).json()
+    assert list(answer["named"]) == [uid] and answer["named"][uid]["en"] == "Library"
+    assert answer["places"] == [] and {w["code"] for w in answer["words"]} >= {"walk"}
+    assert as_("editor").get("/api/map-data", {"city": "TST", "ids": "x" * 40}).status_code == 400
+
+    editor = as_("editor")
+    token = lock(editor, canvas)["token"]
+    row = {"id": "row-1", "arrow": "left", "place": uid, "type": "toilet", "minutes": 5}
+    signs = [
+        layer("list", "directions", x=10, y=10, w=200, size=60, rows=[row]),
+        layer("exit", "badge", text="3", form="round", x=10, y=100, size=40, sample=True),
+        layer("line", "shape", form="arrow", x=10, y=150, w=50, h=20, turn=45, tone="ink"),
+        layer("mark", "sheet", src="mark", x=10, y=180),
+    ]
+    scene = sheet() | {"layers": signs, "outline": "blade-right", "read": 10}
+    assert save(editor, canvas, token, 1, scene).status_code == 200
+    saved = Canvas.objects.get(uid=canvas)
+    assert saved.uses == [uid] and saved.format == 3
+    for wrong in ({"arrow": "up"}, {"place": "<b>"}, {"minutes": 0}, {"names": {"en": "a\x07"}}):
+        bad = copy.deepcopy(scene)
+        bad["layers"][0]["rows"][0] |= wrong
+        assert save(editor, canvas, token, 2, bad).status_code == 400
+    inside = sheet(signs[2])
+    assert save(editor, canvas, token, 2, inside).status_code == 400

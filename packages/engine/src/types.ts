@@ -109,8 +109,10 @@ export interface Direction {
   arrow?: Arrow;
   /** A number or letter in front of the name, such as an exit. */
   badge?: string;
-  /** A pack item, or a location type with its built-in symbol. */
+  /** A pack item. */
   symbol?: string;
+  /** A location type, whose symbol shows where no pack item is chosen. */
+  type?: LocationType;
   /** Permanent ID of the place whose name it shows. */
   place?: string;
   /** The name by language, where it does not come from the register. */

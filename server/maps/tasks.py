@@ -21,7 +21,7 @@ from library.use import item_ids, rules_parts, styles_wanted
 
 from .mapdata import WIDEST, TooMuch, map_data
 from .models import MapFill, Proof
-from .scene import Elements, Locations, read_scene, walk
+from .scene import Directions, Elements, Locations, read_scene, walk
 
 logger = logging.getLogger(__name__)
 Status = Proof.Status
@@ -58,7 +58,9 @@ def fill_map(fill_id: int) -> None:
     if not fill:
         return
     try:
-        data = json.dumps(map_data(fill.city, tuple(fill.box), set(fill.layers)), separators=(",", ":"))
+        data = json.dumps(
+            map_data(fill.city, tuple(fill.box) or None, set(fill.layers), fill.ids), separators=(",", ":")
+        )
     except TooMuch as e:
         found.update(status=MapFill.Status.TOO_MUCH, message=str(e))
     except Exception:
@@ -88,6 +90,9 @@ def _make(proof: Proof) -> None:
         "draft": f"DRAFT {canvas.uid}, version {proof.number}, {_day(proof)}. Not for public use.",
     }
     for need in _node(job, "needs"):
+        if "ids" in need:
+            job["areas"].append(map_data(project.city, None, set(), need["ids"]))
+            continue
         west, south, east, north = need["box"]
         if max(east - west, north - south) > WIDEST:
             raise CannotPrint("A map frame covers too much ground. Choose a larger map scale.")
@@ -143,6 +148,8 @@ def _library(scene: dict, languages: dict | None) -> dict:
     for layer, _ in walk(parts.layers):
         if isinstance(layer, Elements):
             codes |= {i.item for i in layer.items}
+        elif isinstance(layer, Directions):
+            codes |= {row.symbol for row in layer.rows if row.symbol}
         elif isinstance(layer, Locations) and layer.symbol:
             codes.add(layer.symbol)
         families.add(getattr(layer, "font", None) or "")

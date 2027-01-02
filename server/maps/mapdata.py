@@ -25,7 +25,7 @@ from register.models import (
     WordText,
 )  # fmt: skip
 
-from .scene import Base, Frame, Locations, Names, Scene, frames, walk
+from .scene import Base, Frame, Locations, Names, Scene, frames, places_named, walk
 
 MOST = 60_000
 WIDEST = 40_000  # metres
@@ -89,9 +89,12 @@ def stamp(city: City) -> str:
     return hashlib.sha256(repr((city.pk, last, list(sources), shared, names)).encode()).hexdigest()[:20]
 
 
-def map_data(city: City, box: Box, layers: set[str]) -> dict:
-    """What lies in the box. `layers` holds base map layers, and "places" for all places and stops."""
-    area = _area(city, box)
+def map_data(city: City, box: Box | None, layers: set[str], ids: Iterable[str] = ()) -> dict:
+    """What lies in the box. `layers` holds base map layers, and "places" for all places and stops.
+
+    Without a box, only the names of the places in `ids`."""
+    area = _area(city, box) if box else None
+    layers = layers if box else set()
     out: dict = {k: [] for k in ("streets", "buildings", "parks", "waterLines", "waterAreas", "metroLines", "places")}
     unapproved: dict[str, list[str]] = {}
 
@@ -146,6 +149,8 @@ def map_data(city: City, box: Box, layers: set[str]) -> dict:
             dates.append(p.data_date)
             x, y = round(p.metres.x, 2), round(p.metres.y, 2)
             out["places"].append({"id": p.uid, "type": p.type_id, "names": named(p.uid, p), "x": x, "y": y})
+    asked = Place.objects.filter(city=city, uid__in=list(ids), retired_at=None).prefetch_related("names")
+    out["named"] = {p.uid: named(p.uid, p) for p in asked}
     if total > MOST:
         raise TooMuch("This map frame covers too much ground. Choose a larger map scale, or hide the buildings.")
     used = list(Source.objects.filter(pk__in=sources).order_by("id"))
@@ -184,6 +189,7 @@ def records_used(city: City, scene: Scene) -> list[str]:
             for model in (OpenFeature, PartnerFeature):
                 rows = _in_area(model, city, area, "shape").filter(layer__in=base)
                 found.update(rows.values_list("uid", flat=True))
+    found.update(Place.objects.filter(city=city, uid__in=places_named(scene)).values_list("uid", flat=True))
     return sorted(found)
 
 
@@ -204,4 +210,4 @@ def what_it_shows(scene: Scene) -> list:
         (f.cx, f.cy, f.w, f.h, f.scale, f.bearing, f.hidden,
          sorted((x.kind, x.src if isinstance(x, Base | Locations) else "") for x, _ in walk(f.layers) if not x.hidden))
         for f in frames(scene)
-    ]  # fmt: skip
+    ] + sorted(places_named(scene))  # fmt: skip

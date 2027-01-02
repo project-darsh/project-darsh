@@ -1168,6 +1168,12 @@ export interface components {
             places: components["schemas"]["MapPlace"][];
             /** @description What each location type is called in the key. */
             types: components["schemas"]["MapType"][];
+            /** @description The names that were asked for with `ids`. */
+            named: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
             /** @description The fixed words, such as You are here. */
             words: components["schemas"]["MapType"][];
             /** @description The keys of names that nobody has approved yet, by language. */
@@ -2559,10 +2565,12 @@ export interface operations {
         parameters: {
             query: {
                 /** @description west,south,east,north in metres */
-                box: string;
+                box?: string;
                 city: string;
+                /** @description In place of a box: places whose names are needed */
+                ids?: string;
                 /** @description Such as streets,parks,places */
-                layers: string;
+                layers?: string;
             };
             header?: never;
             path?: never;

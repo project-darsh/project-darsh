@@ -810,7 +810,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
     const column = (has: (d: DirectionLayer['rows'][number]) => unknown, w: number) => (l.rows.some(has) ? w + gap : 0);
     const arrows = column((d) => d.arrow, mark);
     const badges = column((d) => d.badge, Math.max(mark, ...l.rows.map((d) => badgeWidth(d.badge ?? '', mark))));
-    const symbols = column((d) => d.symbol, mark);
+    const symbols = column((d) => d.symbol ?? d.type, mark);
     const from = arrows + badges + symbols;
     let top = y;
     let out = '';
@@ -831,12 +831,13 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       dx += arrows;
       if (d.badge) out += badge(d.badge, 'round', box(dx, badgeWidth(d.badge, mark)), middle - mark / 2, mark, colorOf(accent), onTop(accent)); // prettier-ignore
       dx += badges;
-      if (d.symbol) {
-        const item = findItem(scene, d.symbol);
+      if (d.symbol ?? d.type) {
+        const item = findItem(scene, d.symbol ?? style.symbols?.[d.type ?? '']?.item ?? '');
+        const type = d.type ?? '';
         const [mx, my] = [box(dx, mark) + mark / 2, middle];
         out += item
           ? art(item, mx, my, mark)
-          : `<path transform="translate(${num(mx)} ${num(my)}) scale(${num(mark * 0.42)})" d="${markOf(d.symbol)}" fill="${colorOf({ ...l, kind: 'loc', src: d.symbol, color: undefined } as unknown as LocationLayer)}"/>`; // prettier-ignore
+          : `<path transform="translate(${num(mx)} ${num(my)}) scale(${num(mark * 0.42)})" d="${markOf(type)}" fill="${colorOf({ ...l, kind: 'loc', src: type, color: undefined } as unknown as LocationLayer)}"/>`; // prettier-ignore
       }
       const lines = (list: Row[], spot: number, start: number, tops: number[], anchor: Anchor) =>
         list
