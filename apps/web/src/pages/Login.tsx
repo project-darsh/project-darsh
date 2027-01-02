@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router';
 import { render, type FrameLayer } from '@darsh/engine';
 import { makeData, sampleScene } from '@darsh/engine/sample';
 import type { ApiError } from '../api';
+import { InstallButton } from '../install';
 import { Field, Problem } from '../parts/ui';
 import { useSession } from '../session';
 import { COPYRIGHT, T } from '../text';
@@ -65,6 +66,7 @@ export function Login({ brand }: { brand: ReactNode }) {
           </div>
         </form>
         <p className="quiet">{T.invited}</p>
+        <InstallButton className="link" />
         <footer className="rights">{COPYRIGHT}</footer>
       </main>
     </div>
