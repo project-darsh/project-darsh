@@ -570,11 +570,14 @@ def _line() -> serializers.ListField:
     return serializers.ListField(child=point)
 
 
+def _names() -> serializers.DictField:
+    return serializers.DictField(child=serializers.CharField(), help_text="By language.")
+
+
 class MapStreetSerializer(serializers.Serializer):
     id = serializers.CharField()
     lvl = serializers.IntegerField()
-    en = serializers.CharField()
-    mr = serializers.CharField()
+    names = _names()
     pts = _line()
 
 
@@ -586,16 +589,14 @@ class MapParkSerializer(serializers.Serializer):
 class MapPlaceSerializer(serializers.Serializer):
     id = serializers.CharField()
     type = serializers.CharField()
-    en = serializers.CharField()
-    mr = serializers.CharField()
+    names = _names()
     x = serializers.FloatField()
     y = serializers.FloatField()
 
 
 class MapTypeSerializer(serializers.Serializer):
     code = serializers.CharField()
-    en = serializers.CharField()
-    mr = serializers.CharField()
+    names = _names()
 
 
 class MapDataSerializer(serializers.Serializer):
@@ -607,7 +608,11 @@ class MapDataSerializer(serializers.Serializer):
     metroLines = serializers.ListField(child=_line())  # noqa: N815
     places = MapPlaceSerializer(many=True)
     types = MapTypeSerializer(many=True, help_text="What each location type is called in the key.")
-    unapproved = serializers.ListField(child=serializers.CharField(), help_text="Places with a name to approve.")
+    words = MapTypeSerializer(many=True, help_text="The fixed words, such as You are here.")
+    unapproved = serializers.DictField(
+        child=serializers.ListField(child=serializers.CharField()),
+        help_text="The keys of names that nobody has approved yet, by language.",
+    )
     unlicensed = serializers.ListField(child=serializers.CharField(), help_text="Sources without a licence.")
     credits = serializers.ListField(child=serializers.CharField())
     data_date = serializers.DateField(allow_null=True)

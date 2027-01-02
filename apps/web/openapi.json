@@ -4020,12 +4020,22 @@
                         },
                         "description": "What each location type is called in the key."
                     },
-                    "unapproved": {
+                    "words": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "$ref": "#/components/schemas/MapType"
                         },
-                        "description": "Places with a name to approve."
+                        "description": "The fixed words, such as You are here."
+                    },
+                    "unapproved": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "The keys of names that nobody has approved yet, by language."
                     },
                     "unlicensed": {
                         "type": "array",
@@ -4058,7 +4068,8 @@
                     "unapproved",
                     "unlicensed",
                     "waterAreas",
-                    "waterLines"
+                    "waterLines",
+                    "words"
                 ]
             },
             "MapPark": {
@@ -4097,11 +4108,12 @@
                     "type": {
                         "type": "string"
                     },
-                    "en": {
-                        "type": "string"
-                    },
-                    "mr": {
-                        "type": "string"
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "By language."
                     },
                     "x": {
                         "type": "number",
@@ -4113,9 +4125,8 @@
                     }
                 },
                 "required": [
-                    "en",
                     "id",
-                    "mr",
+                    "names",
                     "type",
                     "x",
                     "y"
@@ -4130,11 +4141,12 @@
                     "lvl": {
                         "type": "integer"
                     },
-                    "en": {
-                        "type": "string"
-                    },
-                    "mr": {
-                        "type": "string"
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "By language."
                     },
                     "pts": {
                         "type": "array",
@@ -4150,10 +4162,9 @@
                     }
                 },
                 "required": [
-                    "en",
                     "id",
                     "lvl",
-                    "mr",
+                    "names",
                     "pts"
                 ]
             },
@@ -4163,17 +4174,17 @@
                     "code": {
                         "type": "string"
                     },
-                    "en": {
-                        "type": "string"
-                    },
-                    "mr": {
-                        "type": "string"
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "By language."
                     }
                 },
                 "required": [
                     "code",
-                    "en",
-                    "mr"
+                    "names"
                 ]
             },
             "NameChange": {

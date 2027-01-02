@@ -1167,8 +1167,12 @@ export interface components {
             places: components["schemas"]["MapPlace"][];
             /** @description What each location type is called in the key. */
             types: components["schemas"]["MapType"][];
-            /** @description Places with a name to approve. */
-            unapproved: string[];
+            /** @description The fixed words, such as You are here. */
+            words: components["schemas"]["MapType"][];
+            /** @description The keys of names that nobody has approved yet, by language. */
+            unapproved: {
+                [key: string]: string[];
+            };
             /** @description Sources without a licence. */
             unlicensed: string[];
             credits: string[];
@@ -1182,8 +1186,10 @@ export interface components {
         MapPlace: {
             id: string;
             type: string;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
             /** Format: double */
             x: number;
             /** Format: double */
@@ -1192,14 +1198,18 @@ export interface components {
         MapStreet: {
             id: string;
             lvl: number;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
             pts: number[][];
         };
         MapType: {
             code: string;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
         };
         NameChange: {
             readonly id: number;

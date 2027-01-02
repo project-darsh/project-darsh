@@ -33,7 +33,7 @@ export function useMapData(city: string, scene: NewCanvas | null, buildings = tr
     const wait = setTimeout(async () => {
       try {
         const answers = await Promise.all(key ? key.split('\n').map(load) : []);
-        const data = joinMapData(answers as unknown as AreaData[]);
+        const data = joinMapData(answers as AreaData[]);
         if (latest.current === key) setState({ key, data });
       } catch (error) {
         if (latest.current === key) setState((s) => ({ key, data: s.data, error: error as ApiError }));
