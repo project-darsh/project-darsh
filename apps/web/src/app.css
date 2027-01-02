@@ -1322,6 +1322,11 @@ dialog .font .sample {
 .login .rights {
   padding: 24px 0 0;
 }
+.login main > .link {
+  justify-self: start;
+  align-self: flex-start;
+  padding-left: 0;
+}
 .foot select {
   padding: 2px 6px;
 }
