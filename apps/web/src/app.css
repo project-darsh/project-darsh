@@ -1484,3 +1484,25 @@ dialog .font .sample {
 svg text {
   text-rendering: geometricPrecision;
 }
+.sorting {
+  max-height: 440px;
+  overflow: auto;
+}
+.sorting small,
+.card > p > small {
+  display: block;
+}
+.areamap {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+}
+.areamap rect {
+  fill: var(--tint);
+  stroke: var(--action);
+  stroke-width: 2;
+}
+.areamap text {
+  font-size: 13px;
+  text-anchor: middle;
+}

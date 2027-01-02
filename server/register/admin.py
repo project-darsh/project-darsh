@@ -38,7 +38,7 @@ class NamedAdmin(NoDelete, admin.ModelAdmin):
 
 @admin.register(City)
 class CityAdmin(NamedAdmin):
-    # The boundary is set with the setup command, because Django's map picker loads scripts from other websites.
+    # Cities are added in the web app, at /data/cities/new. Django's map picker loads scripts from other websites.
     list_display = ["code", "label", "languages"]
     fields = ["code", "languages", "srid"]
     inlines = [CityNameInline]

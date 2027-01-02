@@ -117,6 +117,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "LayerEnum": "register.models.Layer",
+        "HoldsEnum": "imports.models.HOLDS",
         "RoleEnum": "people.models.Role",
         "ImportStatusEnum": "imports.models.Status",
         "ProofStatusEnum": "maps.models.Proof.Status",
