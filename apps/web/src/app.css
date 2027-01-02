@@ -1441,3 +1441,8 @@ dialog .font .sample {
 .differences {
   max-height: 50vh;
 }
+
+/* Without this, some screens round the width of each letter, and names stand elsewhere than in print. */
+svg text {
+  text-rendering: geometricPrecision;
+}
