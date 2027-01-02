@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import { firstName } from '@darsh/engine';
 import { api, useApi, type ApiError, type DataImport, type Difference, type DifferenceMap, type Page } from '../api';
+import { languageName } from '../languages';
 import { MiniMap } from '../parts/MiniMap';
 import { Names, Pager, Pill, Problem } from '../parts/ui';
 import { changeDetails, changeLabel, count, date, LAYERS, STATUS, T } from '../text';
@@ -119,6 +121,15 @@ function Check({ item, reload }: { item: DataImport; reload: () => Promise<void>
           </li>
         ))}
       </ol>
+      {Object.keys(item.name_columns).length > 0 && (
+        <p>
+          <b>Names in this file: </b>
+          {Object.entries(item.name_columns)
+            .map(([column, codes]) => `${column} is ${codes.map(languageName).join(' or ')}`)
+            .join(', ')}
+          . <span className="quiet">A column called name_hi or name:hi holds Hindi names, and so on.</span>
+        </p>
+      )}
       {status === 'sent' && !item.may_decide && (
         <div className="note blue">Someone who did not work on this import has to approve it.</div>
       )}
@@ -218,7 +229,7 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
             <tbody>
               {rows.map((d) => {
                 const label = changeLabel(d);
-                const name = d.name_en || d.name_mr || d.uid || d.source_ref || T.noName;
+                const name = firstName(d.names) || d.uid || d.source_ref || T.noName;
                 return (
                   <tr key={d.id} className={d.id === shown?.id ? 'on' : ''}>
                     <td>
@@ -231,7 +242,7 @@ function Differences(p: { item: DataImport; choosing: boolean; changed: () => Pr
                       />
                     </td>
                     <td>
-                      <Names mr={d.name_mr ?? ''} en={d.name_en ?? ''} />
+                      <Names names={d.names} />
                       <small>{d.uid || 'New ID on acceptance'}</small>
                     </td>
                     <td>
@@ -274,7 +285,7 @@ function Detail(p: {
     <aside className="card">
       {map.data ? (
         <MiniMap
-          label={`Map around ${d.name_en || d.uid || 'the new record'}`}
+          label={`Map around ${firstName(d.names) || d.uid || 'the new record'}`}
           nearby={map.data.nearby}
           before={both || d.kind === 'missing' ? map.data.before : undefined}
           after={map.data.after}
@@ -285,7 +296,7 @@ function Detail(p: {
       <div className="pad">
         <Problem error={map.error} retry={map.reload} />
         <h2>
-          <Names mr={d.name_mr ?? ''} en={d.name_en ?? ''} />
+          <Names names={d.names} />
         </h2>
         <p className="key">
           {(both || d.kind === 'missing') && (

@@ -192,7 +192,7 @@ def test_bus_feed(upload, accept):
 def test_csv_with_heading_row(upload):
     lon, lat = spot()
     read = upload(f"id,name,name_mr,type,latitude,longitude\n7,School,शाळा,school,{lat},{lon}\n".encode(), "a.csv")
-    assert read.differences.get().name_mr == "शाळा"
+    assert read.differences.get().names == {"en": "School", "mr": "शाळा"}
 
 
 @pytest.mark.parametrize("driver", ["ESRI Shapefile", "GPKG"])
@@ -216,7 +216,7 @@ def test_gis_program_files(upload, tmp_path, driver):
         read = upload(zipped(**parts), "town.zip")
     assert read.status == "ready", read.message
     d = read.differences.get(source_ref="h1")
-    assert d.name_mr == "रुग्णालय"
+    assert d.names["mr"] == "रुग्णालय"
     assert d.new_geometry.coords == pytest.approx(spot(100, 50), abs=1e-7)
 
 

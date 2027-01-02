@@ -1,4 +1,6 @@
 export * from './types.ts';
+export * from './languages.ts';
+export * from './words.ts';
 export * from './scene.ts';
 export {
   COPYRIGHT,
@@ -12,6 +14,7 @@ export {
   type Box,
   type Drawing,
   type NameNote,
+  type WordNote,
   type RenderOptions,
 } from './render.ts';
 export * from './styles.ts';

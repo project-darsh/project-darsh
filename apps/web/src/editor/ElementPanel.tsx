@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { languageOf, type LanguageSettings } from '@darsh/engine';
 import { AddFont, FontSelect } from '../library/Fonts';
-import { SCRIPTS, type Script } from '../library/fonts';
 import { PackGrid, UploadPack } from '../library/Packs';
 import type { KnownItem } from '../library/parts';
 
@@ -9,8 +9,8 @@ export function ElementPanel(p: {
   /** Set when the next item becomes the symbol of a layer. */
   symbolFor?: string;
   place: (item: KnownItem) => void;
-  fonts: Partial<Record<Script, string>>;
-  setFont: (script: Script, family: string) => void;
+  languages: LanguageSettings;
+  setFont: (language: string, family: string) => void;
   close: () => void;
 }) {
   const [tab, setTab] = useState<'elements' | 'fonts'>('elements');
@@ -41,15 +41,15 @@ export function ElementPanel(p: {
       ) : (
         <>
           <p className="quiet">The fonts of the whole project. A text layer can have another one.</p>
-          {(Object.keys(SCRIPTS) as Script[]).map((script) => (
-            <label className="field" key={script}>
-              <span>{SCRIPTS[script].name}</span>
+          {p.languages.list.map(({ code, font }) => (
+            <label className="field" key={code}>
+              <span>{languageOf(code).name}</span>
               <FontSelect
-                label={`${SCRIPTS[script].name} font for the project`}
-                script={script}
+                label={`${languageOf(code).name} font for the project`}
+                script={languageOf(code).script}
                 none="As in the style"
-                value={p.fonts[script] ?? ''}
-                set={(family) => p.setFont(script, family)}
+                value={font ?? ''}
+                set={(family) => p.setFont(code, family)}
               />
             </label>
           ))}

@@ -284,8 +284,8 @@ def test_only_the_maker_or_an_admin_changes_a_style(as_, people):
         {"colors": {"ink": 'red" onload="x'}},
         {"extra": 1},
         {"halo": "1"},
-        {"fonts": {"latin": "No Such Font"}},
-        {"fonts": {"latin": "a'b"}},
+        {"languages": {"list": [{"code": "mr", "font": "No Such Font"}]}},
+        {"languages": {"list": [{"code": "mr", "font": "a'b"}]}},
         {"symbols": {"toilet": {"item": "i77"}}},
         {"print": {"ink": [0, 0, 0]}},
         {"streets": {"widths": [1, 2]}},
@@ -377,17 +377,18 @@ def test_a_font_of_ones_own_needs_proof_of_its_licence(as_, project):  # noqa: F
     assert send(regular=file("f.ttf", data), **proof).status_code == 409
     proof["proof"].seek(0)
     made = send(regular=file("f.ttf", renamed), **proof)
-    assert made.status_code == 201 and made.data["family"] == "Moto Sans" and made.data["scripts"] == ["latin"]
+    assert (
+        made.status_code == 201
+        and made.data["family"] == "Moto Sans"
+        and made.data["scripts"] == ["cyrl", "grek", "latin"]
+    )
     for bad in (b"junk", b"OTTO" + data[4:], data[:3000]):
         proof["proof"].seek(0)
         assert send(regular=file("f.ttf", bad), **proof).status_code == 400
 
-    fonts = {"fonts": {"latin": "Moto Sans"}}
-    assert editor.patch(f"/api/projects/{project}", fonts, format="json").status_code == 200
-    assert editor.get(f"/api/projects/{project}").data["fonts"] == {"latin": "Moto Sans"}
-    assert editor.patch(f"/api/projects/{project}", {"fonts": {"latin": None}}, format="json").status_code == 200
-    assert editor.get(f"/api/projects/{project}").data["fonts"] == {}
-    assert editor.patch(f"/api/projects/{project}", {"fonts": {"latin": "Nope"}}, format="json").status_code == 400
+    chosen = {"list": [{"code": "en", "font": "Moto Sans"}, {"code": "mr", "size": 0.85}]}
+    assert editor.patch(f"/api/projects/{project}", {"languages": chosen}, format="json").status_code == 200
+    assert editor.get(f"/api/projects/{project}").data["languages"] == chosen
 
 
 def test_a_project_can_choose_the_style_of_new_canvases(as_, project):  # noqa: F811

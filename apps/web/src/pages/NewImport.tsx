@@ -74,7 +74,7 @@ export function NewImport() {
             <select name="city">
               {cities.data.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.name_en}
+                  {c.name}
                 </option>
               ))}
             </select>

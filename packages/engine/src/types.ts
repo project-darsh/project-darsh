@@ -1,6 +1,8 @@
 // The scene file: everything a user decides about a project's canvases. Lengths are millimetres on the sheet,
 // map positions are metres (x east, y north), text sizes are points.
 
+import type { LanguageSettings, Names } from './languages.ts';
+
 /** Raise this, and add an upgrade step, whenever the shape of a saved scene changes. */
 export const SCENE_FORMAT = 1;
 
@@ -52,9 +54,14 @@ export interface ElementLayer extends LayerCommon {
 }
 export interface TextLayer extends LayerCommon {
   kind: 'text';
+  /** What it says when it is not written per language. */
   text: string;
+  /** The same words in several languages. They show in the order of the canvas, one below the other. */
+  names?: Names;
   x: number;
   y: number;
+  /** Which side of the text lies at x. Without it, the left. */
+  align?: 'middle' | 'right';
   size: number;
   bold?: boolean;
   /** A font family of its own, in place of the one for the language. */
@@ -110,6 +117,8 @@ export interface Adjustment {
   /** Map position of the place when its name was moved, to notice that the place itself has moved since. */
   at?: Point;
 }
+/** Words changed by hand, by permanent id or word key, and then by language. */
+export type Words = Record<string, Names>;
 /** Hand changes, by layer id and then by permanent id. A further piece of the same street has its number behind the id. */
 export type Adjustments = Record<string, Record<string, Adjustment>>;
 export type Colours = Record<string, Colour>;
@@ -126,6 +135,10 @@ export interface Canvas {
   sign?: string;
   style: { id: string; ver: number };
   adjust: Adjustments;
+  /** In place of the languages of the project. */
+  languages?: LanguageSettings;
+  /** In place of the words of the project and the register. */
+  words?: Words;
   colors: Colours;
   layers: Layer[];
 }
@@ -135,17 +148,14 @@ export interface StyleSizes {
   station: number;
   lines: number;
 }
-/** One font family per language. */
-export interface Fonts {
-  latin: string;
-  deva: string;
-}
+/** One font family for each script, such as "latin", "deva" or "taml". */
+export type Fonts = Record<string, string>;
 /** The rules of a style. The optional ones have a built-in default, which the starter styles use. */
 export interface StyleRules {
   colors: Colours;
   sizes: StyleSizes;
   print: Record<string, Cmyk>;
-  fonts?: Partial<Fonts>;
+  fonts?: Fonts;
   /** Kinds of names drawn in bold. */
   bold?: ('street' | 'place')[];
   /** Width of the edge around letters, where 1 is the usual one. */
@@ -188,8 +198,8 @@ export interface Pack {
 }
 export interface Scene {
   format: number;
-  project: { name: string; colors: Colours; fonts?: Partial<Fonts> };
-  /** Used where neither the project nor the style names a font. */
+  project: { name: string; colors: Colours; languages?: LanguageSettings; words?: Words };
+  /** Used where neither the language nor the style names a font. */
   fonts: Fonts;
   styles: Style[];
   packs: Pack[];
@@ -201,15 +211,13 @@ export interface Street {
   /** Several pieces of one street share its id. */
   id: string;
   lvl: 1 | 2 | 3 | 4;
-  en: string;
-  mr: string;
+  names: Names;
   pts: Point[];
 }
 export interface Place {
   id: string;
   type: LocationType;
-  en: string;
-  mr: string;
+  names: Names;
   x: number;
   y: number;
 }
@@ -229,9 +237,11 @@ export interface MapData {
   waterAreas: Point[][];
   places: Place[];
   /** What each location type is called in the key. */
-  types?: Record<LocationType, { en: string; mr: string }>;
+  types?: Record<LocationType, Names>;
+  /** The fixed words, such as “You are here”, by their code. */
+  words?: Record<string, Names>;
   /** Names of the sources that have no licence yet. */
   unlicensed?: string[];
-  /** Places with a name that nobody has approved yet. */
-  unapproved?: string[];
+  /** For each language: what has a name that nobody has approved yet, by permanent id or word key. */
+  unapproved?: Record<string, string[]>;
 }

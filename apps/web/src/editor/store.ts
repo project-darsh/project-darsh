@@ -1,14 +1,18 @@
 // The open canvas: what it holds, undo, the edit lock and saving. It knows nothing about React or the screen.
-import { useSyncExternalStore } from 'react';
-import type { Colours, Fonts, NewCanvas } from '@darsh/engine';
+import { useStore as useZustand } from 'zustand';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { Colours, LanguageSettings, NewCanvas, Words } from '@darsh/engine';
 import { api, ApiError, sendLast, type CanvasDetail, type Lock, type Saved } from '../api';
+import { wordChanges } from './words';
 
 /** Everything that an edit can change. Undo and saving treat it as one. */
 export interface Doc {
   name: string;
   scene: NewCanvas;
   projectColors: Colours;
-  projectFonts: Partial<Fonts>;
+  /** null: the two languages of projects from before languages could be chosen. */
+  projectLanguages: LanguageSettings | null;
+  projectWords: Words;
 }
 interface Step {
   label: string;
@@ -47,7 +51,8 @@ const docOf = (c: CanvasDetail): Doc => ({
   name: c.name,
   scene: c.scene as unknown as NewCanvas,
   projectColors: c.project.colors,
-  projectFonts: c.project.fonts,
+  projectLanguages: c.project.languages,
+  projectWords: c.project.words,
 });
 
 /** Only what differs, so that two people can each change something. null means "back to the style". */
@@ -62,8 +67,7 @@ const changes = (now: Record<string, string>, before: Record<string, string>) =>
 let closing: Promise<unknown> = Promise.resolve();
 
 export class CanvasStore {
-  state: State;
-  private listeners = new Set<() => void>();
+  readonly zustand: StoreApi<State>;
   private saved: Doc;
   private version: number;
   private token = '';
@@ -82,7 +86,7 @@ export class CanvasStore {
     this.version = canvas.version ?? 1;
     this.mayEdit = user.can_edit;
     this.draftKey = `darsh-draft-${user.id}-${canvas.uid}`;
-    this.state = {
+    this.zustand = createStore<State>(() => ({
       canvas,
       doc: this.saved,
       past: [],
@@ -91,16 +95,14 @@ export class CanvasStore {
       mode: { kind: user.can_edit ? 'opening' : 'view' },
       status: 'saved',
       message: '',
-    };
+    }));
   }
 
-  subscribe = (run: () => void) => {
-    this.listeners.add(run);
-    return () => this.listeners.delete(run);
-  };
+  get state(): State {
+    return this.zustand.getState();
+  }
   private set(changes: Partial<State>) {
-    this.state = { ...this.state, ...changes };
-    this.listeners.forEach((run) => run());
+    this.zustand.setState(changes);
   }
 
   // Opening and closing
@@ -244,12 +246,13 @@ export class CanvasStore {
     const { doc, canvas } = this.state;
     this.set({ status: 'saving' });
     try {
-      const { projectColors, projectFonts } = doc;
+      const { projectColors, projectLanguages, projectWords } = doc;
       const colors = changes(projectColors, this.saved.projectColors);
-      const fonts = changes(projectFonts, this.saved.projectFonts);
-      if (Object.keys(colors).length || Object.keys(fonts).length) {
-        await api(`projects/${canvas.project.uid}`, 'PATCH', { colors, fonts });
-        this.saved = { ...this.saved, projectColors, projectFonts };
+      const words = wordChanges(projectWords, this.saved.projectWords);
+      const languages = same(projectLanguages, this.saved.projectLanguages) ? null : projectLanguages;
+      if (Object.keys(colors).length || Object.keys(words).length || languages) {
+        await api(`projects/${canvas.project.uid}`, 'PATCH', { colors, words, ...(languages && { languages }) });
+        this.saved = { ...this.saved, projectColors, projectLanguages, projectWords };
       }
       if (doc.name !== this.saved.name || !same(doc.scene, this.saved.scene)) {
         const done = await api<Saved>(`canvases/${canvas.uid}`, 'PUT', {
@@ -344,4 +347,4 @@ export class CanvasStore {
   }
 }
 
-export const useStore = (store: CanvasStore): State => useSyncExternalStore(store.subscribe, () => store.state);
+export const useStore = (store: CanvasStore): State => useZustand(store.zustand);

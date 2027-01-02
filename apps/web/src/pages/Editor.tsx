@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   checkCanvas,
+  CLASSIC,
   COPYRIGHT,
   firstFrame,
+  FONTS,
   hereOf,
+  languageOf,
+  languagesOf,
   LOCATION_TYPES,
   mapLayers,
   unproject,
@@ -15,6 +19,7 @@ import {
   type MapData,
   type NameNote,
   type NewCanvas,
+  type ProjectLook,
   type Problem as Check,
 } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasDetail, type LocationType, type Person } from '../api';
@@ -28,9 +33,11 @@ import { NewCanvasDialog } from '../editor/NewCanvasDialog';
 import { ProofDialog } from '../editor/ProofDialog';
 import { Properties } from '../editor/Properties';
 import { SeeAsFilters, VIEWS, type SeenAs } from '../editor/SeeAs';
-import { drawCanvas, fontsReady, sceneOf } from '../editor/scene';
+import { builtInFonts, drawCanvas, fontsReady, sceneOf } from '../editor/scene';
 import { countPlaces, fitView, Stage, TRUE_SIZE, zoomAt, type Tool, type View } from '../editor/Stage';
 import { CanvasStore, useStore, type Doc, type State } from '../editor/store';
+import { WordFields } from '../editor/WordFields';
+import { recordId } from '../editor/words';
 import { Versions } from '../editor/Versions';
 import { ElementPanel } from '../editor/ElementPanel';
 import { useFonts } from '../library/fonts';
@@ -73,11 +80,18 @@ function Opened({ uid }: { uid: string }) {
   useEffect(() => {
     let gone = false;
     setError(null);
-    // The names are measured and drawn in this font, so the canvas waits for it.
-    Promise.all([api<CanvasDetail>(`canvases/${encodeURIComponent(uid)}`), fontsReady()]).then(
-      ([c]) => !gone && setCanvas(c),
-      (e) => !gone && setError(e as ApiError),
-    );
+    // The names are drawn in these fonts, so the canvas waits for them.
+    api<CanvasDetail>(`canvases/${encodeURIComponent(uid)}`)
+      .then(async (c) => {
+        const own = (c.scene as unknown as NewCanvas).languages;
+        const { list } = own ?? c.project.languages ?? CLASSIC;
+        await fontsReady([FONTS.latin, ...builtInFonts(list.map((l) => languageOf(l.code)))]);
+        return c;
+      })
+      .then(
+        (c) => !gone && setCanvas(c),
+        (e) => !gone && setError(e as ApiError),
+      );
     return () => {
       gone = true;
     };
@@ -91,6 +105,12 @@ function Opened({ uid }: { uid: string }) {
     );
   return canvas ? <WithStore canvas={canvas} user={user} /> : <p className="wait">{T.loading}</p>;
 }
+
+const lookOf = (doc: Doc): ProjectLook => ({
+  colors: doc.projectColors,
+  languages: doc.projectLanguages,
+  words: doc.projectWords,
+});
 
 function WithStore({ canvas, user }: { canvas: CanvasDetail; user: Person }) {
   const [store, setStore] = useState<CanvasStore | null>(null);
@@ -123,19 +143,25 @@ function Editor({ store }: { store: CanvasStore }) {
 
   useFonts();
   const library = useParts([doc.scene], [], true);
-  const scene = useMemo(
-    () => sceneOf(doc.name, doc.scene, { colors: doc.projectColors, fonts: doc.projectFonts }, library.parts),
-    [doc, library.parts],
-  );
+  const scene = useMemo(() => sceneOf(doc.name, doc.scene, lookOf(doc), library.parts), [doc, library.parts]);
   // The name is not part of the drawing, and a style must not show in the colours of another one while it loads.
-  const last = useRef<Drawing>({ svg: '', names: [] });
-  const { svg, names } = useMemo(
+  const last = useRef<Drawing>({ svg: '', names: [], words: [] });
+  const { svg, names, words } = useMemo(
     () => (library.ready || library.error ? (last.current = drawCanvas(scene, data, true)) : last.current),
-    [doc.scene, doc.projectColors, doc.projectFonts, library.parts, library.ready, library.error, data],
+    [
+      doc.scene,
+      doc.projectColors,
+      doc.projectLanguages,
+      doc.projectWords,
+      library.parts,
+      library.ready,
+      library.error,
+      data,
+    ],
   );
   const problems = useMemo(
-    () => (map.data && library.ready ? checkCanvas(scene, scene.canvases[0], map.data, names) : []),
-    [scene, map.data, library.ready, names],
+    () => (map.data && library.ready ? checkCanvas(scene, scene.canvases[0], map.data, { names, words }) : []),
+    [scene, map.data, library.ready, names, words],
   );
   const chosenName = names.find((n) => nameKey(n) === nameChosen);
   const counts = useMemo(() => {
@@ -346,7 +372,7 @@ function Editor({ store }: { store: CanvasStore }) {
         cy: at[1],
         scale: model?.scale ?? 2500,
         bearing: model?.bearing ?? 0,
-        layers: mapLayers(id, (types.data ?? []).map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name_en })), true),
+        layers: mapLayers(id, (types.data ?? []).map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name })), true),
       } as FrameLayer; // prettier-ignore
       // A new frame goes below the titles and logos, and above the frames that are already there.
       change('Add map frame', (s) => {
@@ -510,11 +536,15 @@ function Editor({ store }: { store: CanvasStore }) {
           <ElementPanel
             symbolFor={open === 'symbol' ? layer?.name : undefined}
             place={pick}
-            fonts={doc.projectFonts}
-            setFont={(script, family) =>
+            languages={doc.projectLanguages ?? CLASSIC}
+            setFont={(code, family) =>
               change('Project font', (_, d) => {
-                if (family) d.projectFonts[script] = family;
-                else delete d.projectFonts[script];
+                const now = (d.projectLanguages ??= structuredClone(CLASSIC));
+                for (const l of now.list)
+                  if (l.code === code) {
+                    delete l.font;
+                    if (family) l.font = family;
+                  }
               })
             }
             close={() => setOpen(null)}
@@ -591,6 +621,19 @@ function Editor({ store }: { store: CanvasStore }) {
             <NamesPanel
               canvas={doc.scene}
               names={names}
+              languages={languagesOf(scene, scene.canvases[0])}
+              fields={(n) => (
+                <WordFields
+                  key={nameKey(n)}
+                  store={store}
+                  doc={doc}
+                  data={data}
+                  word={recordId(n.id)}
+                  languages={languagesOf(scene, scene.canvases[0])}
+                  canEdit={canEdit}
+                  canvasCount={count}
+                />
+              )}
               chosen={chosenName}
               canEdit={canEdit}
               choose={chooseName}
@@ -611,6 +654,8 @@ function Editor({ store }: { store: CanvasStore }) {
               city={canvas.project.city}
               canvasCount={count}
               parts={library.parts}
+              data={data}
+              words={words}
               chooseSymbol={() => setOpen('symbol')}
               reader={reader}
               moveNames={() => setTool('names')}
@@ -672,7 +717,7 @@ function Editor({ store }: { store: CanvasStore }) {
       )}
       {open === 'new' && (
         <NewCanvasDialog
-          project={{ ...canvas.project, colors: doc.projectColors, fonts: doc.projectFonts }}
+          project={{ ...canvas.project, ...lookOf(doc) }}
           close={() => setOpen(null)}
           made={(uid) => go(`/canvas/${uid}`)}
         />

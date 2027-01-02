@@ -30,7 +30,8 @@ import { Drawing } from '../editor/Picture';
 import { useMapData } from '../editor/mapdata';
 import { sceneOf } from '../editor/scene';
 import { AddFont, FontSelect } from '../library/Fonts';
-import { SCRIPTS, type Script } from '../library/fonts';
+import { FONTS } from '@darsh/engine';
+import { SCRIPTS } from '../languages';
 import { ItemDialog, ItemPicture } from '../library/Packs';
 import { asStyle, keepItem, useKnownParts, useParts, type KnownStyle } from '../library/parts';
 import { SampleMap } from '../library/Sample';
@@ -83,7 +84,7 @@ export function StyleMaker() {
   const start = useMemo((): Start | null => {
     if (canvas) {
       if (!scene || !ready) return null;
-      const look = { colors: source.data!.project.colors, fonts: source.data!.project.fonts };
+      const look = source.data!.project;
       const all = sceneOf('', scene, look, parts);
       return { name: '', note: '', rules: rulesFrom(all, all.canvases[0]) };
     }
@@ -143,7 +144,7 @@ function Maker({ start }: { start: Start }) {
       return { ...r, colors: { ...r.colors, ...colors }, print };
     });
   const names = typesOf(rules, types.data ?? []);
-  const title = (key: string) => COLOURS[key] ?? types.data?.find((t) => t.code === key)?.name_en ?? key;
+  const title = (key: string) => COLOURS[key] ?? types.data?.find((t) => t.code === key)?.name ?? key;
   const checks = checkStyle(rules);
   const failed = checks.filter((c) => !c.ok && c.id !== 'print');
 
@@ -334,7 +335,7 @@ function OnCanvas({ uid, rules }: { uid: string; rules: StyleRules }) {
   const problem = canvas.error ?? map.error ?? error;
   if (problem) return <Problem error={problem} />;
   if (!scene || !map.data || !ready) return <p>{T.loading}</p>;
-  return <Drawing name="" scene={scene} look={{ colors: {}, fonts: {} }} parts={all} data={map.data} />;
+  return <Drawing name="" scene={scene} look={{ colors: {} }} parts={all} data={map.data} />;
 }
 
 interface Fields {
@@ -417,7 +418,9 @@ function ColourRules(f: Fields) {
 }
 
 function TextRules({ rules, set }: Fields) {
-  const [adding, setAdding] = useState<Script | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [more, setMore] = useState<string[]>([]);
+  const scripts = [...new Set(['deva', 'latin', ...Object.keys(rules.fonts ?? {}), ...more])];
   const size = (key: 'street' | 'place' | 'station', label: string) => (
     <NumberField
       label={label}
@@ -428,7 +431,7 @@ function TextRules({ rules, set }: Fields) {
       set={(v) => set({ sizes: { ...rules.sizes, [key]: v } })}
     />
   );
-  const choose = (script: Script, family: string) => {
+  const choose = (script: string, family: string) => {
     const fonts = { ...rules.fonts };
     if (family) fonts[script] = family;
     else delete fonts[script];
@@ -449,14 +452,14 @@ function TextRules({ rules, set }: Fields) {
   return (
     <>
       <Heading>Text and fonts</Heading>
-      {(Object.keys(SCRIPTS) as Script[]).map((script) => (
+      {scripts.map((script) => (
         <div className="prop" key={script}>
           <span>{SCRIPTS[script].name}</span>
           <span className="row tight">
             <FontSelect
               label={`${SCRIPTS[script].name} font`}
               script={script}
-              none={script === 'latin' ? 'Noto Sans' : 'Noto Sans Devanagari'}
+              none={FONTS[script] ?? 'None yet'}
               value={rules.fonts?.[script] ?? ''}
               set={(family) => choose(script, family)}
             />
@@ -466,6 +469,23 @@ function TextRules({ rules, set }: Fields) {
           </span>
         </div>
       ))}
+      <div className="prop">
+        <span>Another script</span>
+        <select
+          aria-label="Choose a font for another script"
+          value=""
+          onChange={(e) => setMore([...more, e.target.value])}
+        >
+          <option value="">Choose…</option>
+          {Object.entries(SCRIPTS)
+            .filter(([k]) => !scripts.includes(k))
+            .map(([k, s]) => (
+              <option key={k} value={k}>
+                {s.name}
+              </option>
+            ))}
+        </select>
+      </div>
       {size('street', 'Street names')}
       {size('place', 'Place names')}
       {size('station', 'Station names')}

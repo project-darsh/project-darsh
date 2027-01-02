@@ -1,8 +1,10 @@
 from django.contrib.gis.db import models
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.core.validators import RegexValidator
 from django.db.models import Q
 
+from darsh.languages import check_language
 from people.models import User
 
 
@@ -20,23 +22,46 @@ PLACE_LAYERS = (Layer.PLACES, Layer.STOPS)
 BUS_STOP = "stop"
 
 
-class City(models.Model):
+def usual_languages() -> list[str]:
+    return ["mr", "en"]
+
+
+class Named:
+    """Something with a name in any number of languages, one row for each."""
+
+    def texts(self) -> dict[str, str]:
+        return {n.language: n.text for n in self.names.all()}
+
+    def name(self, language: str) -> str:
+        return self.texts().get(language, "")
+
+    @property
+    def label(self) -> str:
+        """One name for lists and messages, which are in English."""
+        texts = self.texts()
+        return texts.get("en") or next(iter(texts.values()), "")
+
+
+class City(Named, models.Model):
     code = models.CharField(
         primary_key=True,
         max_length=3,
         validators=[RegexValidator(r"^[A-Z]{3}$", "Use three capital letters.")],
     )
-    name_en = models.CharField(max_length=80)
-    name_mr = models.CharField(max_length=80)
+    languages = ArrayField(
+        models.CharField(max_length=12, validators=[check_language]),
+        default=usual_languages,
+        help_text="Codes of its usual languages, the main one first, such as mr,hi,en. New projects start with them.",
+    )
     srid = models.PositiveIntegerField("metric position system (EPSG)", default=32643)
     bounds = models.PolygonField(help_text="Records outside this area are refused at import.")
 
     class Meta:
         verbose_name_plural = "cities"
-        ordering = ["name_en"]
+        ordering = ["code"]
 
     def __str__(self):
-        return self.name_en
+        return self.label or self.code
 
 
 class IdCounter(models.Model):
@@ -86,10 +111,8 @@ class Source(models.Model):
         return self.name
 
 
-class LocationType(models.Model):
+class LocationType(Named, models.Model):
     code = models.SlugField(primary_key=True, max_length=20)
-    name_en = models.CharField(max_length=60)
-    name_mr = models.CharField(max_length=60)
     file_words = ArrayField(
         models.CharField(max_length=40),
         default=list,
@@ -98,10 +121,10 @@ class LocationType(models.Model):
     )
 
     class Meta:
-        ordering = ["name_en"]
+        ordering = ["code"]
 
     def __str__(self):
-        return self.name_en
+        return self.label or self.code
 
 
 class Sign(models.Model):
@@ -150,7 +173,7 @@ class Record(models.Model):
         return self.uid
 
 
-class Place(Record):
+class Place(Named, Record):
     """A place or a bus stop."""
 
     type = models.ForeignKey(LocationType, on_delete=models.PROTECT, related_name="+")
@@ -161,37 +184,74 @@ class Place(Record):
 
     geometry_field = "position"
 
-    def name(self, language: str) -> str:
-        return next((n.text for n in self.names.all() if n.language == language), "")
 
-
-class Language(models.TextChoices):
-    ENGLISH = "en", "English"
-    MARATHI = "mr", "Marathi"
-
-
-class PlaceName(models.Model):
+class Name(models.Model):
     """Each language has its own approval: a correct English name says nothing about the Marathi one."""
 
-    place = models.ForeignKey(Place, on_delete=models.CASCADE, related_name="names")
-    language = models.CharField(max_length=2, choices=Language)
+    language = models.CharField(max_length=12, validators=[check_language])
     text = models.CharField(max_length=200)
     approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     approved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["place", "language"], name="one_name_per_language")]
+        abstract = True
+        ordering = ["pk"]
 
     def __str__(self):
         return self.text
 
 
-class Feature(Record):
+def _one_each(field: str) -> models.UniqueConstraint:
+    return models.UniqueConstraint(fields=[field, "language"], name="%(class)s_one_per_language")
+
+
+class PlaceName(Name):
+    place = models.ForeignKey(Place, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [models.UniqueConstraint(fields=["place", "language"], name="one_name_per_language")]
+
+
+class CityName(Name):
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [_one_each("city")]
+
+
+class TypeName(Name):
+    """What a location type is called in the key of a map."""
+
+    type = models.ForeignKey(LocationType, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [_one_each("type")]
+
+
+class Word(Named, models.Model):
+    """A fixed word on a sign, such as “You are here”. Which there are is up to packages/engine/src/words.ts."""
+
+    code = models.SlugField(primary_key=True, max_length=20)
+    note = models.CharField(max_length=200, help_text="Where it stands on a sign, for people who translate it.")
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.label or self.code
+
+
+class WordText(Name):
+    word = models.ForeignKey(Word, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [_one_each("word")]
+
+
+class Feature(Named, Record):
     """A street, building, park, stretch of water or metro line."""
 
     shape = models.GeometryField()
-    name_en = models.CharField(max_length=200, blank=True)
-    name_mr = models.CharField(max_length=200, blank=True)
     level = models.PositiveSmallIntegerField(
         null=True, blank=True, help_text="Streets only: 1 main road to 4 footpath."
     )
@@ -209,6 +269,54 @@ class PartnerFeature(Feature):
 
 class OpenFeature(Feature):
     """From OpenStreetMap. Never mixed with partner data."""
+
+
+class PartnerName(Name):
+    feature = models.ForeignKey(PartnerFeature, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [_one_each("feature")]
+
+
+class OpenName(Name):
+    """Names from OpenStreetMap stay apart from partner data too."""
+
+    feature = models.ForeignKey(OpenFeature, on_delete=models.CASCADE, related_name="names")
+
+    class Meta(Name.Meta):
+        constraints = [_one_each("feature")]
+
+
+class NameChange(models.Model):
+    """A name that someone wants to change for everyone. The register waits until another person accepts it."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "Waiting for approval"
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    keys = ArrayField(
+        models.CharField(max_length=30),
+        help_text="Permanent IDs, or type- or word- and its code. A street has one for each of its pieces.",
+    )
+    label = models.CharField(max_length=200, help_text="What it was called, for the list.")
+    language = models.CharField(max_length=12, validators=[check_language])
+    before = models.CharField(max_length=200, blank=True)
+    text = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=Status, default=Status.WAITING)
+    comment = models.CharField(max_length=500, blank=True, help_text="Why it was rejected.")
+    made_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    made_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [GinIndex(fields=["keys"], name="namechange_keys")]
+
+    def __str__(self):
+        return f"{self.label} ({self.language}): {self.text}"
 
 
 def model_for(layer: str, source: Source) -> type[Record]:

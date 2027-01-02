@@ -1,7 +1,8 @@
 // The style generator: works out a whole style from three colours, and checks that a style can be read.
 
 import { recolourBase, toHex, toHsl } from './recolour.ts';
-import { color, colorKey, contrast, styleOf, walk } from './scene.ts';
+import { languageOf } from './languages.ts';
+import { color, colorKey, contrast, settingsOf, styleOf, walk } from './scene.ts';
 import { STARTER_STYLES } from './styles.ts';
 import type { Canvas, Cmyk, Colour, Colours, Layer, LocationType, Scene, StyleRules } from './types.ts';
 
@@ -130,7 +131,9 @@ export function rulesFrom(scene: Scene, canvas: Canvas): StyleRules {
   own(canvas.layers);
   // A print colour belongs to one screen colour, so a changed colour loses it.
   const print = Object.fromEntries(Object.entries(rules.print).filter(([k]) => colors[k] === rules.colors[k]));
-  const fonts = { ...rules.fonts, ...scene.project.fonts };
+  const chosen: Record<string, string> = {};
+  for (const { code, font } of settingsOf(scene, canvas).list) if (font) chosen[languageOf(code).script] ??= font;
+  const fonts = { ...rules.fonts, ...chosen };
   return { ...rules, colors, print, ...(Object.keys(fonts).length ? { fonts } : {}) };
 }
 

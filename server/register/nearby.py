@@ -26,6 +26,12 @@ def _ring(part: GEOSGeometry) -> GEOSGeometry:
     return LineString(part.coords, srid=part.srid) if isinstance(part, LinearRing) else part
 
 
+def local_name(record, city: City) -> str:
+    """In the first of the city's languages that has one."""
+    texts = record.texts()
+    return next((texts[code] for code in city.languages if texts.get(code)), record.label)
+
+
 def surroundings(city: City, spot: GEOSGeometry, skip: str = "") -> tuple[Point, list[dict]]:
     """Returns the middle of the small map in metres, and what is around it."""
     centre = metric(spot, city).centroid
@@ -37,6 +43,7 @@ def surroundings(city: City, spot: GEOSGeometry, skip: str = "") -> tuple[Point,
         rows = (
             model.objects.filter(city=city, retired_at=None, shape__intersects=area)
             .exclude(uid=skip)
+            .prefetch_related("names")
             .annotate(metres=Transform("shape", city.srid))[:MOST]
         )
         for r in rows:
@@ -46,8 +53,7 @@ def surroundings(city: City, spot: GEOSGeometry, skip: str = "") -> tuple[Point,
                     "layer": r.layer,
                     "level": r.level,
                     "type": None,
-                    "name_en": r.name_en,
-                    "name_mr": r.name_mr,
+                    "name": local_name(r, city),
                     "lines": lines(r.metres, centre),
                 }
             )
@@ -64,8 +70,7 @@ def surroundings(city: City, spot: GEOSGeometry, skip: str = "") -> tuple[Point,
                 "layer": Layer.PLACES.value,
                 "level": None,
                 "type": p.type_id,
-                "name_en": p.name("en"),
-                "name_mr": p.name("mr"),
+                "name": local_name(p, city),
                 "lines": lines(p.metres, centre),
             }
         )

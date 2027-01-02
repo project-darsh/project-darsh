@@ -45,6 +45,7 @@ class DataImport(models.Model):
     records = models.PositiveIntegerField(default=0)
     unchanged = models.PositiveIntegerField(default=0)
     matched_by = models.CharField(max_length=100, blank=True, help_text="The column that holds the source's own IDs.")
+    name_columns = models.JSONField(default=dict, help_text="The columns with names, and the language of each.")
     problems = models.JSONField(default=list, help_text="Rows that were left out, and why.")
     problem_count = models.PositiveIntegerField(default=0)
 
@@ -71,8 +72,7 @@ class Difference(models.Model):
     kind = models.CharField(max_length=10, choices=Kind)
     uid = models.CharField(max_length=16, blank=True, db_index=True)
     source_ref = models.CharField(max_length=200, blank=True)
-    name_en = models.CharField(max_length=200, blank=True)
-    name_mr = models.CharField(max_length=200, blank=True)
+    names = models.JSONField(default=dict, help_text="By language.")
     type = models.CharField(max_length=20, blank=True)
     # Either {"field": "name_en", "before": "...", "after": "..."}
     # or {"field": "position", "metres": 14, "direction": "north-east"}.

@@ -139,7 +139,9 @@ IMPORT_MAX_ROWS = 100_000
 
 # The print export is the same code as the editor, so it runs in Node.
 NODE = os.environ.get("DARSH_NODE", "node")
-PRINT_JOB = Path(os.environ.get("DARSH_PRINT", BASE_DIR.parent / "packages" / "print")) / "src" / "export.ts"
+_PRINT = Path(os.environ.get("DARSH_PRINT", BASE_DIR.parent / "packages" / "print"))
+PRINT_JOB = _PRINT / "src" / "export.ts"
+LANGUAGE_LIST = _PRINT.parent / "engine" / "src" / "languages.json"
 PRINT_SECONDS = 180
 PROOFS_KEPT = 10  # for each canvas
 

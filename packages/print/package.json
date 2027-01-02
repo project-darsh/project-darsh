@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@darsh/engine": "workspace:*",
+    "bidi-js": "^1.1.0",
     "harfbuzzjs": "1.6.4"
   }
 }

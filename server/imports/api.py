@@ -37,6 +37,7 @@ class ImportSerializer(serializers.ModelSerializer):
     city = serializers.CharField(source="city_id")
     uploaded_by = serializers.CharField(source="uploaded_by.name")
     decided_by = serializers.CharField(source="decided_by.name", allow_null=True, default=None)
+    name_columns = serializers.DictField(child=serializers.ListField(child=serializers.CharField()))
     counts = serializers.SerializerMethodField()
     may_edit = serializers.SerializerMethodField()
     may_decide = serializers.SerializerMethodField()
@@ -45,8 +46,8 @@ class ImportSerializer(serializers.ModelSerializer):
         model = DataImport
         fields = [
             "id", "city", "source", "layer", "data_date", "file_name", "status", "message", "records", "unchanged",
-            "matched_by", "problems", "problem_count", "uploaded_by", "created_at", "decided_by", "decided_at",
-            "counts", "may_edit", "may_decide",
+            "matched_by", "name_columns", "problems", "problem_count", "uploaded_by", "created_at", "decided_by",
+            "decided_at", "counts", "may_edit", "may_decide",
         ]  # fmt: skip
 
     @extend_schema_field(CountsSerializer)
@@ -92,12 +93,13 @@ class ChangeSerializer(serializers.Serializer):
 
 
 class DifferenceSerializer(serializers.ModelSerializer):
+    names = serializers.DictField(child=serializers.CharField(), read_only=True)
     changes = ChangeSerializer(many=True, read_only=True)
 
     class Meta:
         model = Difference
         fields = [
-            "id", "kind", "uid", "source_ref", "name_en", "name_mr", "type", "changes", "doubtful", "include",
+            "id", "kind", "uid", "source_ref", "names", "type", "changes", "doubtful", "include",
             "applied",
         ]  # fmt: skip
         read_only_fields = [f for f in fields if f != "include"]

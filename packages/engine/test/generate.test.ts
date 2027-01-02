@@ -79,9 +79,12 @@ describe('drawing with the rules of a style', () => {
     expect(draw({ visible: { buildings: 5000 } })).toMatch(buildings);
     expect(draw({ visible: { buildings: 5000 } }, undefined, 10000)).not.toMatch(buildings);
   });
-  it('takes the font of the project before that of the style', () => {
+  it('takes the font of a language before that of the style', () => {
     expect(draw({ fonts: { latin: 'Hind' } })).toContain("'Hind','Noto Sans Devanagari'".replaceAll("'", '&#39;'));
-    const own = draw({ fonts: { latin: 'Hind' } }, (s) => (s.project.fonts = { latin: 'Mukta' }));
+    const own = draw(
+      { fonts: { latin: 'Hind' } },
+      (s) => (s.project.languages = { list: [{ code: 'en', font: 'Mukta' }, { code: 'mr' }] }),
+    );
     expect(own).toContain('Mukta');
     expect(own).not.toContain('Hind');
   });

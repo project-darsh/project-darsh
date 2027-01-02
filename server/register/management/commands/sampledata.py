@@ -6,7 +6,7 @@ from django.contrib.gis.geos import Polygon
 from django.core.management.base import BaseCommand
 
 from people.models import Role, User
-from register.models import City, Source
+from register.models import City, CityName, Source
 
 
 class Command(BaseCommand):
@@ -19,9 +19,9 @@ class Command(BaseCommand):
         # In the open sea, so that nobody takes it for a real place.
         bounds = Polygon.from_bbox((72.4, 16.9, 72.6, 17.1))
         bounds.srid = 4326
-        City.objects.get_or_create(
-            code="TST", defaults={"name_en": "Test town", "name_mr": "चाचणी नगर", "srid": 32643, "bounds": bounds}
-        )
+        city, _ = City.objects.get_or_create(code="TST", defaults={"srid": 32643, "bounds": bounds})
+        for language, text in (("en", "Test town"), ("mr", "चाचणी नगर")):
+            CityName.objects.get_or_create(city=city, language=language, defaults={"text": text})
         Source.objects.get_or_create(
             name="Made-up survey",
             defaults={"publisher": "Darsh", "licence": "Made for testing", "credit": "Made-up data"},

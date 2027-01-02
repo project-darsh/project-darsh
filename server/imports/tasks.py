@@ -8,7 +8,7 @@ from django.utils import timezone
 from procrastinate.contrib.django import app
 
 from people.models import log
-from register.models import BUS_STOP, Layer, Place, PlaceName, Record, Source, model_for, new_ids
+from register.models import BUS_STOP, Layer, Place, Record, Source, model_for, new_ids
 
 from .matching import compare
 from .models import DataImport, Difference, Kind, Status
@@ -54,6 +54,7 @@ def read_import(import_id: int, message: str = "") -> None:
             records=len(read.rows) + len(read.problems),
             unchanged=result.unchanged,
             matched_by=read.id_column[:100],
+            name_columns=read.name_columns,
             problems=problems[:KEPT_PROBLEMS],
             problem_count=len(problems),
             register_state=state,
@@ -140,8 +141,7 @@ def _apply(data_import: DataImport) -> int:
         names = [f.name for f in model._meta.concrete_fields if not f.primary_key and f.name != "uid"]
         model.objects.bulk_update(touched, names, batch_size=500)
 
-    if model is Place:
-        _save_names(chosen, {r.uid: r for r in (*added, *touched)})
+    _save_names(model, chosen, {r.uid: r for r in (*added, *touched)}, data_import, now)
     for d in chosen:
         d.applied = True
     Difference.objects.bulk_update(chosen, ["uid", "applied"], batch_size=1000)
@@ -164,28 +164,34 @@ def _by_letter(layer: str, differences: list[Difference]) -> dict[str, list[Diff
 
 def _fill(record: Record, values: dict, geometry) -> None:
     for name, value in values.items():
-        if isinstance(record, Place) and name in ("name_en", "name_mr"):
+        if name.startswith("name_"):
             continue
         setattr(record, "type_id" if name == "type" else name, value)
     if geometry is not None:
         setattr(record, record.geometry_field, geometry)
 
 
-def _save_names(chosen: list[Difference], places: dict[str, Place]) -> None:
-    """A changed name loses its approval. The other language keeps its own."""
+def _save_names(model: type[Record], chosen: list[Difference], records: dict[str, Record], data_import, now) -> None:
+    """A changed name of a place loses its approval. The other languages keep their own. Names of streets and other
+    parts of the base map are approved with the import, because nobody checks thousands of them one by one."""
+    table = model._meta.get_field("names").related_model
+    owner = model._meta.get_field("names").field.attname
+    approval = {} if model is Place else {"approved_by": data_import.decided_by, "approved_at": now}
     wanted = {
-        (places[d.uid].pk, language): d.values[f"name_{language}"]
+        (records[d.uid].pk, key.removeprefix("name_")): text
         for d in chosen
-        for language in ("en", "mr")
-        if d.values.get(f"name_{language}")
+        for key, text in d.values.items()
+        if key.startswith("name_") and text
     }
-    names = PlaceName.objects.filter(place__in={pk for pk, _ in wanted})
-    for n in names:
-        text = wanted.pop((n.place_id, n.language), n.text)
+    changed = []
+    for n in table.objects.filter(**{f"{owner}__in": {pk for pk, _ in wanted}}):
+        text = wanted.pop((getattr(n, owner), n.language), n.text)
         if text != n.text:
-            n.text, n.approved_by, n.approved_at = text, None, None
-            n.save()
-    PlaceName.objects.bulk_create(
-        [PlaceName(place_id=pk, language=language, text=text) for (pk, language), text in wanted.items()],
+            n.text = text
+            n.approved_by, n.approved_at = approval.get("approved_by"), approval.get("approved_at")
+            changed.append(n)
+    table.objects.bulk_update(changed, ["text", "approved_by", "approved_at"], batch_size=500)
+    table.objects.bulk_create(
+        [table(**{owner: pk}, language=language, text=text, **approval) for (pk, language), text in wanted.items()],
         batch_size=1000,
     )

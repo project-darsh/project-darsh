@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { areaMap, blankCanvas, LOCATION_TYPES, type Fonts, type NewCanvas } from '@darsh/engine';
+import { areaMap, blankCanvas, LOCATION_TYPES, type NewCanvas, type ProjectLook } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasLink, type City, type LocationType } from '../api';
 import { Dialog } from '../parts/Dialog';
 import { PlacePicker } from '../parts/PlacePicker';
@@ -27,10 +27,8 @@ export function NewCanvasDialog(p: {
   project: {
     uid: string;
     city: string;
-    colors: Record<string, string>;
-    fonts: Partial<Fonts>;
     style: NewCanvas['style'] | null;
-  };
+  } & ProjectLook;
   close: () => void;
   made: (uid: string) => void;
 }) {
@@ -61,15 +59,15 @@ export function NewCanvasDialog(p: {
       scale: limit(v.scale, 100, 500_000),
       bearing: ((limit(v.facing, -360, 360) % 360) + 360) % 360,
       title: v.name || 'New canvas',
-      types: types.data.map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name_en })),
+      types: types.data.map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name })),
     });
   }, [v, centre, city, types.data]);
 
   const { parts } = useParts([scene]);
   const styleName = parts.styles.find((s) => s.id === v.style.id && s.ver === v.style.ver)?.name;
   const look = useMemo(
-    () => ({ colors: p.project.colors, fonts: p.project.fonts }),
-    [p.project.colors, p.project.fonts],
+    () => ({ colors: p.project.colors, languages: p.project.languages, words: p.project.words }),
+    [p.project.colors, p.project.languages, p.project.words],
   );
 
   const submit = async (e: FormEvent) => {
@@ -175,7 +173,7 @@ export function NewCanvasDialog(p: {
                   label="Middle of the map"
                   pick={(at, name) => setCentre({ at, name })}
                 />
-                <small>{centre ? centre.name : `The middle of ${city?.name_en ?? 'the city'}`}</small>
+                <small>{centre ? centre.name : `The middle of ${city?.name ?? 'the city'}`}</small>
               </div>
               <Field label="Map scale, 1 :" hint="A smaller number shows less ground.">
                 <input

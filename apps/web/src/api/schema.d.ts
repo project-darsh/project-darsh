@@ -450,6 +450,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/name-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["name_changes_list"];
+        put?: never;
+        post: operations["name_changes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/name-changes/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["name_changes_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/name-changes/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["name_changes_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/name-changes/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["name_changes_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/packs": {
         parameters: {
             query?: never;
@@ -665,6 +729,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{uid}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every word on the signs of the project, in all languages. */
+        get: operations["projects_words_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -842,14 +923,34 @@ export interface components {
             colors: {
                 [key: string]: string;
             };
-            fonts: {
-                [key: string]: string;
+            languages: {
+                list: {
+                    code: string;
+                    size?: number;
+                    font?: string;
+                }[];
+                streets?: number;
+                /** @enum {string} */
+                digits?: "own";
+            } | null;
+            words: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             };
             style: {
                 id: string;
                 ver: number;
             } | null;
             readonly canvases: components["schemas"]["CanvasLink"][];
+        };
+        CanvasWords: {
+            uid: string;
+            name: string;
+            /** @description What this canvas says instead. */
+            words: {
+                [key: string]: string;
+            };
         };
         Change: {
             field: string;
@@ -901,8 +1002,11 @@ export interface components {
         };
         City: {
             code: string;
-            name_en: string;
-            name_mr: string;
+            readonly name: string;
+            readonly names: {
+                [key: string]: string;
+            };
+            languages: string[];
             readonly centre: number[];
         };
         Counts: {
@@ -917,8 +1021,9 @@ export interface components {
             readonly kind: components["schemas"]["ChangeKindEnum"];
             readonly uid: string;
             readonly source_ref: string;
-            readonly name_en: string;
-            readonly name_mr: string;
+            readonly names: {
+                [key: string]: string;
+            };
             readonly type: string;
             readonly changes: components["schemas"]["Change"][];
             /** @description Looks like a different place with the same ID. */
@@ -971,6 +1076,9 @@ export interface components {
             unchanged?: number;
             /** @description The column that holds the source's own IDs. */
             matched_by?: string;
+            name_columns: {
+                [key: string]: string[];
+            };
             /** @description Rows that were left out, and why. */
             problems?: unknown;
             problem_count?: number;
@@ -1009,12 +1117,6 @@ export interface components {
             remove: string[];
         };
         /**
-         * @description * `en` - English
-         *     * `mr` - Marathi
-         * @enum {string}
-         */
-        LanguageEnum: "en" | "mr";
-        /**
          * @description * `places` - Places
          *     * `stops` - Bus stops
          *     * `streets` - Streets
@@ -1033,8 +1135,10 @@ export interface components {
         LevelEnum: "stop" | "advice";
         LocationType: {
             code: string;
-            name_en: string;
-            name_mr: string;
+            readonly name: string;
+            readonly names: {
+                [key: string]: string;
+            };
         };
         Lock: {
             /** @description Empty when someone else is editing. */
@@ -1063,8 +1167,12 @@ export interface components {
             places: components["schemas"]["MapPlace"][];
             /** @description What each location type is called in the key. */
             types: components["schemas"]["MapType"][];
-            /** @description Places with a name to approve. */
-            unapproved: string[];
+            /** @description The fixed words, such as You are here. */
+            words: components["schemas"]["MapType"][];
+            /** @description The keys of names that nobody has approved yet, by language. */
+            unapproved: {
+                [key: string]: string[];
+            };
             /** @description Sources without a licence. */
             unlicensed: string[];
             credits: string[];
@@ -1078,8 +1186,10 @@ export interface components {
         MapPlace: {
             id: string;
             type: string;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
             /** Format: double */
             x: number;
             /** Format: double */
@@ -1088,22 +1198,58 @@ export interface components {
         MapStreet: {
             id: string;
             lvl: number;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
             pts: number[][];
         };
         MapType: {
             code: string;
-            en: string;
-            mr: string;
+            /** @description By language. */
+            names: {
+                [key: string]: string;
+            };
         };
+        NameChange: {
+            readonly id: number;
+            readonly keys: string[];
+            /** @description What it was called, for the list. */
+            readonly label: string;
+            language: string;
+            readonly before: string;
+            text: string;
+            readonly status: components["schemas"]["NameChangeStatusEnum"];
+            /** @description Why it was rejected. */
+            readonly comment: string;
+            readonly made_by: string;
+            /** Format: date-time */
+            readonly made_at: string;
+            readonly decided_by: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly may_decide: boolean;
+            readonly may_withdraw: boolean;
+        };
+        NameChangeRequest: {
+            key: string;
+            language: string;
+            text: string;
+        };
+        /**
+         * @description * `waiting` - Waiting for approval
+         *     * `accepted` - Accepted
+         *     * `rejected` - Rejected
+         *     * `withdrawn` - Withdrawn
+         * @enum {string}
+         */
+        NameChangeStatusEnum: "waiting" | "accepted" | "rejected" | "withdrawn";
         Nearby: {
             uid: string;
             layer: string;
             type: string | null;
             level: number | null;
-            name_en: string;
-            name_mr: string;
+            name: string;
             lines: number[][][];
         };
         NewCanvasRequest: {
@@ -1191,6 +1337,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Import"][];
+        };
+        PaginatedNameChangeList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["NameChange"][];
         };
         PaginatedPlaceList: {
             /** @example 123 */
@@ -1287,9 +1448,22 @@ export interface components {
             colors?: {
                 [key: string]: string | null;
             };
-            /** @description Only the fonts that change. null goes back to the style. */
-            fonts?: {
-                [key: string]: string | null;
+            /** @description All languages of the project, in their order. */
+            languages?: {
+                list: {
+                    code: string;
+                    size?: number;
+                    font?: string;
+                }[];
+                streets?: number;
+                /** @enum {string} */
+                digits?: "own";
+            } | null;
+            /** @description Only the words that change. null goes back to the register. */
+            words?: {
+                [key: string]: {
+                    [key: string]: string | null;
+                } | null;
             };
             /** @description For new canvases. null means Light. */
             style?: {
@@ -1349,7 +1523,7 @@ export interface components {
             readonly retired: boolean;
         };
         PlaceName: {
-            language: components["schemas"]["LanguageEnum"];
+            language: string;
             text: string;
             readonly approved: boolean;
         };
@@ -1375,8 +1549,20 @@ export interface components {
             colors: {
                 [key: string]: string;
             };
-            fonts: {
-                [key: string]: string;
+            languages: {
+                list: {
+                    code: string;
+                    size?: number;
+                    font?: string;
+                }[];
+                streets?: number;
+                /** @enum {string} */
+                digits?: "own";
+            } | null;
+            words: {
+                [key: string]: {
+                    [key: string]: string;
+                };
             };
             style: {
                 id: string;
@@ -1411,6 +1597,9 @@ export interface components {
          * @enum {string}
          */
         ProofStatusEnum: "waiting" | "making" | "ready" | "failed";
+        RefuseRequest: {
+            comment: string;
+        };
         Refused: {
             file: string;
             reason: string;
@@ -1573,6 +1762,36 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description One name or word, with everything that is known about it in each language. */
+        WordRow: {
+            kind: components["schemas"]["WordRowKindEnum"];
+            keys: string[];
+            label: string;
+            note: string;
+            /** @description What the register says. */
+            names: {
+                [key: string]: string;
+            };
+            unapproved: string[];
+            /** @description What this project says instead. */
+            changed: {
+                [key: string]: string;
+            };
+            /** @description Proposed for everyone. */
+            waiting: {
+                [key: string]: string;
+            };
+            canvases: components["schemas"]["CanvasWords"][];
+        };
+        /**
+         * @description * `word` - word
+         *     * `type` - type
+         *     * `place` - place
+         *     * `street` - street
+         *     * `text` - text
+         * @enum {string}
+         */
+        WordRowKindEnum: "word" | "type" | "place" | "street" | "text";
     };
     responses: never;
     parameters: never;
@@ -1950,7 +2169,7 @@ export interface operations {
     fonts_google_list: {
         parameters: {
             query?: {
-                /** @description latin or deva */
+                /** @description Such as latin, deva or taml */
                 script?: string;
                 search?: string;
             };
@@ -1998,6 +2217,8 @@ export interface operations {
         parameters: {
             query: {
                 family: string;
+                /** @description The words to show, up to 40 letters */
+                text?: string;
             };
             header?: never;
             path?: never;
@@ -2350,6 +2571,130 @@ export interface operations {
             };
         };
     };
+    name_changes_list: {
+        parameters: {
+            query?: {
+                /** @description A permanent ID, or type- or word- and a code */
+                key?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                size?: number;
+                status?: "accepted" | "rejected" | "waiting" | "withdrawn";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNameChangeList"];
+                };
+            };
+        };
+    };
+    name_changes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameChangeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NameChangeRequest"];
+                "multipart/form-data": components["schemas"]["NameChangeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameChange"];
+                };
+            };
+        };
+    };
+    name_changes_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this name change. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameChange"];
+                };
+            };
+        };
+    };
+    name_changes_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this name change. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefuseRequest"];
+                "multipart/form-data": components["schemas"]["RefuseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameChange"];
+                };
+            };
+        };
+    };
+    name_changes_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this name change. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameChange"];
+                };
+            };
+        };
+    };
     packs_list: {
         parameters: {
             query?: {
@@ -2550,7 +2895,7 @@ export interface operations {
                 city?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
-                /** @description Words in Marathi or English, or a permanent ID */
+                /** @description Words of a name in any language, or a permanent ID */
                 search?: string;
                 /** @description Number of results to return per page. */
                 size?: number;
@@ -2734,6 +3079,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CanvasLink"];
+                };
+            };
+        };
+    };
+    projects_words_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordRow"][];
                 };
             };
         };

@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useApi, type LocationType, type CanvasLink, type Nearby, type Page, type Place } from '../api';
+import { useApi, type City, type LocationType, type CanvasLink, type Nearby, type Page, type Place } from '../api';
+import { languageName, namesOf } from '../languages';
 import { MiniMap } from '../parts/MiniMap';
+import { RegisterNames } from '../parts/RegisterNames';
 import { Names, Pager, Pill, Problem } from '../parts/ui';
 import { count, date, T } from '../text';
 
-const name = (p: Place, language: 'en' | 'mr') => p.names.find((n) => n.language === language);
-
-function Approval({ place }: { place: Place }) {
-  const waiting = [
-    name(place, 'mr') && !name(place, 'mr')!.approved && 'Marathi',
-    name(place, 'en') && !name(place, 'en')!.approved && 'English',
-  ].filter(Boolean);
-  if (!name(place, 'mr')) return <Pill tone="red">Marathi name missing</Pill>;
-  if (waiting.length === 2) return <Pill tone="amber">Names to approve</Pill>;
-  if (waiting.length) return <Pill tone="amber">{waiting[0]} name to approve</Pill>;
+/** Says what the names still need, in the usual languages of the city and in any other that the place has. */
+function Approval({ place, usual }: { place: Place; usual: string[] }) {
+  const missing = usual.filter((code) => !place.names.some((n) => n.language === code));
+  const waiting = place.names.filter((n) => !n.approved);
+  if (missing.length) return <Pill tone="red">{languageName(missing[0])} name missing</Pill>;
+  if (waiting.length > 1) return <Pill tone="amber">Names to approve</Pill>;
+  if (waiting.length) return <Pill tone="amber">{languageName(waiting[0].language)} name to approve</Pill>;
   return <Pill tone="green">Approved</Pill>;
 }
 
@@ -24,6 +23,8 @@ export function Places() {
   const [typed, setTyped] = useState(query.get('search') ?? '');
   const page = Number(query.get('page') ?? 1);
   const types = useApi<LocationType[]>('location-types');
+  const cities = useApi<City[]>('cities');
+  const usual = (code: string) => cities.data?.find((c) => c.code === code)?.languages ?? [];
   const list = useApi<Page<Place>>(`places?${query}`);
   const set = (changes: Record<string, string>) =>
     setQuery(
@@ -63,7 +64,7 @@ export function Places() {
           <option value="">{T.allTypes}</option>
           {types.data?.map((t) => (
             <option key={t.code} value={t.code}>
-              {t.name_en}
+              {t.name}
             </option>
           ))}
         </select>
@@ -94,13 +95,13 @@ export function Places() {
                     <tr key={p.uid} className={p.uid === uid ? 'on' : ''}>
                       <td>
                         <Link to={{ pathname: `/places/${p.uid}`, search: query.toString() }}>
-                          <Names mr={name(p, 'mr')?.text ?? ''} en={name(p, 'en')?.text ?? ''} />
+                          <Names names={namesOf(p.names)} order={usual(p.city)} />
                         </Link>
                         <small>{p.uid}</small>
                       </td>
-                      <td>{p.type.name_en}</td>
+                      <td>{p.type.name}</td>
                       <td>
-                        <Approval place={p} />
+                        <Approval place={p} usual={usual(p.city)} />
                       </td>
                     </tr>
                   ))}
@@ -111,7 +112,7 @@ export function Places() {
           <Pager page={page} total={list.data?.count ?? 0} go={(n) => set({ page: String(n) })} />
         </section>
         {uid ? (
-          <PlacePanel key={uid} uid={uid} />
+          <PlacePanel key={uid} uid={uid} usualOf={usual} />
         ) : (
           <aside className="card pad quiet">Choose a place to see its details.</aside>
         )}
@@ -120,7 +121,7 @@ export function Places() {
   );
 }
 
-function PlacePanel({ uid }: { uid: string }) {
+function PlacePanel({ uid, usualOf }: { uid: string; usualOf: (city: string) => string[] }) {
   const place = useApi<Place>(`places/${encodeURIComponent(uid)}`);
   const nearby = useApi<Nearby[]>(`places/${encodeURIComponent(uid)}/nearby`);
   const maps = useApi<Page<CanvasLink>>(`canvases?size=20&uses=${encodeURIComponent(uid)}`);
@@ -131,8 +132,9 @@ function PlacePanel({ uid }: { uid: string }) {
         {place.error ? <Problem error={place.error} retry={place.reload} /> : T.loading}
       </aside>
     );
+  const usual = usualOf(p.city);
   const rows: [string, string][] = [
-    ['Type', p.type.name_en],
+    ['Type', p.type.name],
     ['Priority on maps', String(p.priority)],
     ['Source', `${p.source.name}, ${p.source.licence || 'no licence yet'}`],
     ['Date of the data', date(p.data_date)],
@@ -145,26 +147,13 @@ function PlacePanel({ uid }: { uid: string }) {
       <MiniMap label={`Map around ${p.uid}`} nearby={nearby.data ?? []} after={[[[0, 0]]]} />
       <div className="pad">
         <h2>
-          <Names mr={name(p, 'mr')?.text ?? ''} en={name(p, 'en')?.text ?? ''} />
+          <Names names={namesOf(p.names)} order={usual} />
         </h2>
         <p className="quiet">
           {p.uid} {p.retired && <Pill tone="grey">Retired</Pill>}
         </p>
         <dl>
-          {(['mr', 'en'] as const).map((language) => {
-            const n = name(p, language);
-            return (
-              <div key={language}>
-                <dt>{language === 'mr' ? 'Marathi name' : 'English name'}</dt>
-                <dd>
-                  <span lang={language}>{n?.text ?? 'Missing'}</span>{' '}
-                  {n && (
-                    <Pill tone={n.approved ? 'green' : 'amber'}>{n.approved ? 'Approved' : 'Not approved yet'}</Pill>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
+          <RegisterNames word={uid} names={p.names} usual={usual} />
           {rows.map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>

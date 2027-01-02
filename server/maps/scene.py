@@ -6,12 +6,14 @@ The engine writes numbers and colours straight into SVG, so nothing unknown may 
 from collections.abc import Iterator
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import Field, StringConstraints, TypeAdapter, ValidationError, model_validator
 
+from darsh.languages import LanguageCode
 from darsh.parts import Colour, Colours, Family, Id, Part
 from library.use import PLAIN, Missing, check_fonts, check_items, check_style
 
-FORMAT = 1
+FORMAT = 2
+"""2 added languages, words, and text in several languages. All of it may be left out, so format 1 is still read."""
 MOST_LAYERS = 300
 
 # Control characters would make the exported SVG unreadable.
@@ -20,6 +22,33 @@ Millimetres = Annotated[float, Field(ge=-20_000, le=20_000)]
 Size = Annotated[float, Field(gt=0, le=10_000)]
 Metres = Annotated[float, Field(ge=-1e8, le=1e8)]
 Points = Annotated[float, Field(gt=0, le=2000)]
+Line = Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")]
+Words = Annotated[str, StringConstraints(max_length=2000, pattern=r"^[^\x00-\x09\x0b-\x1f\x7f]*$")]
+ByLanguage = Annotated[dict[LanguageCode, Line], Field(max_length=40)]
+WordKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+"""The permanent ID of a place or street, or type- or word- and a code."""
+MOST_WORDS = 2000
+
+
+class LanguageChoice(Part):
+    code: LanguageCode
+    size: float | None = Field(None, ge=0.3, le=2)
+    font: Family | None = None
+
+
+class LanguageSettings(Part):
+    """The same as in packages/engine/src/languages.ts. The first language is the main one."""
+
+    list: Annotated[list[LanguageChoice], Field(min_length=1, max_length=40)]
+    streets: int | None = Field(None, ge=1, le=40)
+    digits: Literal["own"] | None = None
+
+    @model_validator(mode="after")
+    def _once(self):
+        codes = [c.code for c in self.list]
+        if len(set(codes)) < len(codes):
+            raise ValueError("a language is in the list twice")
+        return self
 
 
 class LayerPart(Part):
@@ -68,7 +97,9 @@ class Elements(LayerPart):
 
 class Text(LayerPart):
     kind: Literal["text"]
-    text: str = Field(max_length=2000, pattern=r"^[^\x00-\x09\x0b-\x1f\x7f]*$")
+    text: Words
+    names: Annotated[dict[LanguageCode, Words], Field(max_length=40)] | None = None
+    align: Literal["middle", "right"] | None = None
     x: Metres
     y: Metres
     size: Points
@@ -131,6 +162,8 @@ class Scene(Part):
     style: StyleChoice
     adjust: dict[Id, dict[Id, Adjustment]]
     colors: Colours
+    languages: LanguageSettings | None = None
+    words: dict[WordKey, ByLanguage] | None = Field(None, max_length=MOST_WORDS)
     layers: list[Layer]
 
 
@@ -158,7 +191,10 @@ def _check(adapter: TypeAdapter, data: Any) -> Any:
 
 SCENE = TypeAdapter(Scene)
 STYLE_CHOICE = TypeAdapter(StyleChoice)
-FONT_CHANGES = TypeAdapter(Annotated[dict[Literal["latin", "deva"], Family | None], Field(max_length=2)])
+LANGUAGES = TypeAdapter(LanguageSettings)
+WORD_CHANGES = TypeAdapter(
+    Annotated[dict[WordKey, dict[LanguageCode, Line | None] | None], Field(max_length=MOST_WORDS)]
+)
 COLOUR_CHANGES = TypeAdapter(Annotated[dict[Id, Colour | None], Field(max_length=200)])
 
 
@@ -184,8 +220,12 @@ def read_colour_changes(data: Any) -> dict[str, str | None]:
     return _check(COLOUR_CHANGES, data)
 
 
-def read_font_changes(data: Any) -> dict[str, str | None]:
-    return _check(FONT_CHANGES, data)
+def read_languages(data: Any) -> dict[str, Any]:
+    return _check(LANGUAGES, data).model_dump(exclude_none=True)
+
+
+def read_word_changes(data: Any) -> dict[str, dict[str, str | None] | None]:
+    return _check(WORD_CHANGES, data)
 
 
 def read_style_choice(data: Any) -> dict[str, Any]:
@@ -209,7 +249,10 @@ def parts_used(scene: Scene) -> list[str]:
     try:
         check_style(scene.style.id, scene.style.ver)
         check_items(items)
-        check_fonts({layer.font for layer, _ in walk(scene.layers) if isinstance(layer, Text) and layer.font})
+        check_fonts(
+            {layer.font for layer, _ in walk(scene.layers) if isinstance(layer, Text) and layer.font}
+            | {c.font for c in (scene.languages.list if scene.languages else []) if c.font}
+        )
     except Missing as e:
         raise SceneError(str(e)) from None
     return sorted({scene.style.id, *items})

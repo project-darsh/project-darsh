@@ -45,16 +45,31 @@ describe('print files', () => {
     expect(out.warnings.join()).not.toContain('#00ff00');
   });
 
+  it('prints Urdu from right to left, with each script in its own font', async () => {
+    const scene = sampleScene();
+    const data = makeData();
+    data.places[0].names.ur = 'ٹیسٹ 25 (A)';
+    const canvas = scene.canvases[0];
+    canvas.languages = { list: [{ code: 'mr' }, { code: 'ur' }, { code: 'en', size: 0.8 }] };
+    canvas.layers.push({
+      id: 'tamil', name: 'Tamil', kind: 'text', text: 'மருத்துவமனை', x: 20, y: 440, size: 20, locked: false, hidden: false,
+    }); // prettier-ignore
+    const { pdf, warnings } = await printCanvas(scene, 'a', data);
+    expect(warnings.filter((w) => w.includes('font') || w.includes('character'))).toEqual([]);
+    expect(inspectPdf(pdf, sheet)).toEqual([]);
+    for (const font of ['NotoNastaliqUrdu', 'NotoSansTamil', 'NotoSansDevanagari']) expect(pdf.toString('latin1')).toContain(font); // prettier-ignore
+  });
+
   it('makes the files from a job of the server', () => {
     const { canvases, project } = sampleScene();
     const { id, name, ...canvas } = canvases[0];
-    const { credit, versionLine, types, station, ...area } = makeData();
+    const { credit, versionLine, types, words, station, ...area } = makeData();
     const job: Job = {
-      name, canvas, project: { colors: project.colors, fonts: {} }, styles: [], fonts: {}, draft: 'DRAFT 7',
+      name, canvas, project: { colors: project.colors }, styles: [], fonts: {}, draft: 'DRAFT 7',
       items: ['mosaic', 'tree'].map((id) => ({
         id, name: id, vb: [0, 0, 10, 10], svg: '<path d="M0 0H10V10Z" fill="#000000"/>', one_colour: true, png: false, licence: '',
       })),
-      areas: [{ ...area, types: [], credits: [credit], data_date: '2027-01-02' }],
+      areas: [{ ...area, types: [], words: [], credits: [credit], data_date: '2027-01-02' }],
     }; // prettier-ignore
     const run = (...args: string[]) => {
       const done = spawnSync(process.execPath, [path.join(import.meta.dirname, '../src/export.ts'), ...args], {

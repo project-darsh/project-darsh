@@ -16,12 +16,24 @@ from .nearby import metric, surroundings
 METRES = {"type": "array", "items": {"type": "number"}}
 
 
+class TextsField(serializers.DictField):
+    """The names of something, by language."""
+
+    child = serializers.CharField()
+
+    def __init__(self, **kwargs):
+        super().__init__(source="texts", read_only=True, **kwargs)
+
+
 class CitySerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source="label", read_only=True)
+    names = TextsField()
+    languages = serializers.ListField(child=serializers.CharField())
     centre = serializers.SerializerMethodField()
 
     class Meta:
         model = City
-        fields = ["code", "name_en", "name_mr", "centre"]
+        fields = ["code", "name", "names", "languages", "centre"]
 
     @extend_schema_field(METRES)
     def get_centre(self, city):
@@ -31,9 +43,12 @@ class CitySerializer(serializers.ModelSerializer):
 
 
 class LocationTypeSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(source="label", read_only=True)
+    names = TextsField()
+
     class Meta:
         model = LocationType
-        fields = ["code", "name_en", "name_mr"]
+        fields = ["code", "name", "names"]
 
 
 class SourceSerializer(serializers.ModelSerializer):
@@ -55,8 +70,7 @@ class NearbySerializer(serializers.Serializer):
     layer = serializers.CharField()
     type = serializers.CharField(allow_null=True)
     level = serializers.IntegerField(allow_null=True)
-    name_en = serializers.CharField()
-    name_mr = serializers.CharField()
+    name = serializers.CharField()
     lines = serializers.ListField(
         child=serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
     )
@@ -116,19 +130,19 @@ class SignSerializer(serializers.ModelSerializer):
             city = data["city"]
             spot = Point(*metres, srid=city.srid).transform(4326, clone=True)
             if not city.bounds.contains(spot):
-                raise serializers.ValidationError({"metres": f"This position lies outside {city.name_en}."})
+                raise serializers.ValidationError({"metres": f"This position lies outside {city.label}."})
             data["position"] = spot
         return data
 
 
 class CityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
-    queryset = City.objects.all()
+    queryset = City.objects.prefetch_related("names")
     serializer_class = CitySerializer
     pagination_class = None
 
 
 class LocationTypeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
-    queryset = LocationType.objects.all()
+    queryset = LocationType.objects.prefetch_related("names")
     serializer_class = LocationTypeSerializer
     pagination_class = None
 
@@ -149,7 +163,7 @@ class SourceViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Updat
 
 
 class PlaceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = Place.objects.select_related("type", "source", "city").prefetch_related("names")
+    queryset = Place.objects.select_related("type", "source", "city").prefetch_related("names", "type__names")
     serializer_class = PlaceSerializer
     lookup_field = "uid"
 
@@ -170,7 +184,9 @@ class PlaceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
 
     @extend_schema(
         parameters=[
-            OpenApiParameter("search", OpenApiTypes.STR, description="Words in Marathi or English, or a permanent ID"),
+            OpenApiParameter(
+                "search", OpenApiTypes.STR, description="Words of a name in any language, or a permanent ID"
+            ),
             OpenApiParameter("type", OpenApiTypes.STR),
             OpenApiParameter("city", OpenApiTypes.STR),
         ]

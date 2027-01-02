@@ -8,6 +8,10 @@ export default defineConfig({
   use: {
     baseURL: process.env.DARSH_URL ?? 'http://localhost:5173',
     viewport: { width: 1280, height: 800 },
-    launchOptions: { executablePath: process.env.CHROME_PATH },
+    launchOptions: {
+      executablePath: process.env.CHROME_PATH,
+      // The screens where the width of letters strays most from print, so that the tests notice it everywhere.
+      args: ['--font-render-hinting=full'],
+    },
   },
 });

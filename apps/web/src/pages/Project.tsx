@@ -4,8 +4,6 @@ import type { NewCanvas } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasCard, type ProjectDetail } from '../api';
 import { NewCanvasDialog } from '../editor/NewCanvasDialog';
 import { Picture } from '../editor/Picture';
-import { FontSelect } from '../library/Fonts';
-import { SCRIPTS, type Script } from '../library/fonts';
 import { keepStyle, useKnownParts } from '../library/parts';
 import { StyleDialog } from '../library/Styles';
 import { Dialog } from '../parts/Dialog';
@@ -37,9 +35,12 @@ export function ProjectPage() {
         <span className="quiet grow">
           {p.uid} · {count(p.canvases.length, 'canvas', 'canvases')}
         </span>
+        <Link className="button" to={`/projects/${p.uid}/languages`}>
+          Languages
+        </Link>
         {user.can_edit && (
           <>
-            <button onClick={() => setOpen('settings')}>Name, style and fonts</button>
+            <button onClick={() => setOpen('settings')}>Name and style</button>
             <button className="main" onClick={() => setOpen('canvas')}>
               New canvas
             </button>
@@ -119,9 +120,8 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
   const [choosing, setChoosing] = useState(false);
   const { styles } = useKnownParts();
   const style = p.project.style;
-  const fonts = p.project.fonts as Partial<Record<Script, string>>;
   return (
-    <Dialog label="Name, style and fonts" close={p.close}>
+    <Dialog label="Name and style" close={p.close}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -129,7 +129,7 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
           p.close();
         }}
       >
-        <h1>Name, style and fonts</h1>
+        <h1>Name and style</h1>
         <Field label="Project name">
           <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -141,20 +141,6 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
           <button type="button" aria-label="Choose the style of new canvases" onClick={() => setChoosing(true)}>
             Choose
           </button>
-        </div>
-        <div className="grid">
-          {(Object.keys(SCRIPTS) as Script[]).map((script) => (
-            <div className="field" key={script}>
-              <span>{SCRIPTS[script].name} font</span>
-              <FontSelect
-                label={`${SCRIPTS[script].name} font`}
-                script={script}
-                none="As in the style"
-                value={fonts[script] ?? ''}
-                set={(family) => void p.save({ fonts: { [script]: family || null } })}
-              />
-            </div>
-          ))}
         </div>
         <p>
           {colors.length

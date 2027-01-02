@@ -9,7 +9,21 @@ from django.contrib.gis.geos import GEOSGeometry, Polygon
 from django.db.models import Count, Max
 
 from imports.models import DataImport
-from register.models import City, Layer, LocationType, OpenFeature, PartnerFeature, Place, PlaceName, Source
+from register.models import (
+    City,
+    Layer,
+    LocationType,
+    OpenFeature,
+    OpenName,
+    PartnerFeature,
+    PartnerName,
+    Place,
+    PlaceName,
+    Source,
+    TypeName,
+    Word,
+    WordText,
+)  # fmt: skip
 
 from .scene import Base, Frame, Locations, Names, Scene, frames, walk
 
@@ -64,16 +78,31 @@ def stamp(city: City) -> str:
     """Changes whenever the register of the city may have changed."""
     last = DataImport.objects.filter(city=city, status="accepted").aggregate(n=Max("decided_at"), i=Max("id"))
     sources = Source.objects.order_by("id").values_list("id", "credit", "publisher", "name", "licence")
-    types = LocationType.objects.order_by("code").values_list("code", "name_en", "name_mr")
-    names = PlaceName.objects.filter(place__city=city).aggregate(n=Count("approved_at"), last=Max("approved_at"))
-    return hashlib.sha256(repr((city.pk, last, list(sources), list(types), names)).encode()).hexdigest()[:20]
+    shared = [
+        list(table.objects.order_by("pk").values_list("pk", "language", "text", "approved_at"))
+        for table in (TypeName, WordText)
+    ]
+    names = [
+        table.objects.filter(**{f"{owner}__city": city}).aggregate(n=Count("approved_at"), last=Max("approved_at"))
+        for table, owner in ((PlaceName, "place"), (PartnerName, "feature"), (OpenName, "feature"))
+    ]
+    return hashlib.sha256(repr((city.pk, last, list(sources), shared, names)).encode()).hexdigest()[:20]
 
 
 def map_data(city: City, box: Box, layers: set[str]) -> dict:
     """What lies in the box. `layers` holds base map layers, and "places" for all places and stops."""
     area = _area(city, box)
     out: dict = {k: [] for k in ("streets", "buildings", "parks", "waterLines", "waterAreas", "metroLines", "places")}
-    out["unapproved"] = []
+    unapproved: dict[str, list[str]] = {}
+
+    def named(key: str, record) -> dict[str, str]:
+        texts = {}
+        for n in record.names.all():
+            texts[n.language] = n.text
+            if n.approved_at is None:
+                unapproved.setdefault(n.language, []).append(key)
+        return texts
+
     sources: set[int] = set()
     dates = []
     total = 0
@@ -84,6 +113,7 @@ def map_data(city: City, box: Box, layers: set[str]) -> dict:
             _in_area(model, city, area, "shape")
             .filter(layer__in=wanted)
             .annotate(metres=ForcePolygonCW(Transform("shape", city.srid)))
+            .prefetch_related("names")
             .order_by("uid")[: MOST + 1 - total]
         )
         for r in rows:
@@ -92,10 +122,8 @@ def map_data(city: City, box: Box, layers: set[str]) -> dict:
             dates.append(r.data_date)
             lines, rings = _parts(r.metres)
             if r.layer == Layer.STREETS:
-                for pts in lines:
-                    out["streets"].append(
-                        {"id": r.uid, "lvl": r.level or 3, "en": r.name_en, "mr": r.name_mr, "pts": pts}
-                    )
+                names = named(r.uid, r)
+                out["streets"] += [{"id": r.uid, "lvl": r.level or 3, "names": names, "pts": pts} for pts in lines]
             elif r.layer == Layer.BUILDINGS:
                 out["buildings"] += rings
             elif r.layer == Layer.PARKS and rings:
@@ -116,19 +144,18 @@ def map_data(city: City, box: Box, layers: set[str]) -> dict:
             total += 1
             sources.add(p.source_id)
             dates.append(p.data_date)
-            if any(n.approved_at is None for n in p.names.all()):
-                out["unapproved"].append(p.uid)
-            out["places"].append(
-                {"id": p.uid, "type": p.type_id, "en": p.name("en"), "mr": p.name("mr"),
-                 "x": round(p.metres.x, 2), "y": round(p.metres.y, 2)}
-            )  # fmt: skip
+            x, y = round(p.metres.x, 2), round(p.metres.y, 2)
+            out["places"].append({"id": p.uid, "type": p.type_id, "names": named(p.uid, p), "x": x, "y": y})
     if total > MOST:
         raise TooMuch("This map frame covers too much ground. Choose a larger map scale, or hide the buildings.")
     used = list(Source.objects.filter(pk__in=sources).order_by("id"))
     out["credits"] = [_credit(s) for s in used]
     out["unlicensed"] = [s.name for s in used if not s.licence]
-    kinds = LocationType.objects.filter(pk__in={p["type"] for p in out["places"]})
-    out["types"] = [{"code": t.code, "en": t.name_en, "mr": t.name_mr} for t in kinds]
+    kinds = LocationType.objects.filter(pk__in={p["type"] for p in out["places"]}).prefetch_related("names")
+    out["types"] = [{"code": t.code, "names": named(f"type-{t.code}", t)} for t in kinds]
+    words = Word.objects.prefetch_related("names")
+    out["words"] = [{"code": w.code, "names": named(f"word-{w.code}", w)} for w in words]
+    out["unapproved"] = unapproved
     out["data_date"] = max(dates).isoformat() if dates else None
     return out
 

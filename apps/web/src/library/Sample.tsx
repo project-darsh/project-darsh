@@ -6,7 +6,7 @@ import { useFonts } from './fonts';
 import { useParts, type KnownStyle } from './parts';
 
 const data = makeData();
-const NO_CHANGES = { colors: {}, fonts: {} };
+const NO_CHANGES = { colors: {} };
 /** A made-up neighbourhood that shows every part of a style on a small sheet. */
 function sample(style: NewCanvas['style']): NewCanvas {
   const canvas = areaMap({

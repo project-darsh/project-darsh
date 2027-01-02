@@ -1,6 +1,7 @@
 """Google Fonts: the list of families, and fetching one. The list is a copy kept with the code, made from the data of
 the google-font-metadata package (MIT), so that it can be searched without a key or a connection."""
 
+import hashlib
 import json
 import re
 from functools import cache as once
@@ -16,7 +17,6 @@ from .fontfiles import MOST_BYTES
 STYLES = "https://fonts.googleapis.com/css2?family="
 FILES = "https://fonts.gstatic.com/"
 TEXTS = "https://raw.githubusercontent.com/google/fonts/main/"
-SAMPLE = {"latin": "Library", "deva": "क्षेत्र ग्रंथालय Library"}
 
 
 class Unreachable(Exception):
@@ -66,16 +66,16 @@ def download(family: str) -> tuple[bytes, bytes]:
         return _files(name)[0], b""
 
 
-def sample(family: str) -> bytes:
+def sample(family: str, text: str = "") -> bytes:
     """A small file with only the letters of the sample words. A list of fonts asks for many of these at once."""
-    key = f"font-sample-{quote_plus(family)}"
+    text = (text or "Library")[:40]
+    key = f"font-sample-{quote_plus(family)}-{hashlib.sha256(text.encode()).hexdigest()[:12]}"
     if data := cache.get(key):
         return data
     if cache.get("google-down"):
         raise Unreachable
-    script = "deva" if "deva" in families()[family]["scripts"] else "latin"
     try:
-        data = _files(f"{quote_plus(family)}&text={quote(SAMPLE[script])}")[0]
+        data = _files(f"{quote_plus(family)}&text={quote(text)}")[0]
     except Unreachable as e:
         if e.down:
             cache.set("google-down", True, 60)

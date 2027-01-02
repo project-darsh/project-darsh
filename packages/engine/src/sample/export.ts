@@ -24,10 +24,12 @@ for (const [name, version] of [
     places: d.places.map((p) =>
       feature(
         { type: 'Point', coordinates: position([p.x, p.y]) },
-        { id: p.id, name_en: p.en, name_mr: p.mr, type: p.type },
+        { id: p.id, name_en: p.names.en, name_mr: p.names.mr, type: p.type },
       ),
     ),
-    streets: d.streets.map((s) => feature(line(s.pts), { id: s.id, name_en: s.en, name_mr: s.mr, level: s.lvl })),
+    streets: d.streets.map((s) =>
+      feature(line(s.pts), { id: s.id, name_en: s.names.en ?? '', name_mr: s.names.mr ?? '', level: s.lvl }),
+    ),
     buildings: d.buildings.map((b) => feature(area(b), {})),
     parks: d.parks.map((p) => feature(area(p.rings[0]), { id: p.id })),
     water: [feature(line(d.waterLines[0]), { id: 'river' })],
