@@ -17,8 +17,10 @@ export {
   type WordNote,
   type RenderOptions,
 } from './render.ts';
+export * from './shapes.ts';
 export * from './styles.ts';
-export * from './start.ts';
+export { areaMap, blankCanvas, mapLayers, type NewCanvas, type StartOptions } from './start.ts';
+export * from './templates.ts';
 export * from './recolour.ts';
 export * from './generate.ts';
 export * from './mapdata.ts';

@@ -508,6 +508,39 @@ dialog .field > select {
 .setup form {
   padding: 24px;
 }
+.templates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  margin-bottom: 16px;
+  overflow: auto;
+}
+.templates button {
+  display: grid;
+  align-content: start;
+  padding: 8px 12px;
+  text-align: left;
+}
+.templates h3 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+.templates [aria-pressed='true']:not(.link) {
+  background: var(--tint);
+  color: #14507b;
+}
+.directions {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.directions li {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .preview {
   display: grid;
   align-content: center;

@@ -612,6 +612,7 @@ class MapDataSerializer(serializers.Serializer):
     metroLines = serializers.ListField(child=_line())  # noqa: N815
     places = MapPlaceSerializer(many=True)
     types = MapTypeSerializer(many=True, help_text="What each location type is called in the key.")
+    named = serializers.DictField(child=_names(), help_text="The names that were asked for with `ids`.")
     words = MapTypeSerializer(many=True, help_text="The fixed words, such as You are here.")
     unapproved = serializers.DictField(
         child=serializers.ListField(child=serializers.CharField()),
@@ -630,13 +631,13 @@ class FillFailed(APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
 
-def _fill(city: City, box: tuple, layers: set[str], stamped: str) -> MapFill:
+def _fill(city: City, box: tuple, layers: set[str], ids: list[str], stamped: str) -> MapFill:
     """The answer to this question, or the background job that is working on it."""
-    key = hashlib.sha256(repr((city.pk, box, sorted(layers), stamped)).encode()).hexdigest()
+    key = hashlib.sha256(repr((city.pk, box, sorted(layers), ids, stamped)).encode()).hexdigest()
     now = timezone.now()
     with transaction.atomic():
         fill, new = MapFill.objects.get_or_create(
-            key=key, defaults={"city": city, "box": list(box), "layers": sorted(layers), "asked_at": now}
+            key=key, defaults={"city": city, "box": list(box), "layers": sorted(layers), "ids": ids, "asked_at": now}
         )
         if not new and fill.status == MapFill.Status.WAITING:
             lost = MapFill.objects.filter(pk=fill.pk, asked_at__lt=now - FILL_LOST)
@@ -646,6 +647,9 @@ def _fill(city: City, box: tuple, layers: set[str], stamped: str) -> MapFill:
     return fill
 
 
+MOST_NAMED = 500
+
+
 class MapDataView(APIView):
     """What lies in an area. A background job collects it, so the first answers may only say that it is waiting."""
 
@@ -653,29 +657,27 @@ class MapDataView(APIView):
         responses={200: MapDataSerializer, 202: MapWaitingSerializer},
         parameters=[
             OpenApiParameter("city", OpenApiTypes.STR, required=True),
-            OpenApiParameter("box", OpenApiTypes.STR, required=True, description="west,south,east,north in metres"),
-            OpenApiParameter("layers", OpenApiTypes.STR, required=True, description="Such as streets,parks,places"),
+            OpenApiParameter("box", OpenApiTypes.STR, description="west,south,east,north in metres"),
+            OpenApiParameter("layers", OpenApiTypes.STR, description="Such as streets,parks,places"),
+            OpenApiParameter("ids", OpenApiTypes.STR, description="In place of a box: places whose names are needed"),
         ],
     )
     def get(self, request):
         query = request.query_params
         city = get_object_or_404(City, code=query.get("city", ""))
-        try:
-            west, south, east, north = (float(v) for v in query.get("box", "").split(","))
-        except ValueError:
-            raise ValidationError({"box": "Give west, south, east and north in metres."}) from None
-        if not all(map(math.isfinite, (west, south, east, north))) or not (west < east and south < north):
-            raise ValidationError({"box": "Give west, south, east and north in metres."})
-        if max(east - west, north - south) > WIDEST:
-            raise ValidationError(["This map frame covers too much ground. Choose a larger map scale."])
-        layers = set(query.get("layers", "").split(",")) & {*BASE_LAYERS, "places"}
+        ids = query.get("ids")
+        box = () if ids is not None else self._box(query.get("box", ""))
+        layers = set() if ids is not None else set(query.get("layers", "").split(",")) & {*BASE_LAYERS, "places"}
+        ids = sorted({i for i in (ids or "").split(",") if i})
+        if len(ids) > MOST_NAMED or any(len(i) > 16 for i in ids):
+            raise ValidationError({"ids": f"Ask for up to {MOST_NAMED} places by their ID."})
 
         # The browser keeps the answer, and asks each time whether the register has changed since.
         tag = f'W/"{stamp(city)}"'
         if request.headers.get("If-None-Match") == tag:
             response = Response(status=status.HTTP_304_NOT_MODIFIED)
         else:
-            fill = _fill(city, (west, south, east, north), layers, tag)
+            fill = _fill(city, box, layers, ids, tag)
             if fill.status == MapFill.Status.TOO_MUCH:
                 raise ValidationError([fill.message])
             if fill.status == MapFill.Status.FAILED:
@@ -689,3 +691,14 @@ class MapDataView(APIView):
         response["ETag"] = tag
         patch_cache_control(response, private=True, no_cache=True)
         return response
+
+    def _box(self, text: str) -> tuple[float, float, float, float]:
+        try:
+            west, south, east, north = (float(v) for v in text.split(","))
+        except ValueError:
+            raise ValidationError({"box": "Give west, south, east and north in metres."}) from None
+        if not all(map(math.isfinite, (west, south, east, north))) or not (west < east and south < north):
+            raise ValidationError({"box": "Give west, south, east and north in metres."})
+        if max(east - west, north - south) > WIDEST:
+            raise ValidationError(["This map frame covers too much ground. Choose a larger map scale."])
+        return west, south, east, north

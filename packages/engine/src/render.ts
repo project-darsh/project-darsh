@@ -2,6 +2,7 @@ import { ownDigits, reachOf, smallest, startsRight, textWidth, type Names } from
 import { qrCode } from './qr.ts';
 import {
   color,
+  contrast,
   findItem,
   firstFrame,
   fontsOf,
@@ -17,7 +18,9 @@ import {
 import { FONT_FOR, FONTS } from './styles.ts';
 import type {
   Adjustment,
+  BadgeLayer,
   BaseLayer,
+  DirectionLayer,
   ElementLayer,
   FrameLayer,
   Layer,
@@ -29,11 +32,13 @@ import type {
   Place,
   Point,
   Scene,
+  ShapeLayer,
   SheetLayer,
   Street,
   Style,
   TextLayer,
 } from './types.ts';
+import { arrowPath, outlinePath, shapePath } from './shapes.ts';
 import { TYPE_NAMES, typeKey, wordKey, WORDS } from './words.ts';
 
 export interface RenderOptions {
@@ -83,12 +88,16 @@ export interface NameNote {
 export interface WordNote {
   key: string;
   layer: string;
+  /** A line of a direction list. */
+  row?: string;
   names: Names;
 }
 export interface Drawing {
   svg: string;
   names: NameNote[];
   words: WordNote[];
+  /** Lines of a direction list that are too long for it, or that lie below the sheet. */
+  tight: { layer: string; row: string; names: Names; below?: boolean }[];
 }
 
 type Anchor = 'start' | 'end' | 'middle';
@@ -218,6 +227,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   const settings = settingsOf(scene, canvas);
   const mainRight = !!languages[0]?.rtl;
   const words: WordNote[] = [];
+  const tight: Drawing['tight'] = [];
   /** A name in the order of the languages. One that has no text takes no room. */
   const rowsOf = (texts: Names, size: number): Row[] =>
     languages.flatMap((lang) => {
@@ -751,6 +761,102 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
     return `<g ${familyOf(list)} fill="${colorOf(l)}" font-size="${num(size)}"${l.bold ? ' font-weight="700"' : ''} data-el="0">${lines.join('')}</g>`;
   }
 
+  function drawShape(l: ShapeLayer, frame?: FrameLayer): string {
+    const [x, y] = frame ? project(frame)(l.x, l.y) : [l.x, l.y];
+    const c = colorOf(l);
+    const line = l.line ?? 1;
+    const turn = l.turn ? ` transform="rotate(${num(l.turn)} ${num(x + l.w / 2)} ${num(y + l.h / 2)})"` : '';
+    const look =
+      l.hollow || l.form === 'line' ? `fill="none" stroke="${c}" stroke-width="${num(line)}"` : `fill="${c}"`;
+    return `<path data-el="0" d="${shapePath(l.form, x, y, l.w, l.h)}" ${look}${turn}/>`;
+  }
+
+  /** White or black, whichever is easier to read on a colour. */
+  const onTop = (l: Layer) => {
+    const c = color(scene, canvas!, l);
+    return contrast(c, '#ffffff') >= contrast(c, '#000000') ? '#ffffff' : '#000000';
+  };
+  const badgeWidth = (text: string, size: number) => Math.max(size, textWidth(text, size * 0.62) + size * 0.5);
+  function badge(
+    text: string,
+    form: BadgeLayer['form'],
+    x: number,
+    y: number,
+    size: number,
+    fill: string,
+    ink: string,
+  ) {
+    const w = form === 'circle' ? size : badgeWidth(text, size);
+    // A long text in a circle gets smaller, because the circle does not grow.
+    const pt = Math.min(size * 0.62, (size * 0.8 * size * 0.62) / Math.max(0.01, textWidth(text, size * 0.62)));
+    return `<path d="${shapePath(form, x, y, w, size)}" fill="${fill}"/><text x="${num(x + w / 2)}" y="${num(y + size / 2 + pt * 0.36)}" font-size="${num(pt)}" font-weight="700" fill="${ink}" text-anchor="middle">${esc(text)}</text>`;
+  }
+  function drawBadge(l: BadgeLayer, frame?: FrameLayer): string {
+    const [x, y] = frame ? project(frame)(l.x, l.y) : [l.x, l.y];
+    return `<g ${family} data-el="0">${badge(l.text, l.form, x, y, l.size, colorOf(l), onTop(l))}</g>`;
+  }
+
+  /** Rows with an arrow, a badge or symbol, a name in every language and the walking time. */
+  function drawDirections(l: DirectionLayer, frame?: FrameLayer): string {
+    const [x, y] = frame ? project(frame)(l.x, l.y) : [l.x, l.y];
+    const size = l.size * PT;
+    const c = colorOf(l);
+    const mark = size * 1.5;
+    const gap = size * 0.6;
+    const accent = { ...l, kind: 'badge', color: undefined } as unknown as BadgeLayer;
+    // With a main language that runs right to left, the whole list is turned around.
+    const at = (dx: number) => (mainRight ? x + l.w - dx : x + dx);
+    const box = (dx: number, w: number) => (mainRight ? at(dx) - w : at(dx));
+    const column = (has: (d: DirectionLayer['rows'][number]) => unknown, w: number) => (l.rows.some(has) ? w + gap : 0);
+    const arrows = column((d) => d.arrow, mark);
+    const badges = column((d) => d.badge, Math.max(mark, ...l.rows.map((d) => badgeWidth(d.badge ?? '', mark))));
+    const symbols = column((d) => d.symbol ?? d.type, mark);
+    const from = arrows + badges + symbols;
+    let top = y;
+    let out = '';
+    l.rows.forEach((d, i) => {
+      const names = wordsOf(scene, canvas!, d.place ?? '', (d.place && data.named?.[d.place]) || d.names || {});
+      words.push({ key: d.place ?? '', layer: l.id, row: d.id, names });
+      const rows = rowsOf(names, size);
+      const name = stack(rows);
+      const times = d.minutes ? rowsOf(fixed('walk', l.id, d.minutes), size * 0.6) : [];
+      const time = stack(times);
+      const h = Math.max(mark, name.h, time.h);
+      const wide = (list: Row[]) => Math.max(0, ...list.map((r) => textWidth(r.text, r.size)));
+      if (from + wide(rows) + (times.length ? gap + wide(times) : 0) > l.w)
+        tight.push({ layer: l.id, row: d.id, names });
+      if (top + h > canvas!.h) tight.push({ layer: l.id, row: `${d.id}-below`, names, below: true });
+      const middle = top + h / 2;
+      let dx = 0;
+      if (d.arrow) out += `<path d="${arrowPath(d.arrow, box(dx, mark) + mark / 2, middle, mark)}" fill="${c}"/>`;
+      dx += arrows;
+      if (d.badge) out += badge(d.badge, 'round', box(dx, badgeWidth(d.badge, mark)), middle - mark / 2, mark, colorOf(accent), onTop(accent)); // prettier-ignore
+      dx += badges;
+      if (d.symbol ?? d.type) {
+        const item = findItem(scene, d.symbol ?? style.symbols?.[d.type ?? '']?.item ?? '');
+        const type = d.type ?? '';
+        const [mx, my] = [box(dx, mark) + mark / 2, middle];
+        out += item
+          ? art(item, mx, my, mark)
+          : `<path transform="translate(${num(mx)} ${num(my)}) scale(${num(mark * 0.42)})" d="${markOf(type)}" fill="${colorOf({ ...l, kind: 'loc', src: type, color: undefined } as unknown as LocationLayer)}"/>`; // prettier-ignore
+      }
+      const lines = (list: Row[], spot: number, start: number, tops: number[], anchor: Anchor) =>
+        list
+          .map(
+            (r, n) =>
+              `<text x="${num(at(spot))}" y="${num(start + tops[n])}" font-size="${num(r.size)}" ${lookOf(r, r.size).trim()}${side(r.text, mainRight ? FLIPPED[anchor] : anchor)}>${esc(r.text)}</text>`,
+          ) // prettier-ignore
+          .join('');
+      out += `<g font-weight="700">${lines(rows, from, middle - name.h / 2, name.lines, 'start')}</g>`;
+      out += lines(times, l.w, middle - time.h / 2, time.lines, 'end');
+      top += h + gap;
+      if (!l.plain && i < l.rows.length - 1)
+        out += `<path d="M${num(x)} ${num(top)}h${num(l.w)}" fill="none" stroke="${c}" stroke-width="${num(Math.max(0.3, size * 0.05))}"/>`;
+      top += gap;
+    });
+    return `<g ${family} fill="${c}" data-el="0"><rect x="${num(x)}" y="${num(y)}" width="${num(l.w)}" height="${num(Math.max(size, top - y - 2 * gap))}" fill="none"/>${out}</g>`;
+  }
+
   function drawSheetItem(l: SheetLayer): string {
     const c = colorOf(l);
     const { x = 0, y = 0 } = l;
@@ -790,6 +896,8 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       }
       case 'credit':
         return wrap(text(x, y - 3.6, 8, COPYRIGHT) + text(x, y, 8, data.credit));
+      case 'mark':
+        return wrap(text(x, y, 8, `${canvas!.sign ?? 'Choose a sign'} · ${COPYRIGHT}`));
       case 'version':
         return wrap(text(x, y, 8, data.versionLine));
       case 'key':
@@ -834,6 +942,12 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
         return drawElements(l, frame);
       case 'text':
         return drawText(l, frame);
+      case 'shape':
+        return drawShape(l, frame);
+      case 'badge':
+        return drawBadge(l, frame);
+      case 'directions':
+        return drawDirections(l, frame);
       case 'sheet':
         return drawSheetItem(l);
     }
@@ -858,11 +972,19 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   const draft = options.draft
     ? `<g id="${layerName('Draft mark')}" inkscape:groupmode="layer" inkscape:label="Draft mark"><text ${family} x="4" y="5" font-size="${num(8 * PT)}" fill="${esc(colors.ink)}" stroke="${esc(colors.paper)}" stroke-width=".8" paint-order="stroke">${esc(options.draft)}</text></g>\n`
     : '';
-  const body = paint(canvas.layers) + draft;
+  // The printer cuts along this line. Elsewhere, what is cut off is greyed out.
+  const cut = canvas.outline && outlinePath(canvas.outline, canvas.w, canvas.h);
+  const around = `M${-bleed} ${-bleed}H${canvas.w + bleed}V${canvas.h + bleed}H${-bleed}Z`;
+  const shape = !cut
+    ? ''
+    : options.print
+      ? `<g id="${layerName('Cut line')}" inkscape:groupmode="layer" inkscape:label="Cut line"><path d="${cut}" fill="none" stroke="#000000" stroke-width=".25"/></g>\n`
+      : `<path d="${around}${cut}" fill="#c9d0d6" fill-rule="evenodd" pointer-events="none"/>\n`;
+  const body = paint(canvas.layers) + shape + draft;
   const w = canvas.w + 2 * bleed;
   const h = canvas.h + 2 * bleed;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="${-bleed} ${-bleed} ${w} ${h}"><defs>${defs.join('')}</defs><rect data-paper="1" x="${-bleed}" y="${-bleed}" width="${w}" height="${h}" fill="${esc(colors.paper)}"/>\n${body}</svg>`;
-  return { svg, names, words };
+  return { svg, names, words, tight };
 }
 
 /** Whether a line or an area shows in the frame, also when all its corners lie outside. */

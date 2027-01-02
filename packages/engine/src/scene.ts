@@ -73,7 +73,8 @@ export function colorKey(layer: Layer): string {
   if (layer.kind === 'sheet') return layer.src === 'here' ? 'here' : 'ink';
   if (layer.kind === 'base' || layer.kind === 'loc') return layer.src;
   if (layer.kind === 'names') return 'streetnames';
-  return layer.kind === 'text' ? 'ink' : 'accent';
+  if (layer.kind === 'shape' || layer.kind === 'badge') return layer.tone ?? 'accent';
+  return layer.kind === 'text' || layer.kind === 'directions' ? 'ink' : 'accent';
 }
 
 /** Order of effect: the layer, then the canvas, then the project, then the style. */

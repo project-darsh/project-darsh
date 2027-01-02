@@ -12,8 +12,9 @@ from darsh.languages import LanguageCode
 from darsh.parts import Colour, Colours, Family, Id, Part
 from library.use import PLAIN, Missing, check_fonts, check_items, check_style
 
-FORMAT = 2
-"""2 added languages, words, and text in several languages. All of it may be left out, so format 1 is still read."""
+FORMAT = 3
+"""2 added languages, words, and text in several languages. 3 added drawn shapes, badges, direction lists, the outline
+of the sheet and the reading distance. All of it may be left out, so the earlier formats are still read."""
 MOST_LAYERS = 300
 
 # Control characters would make the exported SVG unreadable.
@@ -28,6 +29,7 @@ ByLanguage = Annotated[dict[LanguageCode, Line], Field(max_length=40)]
 WordKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 """The permanent ID of a place or street, or type- or word- and a code."""
 MOST_WORDS = 2000
+PlaceId = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}-[A-Z]-[0-9]{5,9}$")]
 
 
 class LanguageChoice(Part):
@@ -105,11 +107,66 @@ class Text(LayerPart):
     size: Points
     bold: bool | None = None
     font: Family | None = None
+    sample: bool | None = None
+
+
+class Shape(LayerPart):
+    kind: Literal["shape"]
+    form: Literal["rect", "round", "circle", "triangle", "octagon", "line", "arrow"]
+    x: Millimetres
+    y: Millimetres
+    w: Size
+    h: Size
+    turn: float | None = Field(None, ge=-360, le=360)
+    tone: Id | None = None
+    hollow: bool | None = None
+    line: float | None = Field(None, gt=0, le=200)
+    sample: bool | None = None
+
+
+Short = Annotated[str, StringConstraints(max_length=12, pattern=r"^[^\x00-\x1f\x7f]*$")]
+
+
+class Badge(LayerPart):
+    kind: Literal["badge"]
+    text: Short
+    form: Literal["circle", "round"]
+    x: Millimetres
+    y: Millimetres
+    size: Size
+    tone: Id | None = None
+    sample: bool | None = None
+
+
+class Direction(Part):
+    id: Id
+    arrow: Literal["ahead", "ahead-right", "right", "back-right", "back", "back-left", "left", "ahead-left"] | None = (
+        None
+    )
+    badge: Short | None = None
+    symbol: Id | None = None
+    type: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,20}$")] | None = None
+    place: PlaceId | None = None
+    names: ByLanguage | None = None
+    minutes: int | None = Field(None, ge=1, le=600)
+    sample: bool | None = None
+
+
+class Directions(LayerPart):
+    """A list of places with arrows. A place from the register keeps its ID, so that its name stays up to date."""
+
+    kind: Literal["directions"]
+    x: Millimetres
+    y: Millimetres
+    w: Size
+    size: Points
+    rows: list[Direction] = Field(max_length=40)
+    plain: bool | None = None
 
 
 class Sheet(LayerPart):
     kind: Literal["sheet"]
-    src: Literal["here", "north", "scale", "credit", "version", "qr", "key"]
+    src: Literal["here", "north", "scale", "credit", "version", "qr", "key", "mark"]
     x: Millimetres | None = None
     y: Millimetres | None = None
     size: float | None = Field(None, ge=4, le=500)
@@ -135,7 +192,10 @@ class Frame(LayerPart):
     layers: "list[Layer]"
 
 
-Layer = Annotated[Base | Names | Locations | Elements | Text | Sheet | Group | Frame, Field(discriminator="kind")]
+Layer = Annotated[
+    Base | Names | Locations | Elements | Text | Shape | Badge | Directions | Sheet | Group | Frame,
+    Field(discriminator="kind"),
+]
 
 
 class StyleChoice(Part):
@@ -158,6 +218,8 @@ class Scene(Part):
     h: float = Field(ge=20, le=5000)
     bleed: float = Field(ge=0, le=100)
     margin: float | None = Field(None, ge=0, le=500)
+    outline: Literal["round", "circle", "triangle", "octagon", "blade-left", "blade-right"] | None = None
+    read: float | None = Field(None, gt=0, le=500)
     sign: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}-S-[0-9]{5,9}$")] | None = None
     style: StyleChoice
     adjust: dict[Id, dict[Id, Adjustment]]
@@ -211,7 +273,7 @@ def read_scene(data: Any) -> Scene:
             raise SceneError("A map frame cannot lie inside another one.")
         if isinstance(layer, Base | Names | Locations) and not frame:
             raise SceneError(f"The layer “{layer.name}” shows map data, so it belongs inside a map frame.")
-        if isinstance(layer, Sheet) and frame:
+        if isinstance(layer, Sheet | Shape | Badge | Directions) and frame:
             raise SceneError(f"The layer “{layer.name}” belongs on the sheet, outside the map frame.")
     return scene
 
@@ -238,6 +300,8 @@ def items_used(scene: Scene) -> set[str]:
     for layer, _ in walk(scene.layers):
         if isinstance(layer, Elements):
             found |= {i.item for i in layer.items}
+        elif isinstance(layer, Directions):
+            found |= {row.symbol for row in layer.rows if row.symbol}
         elif isinstance(layer, Locations) and layer.symbol and layer.symbol != PLAIN:
             found.add(layer.symbol)
     return found
@@ -256,6 +320,12 @@ def parts_used(scene: Scene) -> list[str]:
     except Missing as e:
         raise SceneError(str(e)) from None
     return sorted({scene.style.id, *items})
+
+
+def places_named(scene: Scene) -> set[str]:
+    """Places that a direction list names."""
+    lists = [layer for layer, _ in walk(scene.layers) if isinstance(layer, Directions) and not layer.hidden]
+    return {row.place for directions in lists for row in directions.rows if row.place}
 
 
 def frames(scene: Scene) -> list[Frame]:

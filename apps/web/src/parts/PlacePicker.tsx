@@ -5,7 +5,11 @@ import { namesOf } from '../languages';
 import { Names, Problem } from './ui';
 
 /** Finds a place by its name in any language, to put it in the middle of a map. */
-export function PlacePicker(p: { city: string; label: string; pick: (at: [number, number], name: string) => void }) {
+export function PlacePicker(p: {
+  city: string;
+  label: string;
+  pick: (at: [number, number], name: string, place: Place) => void;
+}) {
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   useEffect(() => {
@@ -33,7 +37,7 @@ export function PlacePicker(p: { city: string; label: string; pick: (at: [number
                 <button
                   type="button"
                   onClick={() => {
-                    p.pick(place.metres as [number, number], firstName(names) || place.uid);
+                    p.pick(place.metres as [number, number], firstName(names) || place.uid, place);
                     setTyped('');
                   }}
                 >

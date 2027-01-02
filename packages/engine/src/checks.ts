@@ -21,6 +21,8 @@ export interface Problem {
   names?: boolean;
 }
 
+/** Height of a capital letter, where 1 is the text size. */
+const CAPITAL = 0.714;
 /** A picture needs this many dots to the inch. */
 const SHARP = 300;
 /** Smaller codes only work from very close by. */
@@ -42,7 +44,7 @@ export function checkCanvas(
   scene: Scene,
   canvas: Canvas,
   data: MapData,
-  { names, words }: Omit<Drawing, 'svg'>,
+  { names, words, tight }: Omit<Drawing, 'svg'>,
 ): Problem[] {
   const stop: Problem[] = [];
   const advice: Problem[] = [];
@@ -77,6 +79,34 @@ export function checkCanvas(
       text: 'The register has no map data for this area yet.',
       layer: main.id,
     });
+  if (!main && shown.length && !sheet('mark') && !sheet('qr'))
+    stop.push({ id: 'no-mark', level: 'stop', text: 'Add the line with the sign ID and the copyright, or show it.' });
+  const mark = sheet('mark');
+  if (mark && !canvas.sign && !sheet('qr'))
+    stop.push({ id: 'no-sign', level: 'stop', text: 'Choose the sign that this is, so that its ID shows.', layer: mark.id }); // prettier-ignore
+
+  // Parts of a template that still have to be filled in (T-B).
+  for (const l of shown) {
+    const rows = l.kind === 'directions' ? l.rows.filter((d) => d.sample).length : 0;
+    if (rows)
+      stop.push({ id: `sample-${l.id}`, level: 'stop', text: `“${l.name}” still has ${several(rows, 'line')} with sample words.`, layer: l.id }); // prettier-ignore
+    if ((l.kind === 'text' || l.kind === 'badge') && l.sample)
+      stop.push({ id: `sample-${l.id}`, level: 'stop', text: `“${l.name}” still has sample words.`, layer: l.id });
+    if (l.kind === 'shape' && l.sample)
+      stop.push({
+        id: `sample-${l.id}`,
+        level: 'stop',
+        text: `Put a symbol from the library in place of “${l.name}”.`,
+        layer: l.id,
+      });
+    if (l.kind === 'directions' && !l.rows.length)
+      advice.push({ id: `empty-${l.id}`, level: 'advice', text: `“${l.name}” has no lines yet.`, layer: l.id });
+  }
+  for (const id of new Set(tight.filter((t) => t.below).map((t) => t.layer)))
+    stop.push({ id: `below-${id}`, level: 'stop', text: `“${shown.find((l) => l.id === id)?.name}” runs off the sheet. Make the text smaller, or take out a line.`, layer: id }); // prettier-ignore
+  for (const t of tight.filter((t) => !t.below))
+    advice.push({ id: `tight-${t.layer}-${t.row}`, level: 'advice', text: `“${firstName(t.names, order)}” is too long for the list. Make the list wider, the text smaller or the name shorter.`, layer: t.layer }); // prettier-ignore
+
   const qr = sheet('qr');
   if (qr?.kind === 'sheet') {
     const size = qr.size ?? QR_SIZE;
@@ -128,11 +158,23 @@ export function checkCanvas(
   const least = Math.min(...languages.map((l) => smallest(l.script)));
   const most = Math.max(...languages.map((l) => smallest(l.script)));
   // The share of a second language never takes it below its smallest size, unless the full size is below it too.
+  // Smaller text is for people who have come closer.
+  const largest = Math.max(0, ...shown.map((l) => (l.kind === 'directions' || l.kind === 'text' ? l.size : 0)));
   for (const l of shown) {
     if (l.kind === 'loc' && l.labels !== false && names.some((n) => n.layer === l.id))
       small(l, l.size ?? (l.src === 'metro' ? style.sizes.station : style.sizes.place), most);
     if (l.kind === 'names') small(l, l.size ?? style.sizes.street, most);
     if (l.kind === 'text') small(l, l.size, l.names ? least : OTHER.test(l.text) ? SMALLEST.other : SMALLEST.latin);
+    // The walking time is smaller than the names.
+    if (l.kind === 'directions')
+      small(l, Math.round(l.size * (l.rows.some((d) => d.minutes) ? 0.6 : 1) * 10) / 10, least);
+    // Capital letters have to be a 250th of the distance (T-E).
+    if (canvas.read && (l.kind === 'directions' || l.kind === 'text') && l.size === largest) {
+      const tall = (l.size * 25.4 * CAPITAL) / 72;
+      const needed = (canvas.read * 1000) / 250;
+      if (tall < needed * 0.99)
+        advice.push({ id: `far-${l.id}`, level: 'advice', text: `The capital letters of “${l.name}” are ${Math.round(tall)} mm high. People who read from ${canvas.read} m need ${Math.round(needed)} mm.`, layer: l.id }); // prettier-ignore
+    }
     if (l.kind === 'sheet' && l.src === 'key') small(l, l.size ?? KEY_SIZE, most);
   }
 
@@ -143,7 +185,7 @@ export function checkCanvas(
       id: `lacks-${n.layer}-${n.id}`, level: 'stop', layer: n.layer, name: n.id, at: n.at,
       text: `${called(n)} has no name in ${mainLanguage.name}.`,
     }); // prettier-ignore
-  const wordId = (w: (typeof words)[number]) => w.key || w.layer;
+  const wordId = (w: (typeof words)[number]) => w.key || [w.layer, w.row].filter(Boolean).join('-');
   const layerName = (id: string) => shown.find((l) => l.id === id)?.name ?? '';
   for (const w of words.filter((w) => !w.names[mainLanguage.code]?.trim()))
     stop.push({
@@ -182,7 +224,14 @@ export function checkCanvas(
     stop.push({ id: `source-${name}`, level: 'stop', text: `The data source “${name}” has no licence yet.` });
   const items = new Map<string, { item: PackItem; layer: Layer }>();
   for (const l of shown) {
-    const found = l.kind === 'element' ? l.items.map((i) => findItem(scene, i.item)) : l.kind === 'loc' ? [symbolOf(scene, canvas, l)] : []; // prettier-ignore
+    const found =
+      l.kind === 'element'
+        ? l.items.map((i) => findItem(scene, i.item))
+        : l.kind === 'directions'
+          ? l.rows.map((d) => (d.symbol ? findItem(scene, d.symbol) : undefined))
+          : l.kind === 'loc'
+            ? [symbolOf(scene, canvas, l)]
+            : [];
     for (const item of found) if (item && !items.has(item.id)) items.set(item.id, { item, layer: l });
     if (l.kind === 'element')
       l.items.forEach((i) => {

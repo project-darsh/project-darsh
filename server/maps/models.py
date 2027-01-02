@@ -137,6 +137,7 @@ class MapFill(models.Model):
     city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="+")
     box = ArrayField(models.FloatField())
     layers = ArrayField(models.CharField(max_length=20))
+    ids = ArrayField(models.CharField(max_length=16), default=list, help_text="Places whose names are asked for.")
     status = models.CharField(max_length=10, choices=Status, default=Status.WAITING)
     message = models.CharField(max_length=300, blank=True)
     data = models.BinaryField(null=True, help_text="The answer as JSON, compressed.")

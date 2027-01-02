@@ -145,8 +145,8 @@ function Editor({ store }: { store: CanvasStore }) {
   const library = useParts([doc.scene], [], true);
   const scene = useMemo(() => sceneOf(doc.name, doc.scene, lookOf(doc), library.parts), [doc, library.parts]);
   // The name is not part of the drawing, and a style must not show in the colours of another one while it loads.
-  const last = useRef<Drawing>({ svg: '', names: [], words: [] });
-  const { svg, names, words } = useMemo(
+  const last = useRef<Drawing>({ svg: '', names: [], words: [], tight: [] });
+  const { svg, names, words, tight } = useMemo(
     () => (library.ready || library.error ? (last.current = drawCanvas(scene, data, true)) : last.current),
     [
       doc.scene,
@@ -160,7 +160,7 @@ function Editor({ store }: { store: CanvasStore }) {
     ],
   );
   const problems = useMemo(
-    () => (map.data && library.ready ? checkCanvas(scene, scene.canvases[0], map.data, { names, words }) : []),
+    () => (map.data && library.ready ? checkCanvas(scene, scene.canvases[0], map.data, { names, words, tight }) : []),
     [scene, map.data, library.ready, names, words],
   );
   const chosenName = names.find((n) => nameKey(n) === nameChosen);
@@ -264,6 +264,15 @@ function Editor({ store }: { store: CanvasStore }) {
     if (open !== 'symbol') return placeItem(item);
     keepItem(item);
     const id = selection[0];
+    // The place that a template keeps for a symbol.
+    if (layer?.kind === 'shape') {
+      const at = { x: layer.x + layer.w / 2, y: layer.y + layer.h / 2, size: Math.min(layer.w, layer.h) };
+      change('Choose symbol', (s) => {
+        const spot = edit.find(s.layers, id)!;
+        spot.list[spot.index] = { id, name: item.name, kind: 'element', locked: false, hidden: false, items: [{ item: item.id, ...at }] }; // prettier-ignore
+      });
+      return setOpen(null);
+    }
     change('Change symbol', (s) => void Object.assign(edit.find(s.layers, id)!.layer, { symbol: item.id }));
     setOpen(null);
   };
@@ -492,14 +501,16 @@ function Editor({ store }: { store: CanvasStore }) {
               )
             }
             resizeFrame={(id, box) =>
-              change('Frame size', (s) =>
-                Object.assign(edit.find(s.layers, id)!.layer, {
+              change('Size', (s) => {
+                const l = edit.find(s.layers, id)!.layer;
+                const least = l.kind === 'frame' ? 20 : 1;
+                Object.assign(l, {
                   x: Math.round(box.x * 10) / 10,
                   y: Math.round(box.y * 10) / 10,
-                  w: Math.max(20, Math.round(box.w * 10) / 10),
-                  h: Math.max(20, Math.round(box.h * 10) / 10),
-                }),
-              )
+                  w: Math.max(least, Math.round(box.w * 10) / 10),
+                  h: Math.max(least, Math.round(box.h * 10) / 10),
+                });
+              })
             }
             drawFrame={newFrame}
             addText={([x, y]) => {
@@ -532,24 +543,25 @@ function Editor({ store }: { store: CanvasStore }) {
             pointer={setPointer}
           />
         )}
-        {canEdit && (open === 'elements' || (open === 'symbol' && layer?.kind === 'loc')) && (
-          <ElementPanel
-            symbolFor={open === 'symbol' ? layer?.name : undefined}
-            place={pick}
-            languages={doc.projectLanguages ?? CLASSIC}
-            setFont={(code, family) =>
-              change('Project font', (_, d) => {
-                const now = (d.projectLanguages ??= structuredClone(CLASSIC));
-                for (const l of now.list)
-                  if (l.code === code) {
-                    delete l.font;
-                    if (family) l.font = family;
-                  }
-              })
-            }
-            close={() => setOpen(null)}
-          />
-        )}
+        {canEdit &&
+          (open === 'elements' || (open === 'symbol' && (layer?.kind === 'loc' || layer?.kind === 'shape'))) && (
+            <ElementPanel
+              symbolFor={open === 'symbol' ? layer?.name : undefined}
+              place={pick}
+              languages={doc.projectLanguages ?? CLASSIC}
+              setFont={(code, family) =>
+                change('Project font', (_, d) => {
+                  const now = (d.projectLanguages ??= structuredClone(CLASSIC));
+                  for (const l of now.list)
+                    if (l.code === code) {
+                      delete l.font;
+                      if (family) l.font = family;
+                    }
+                })
+              }
+              close={() => setOpen(null)}
+            />
+          )}
         {open === 'checks' && <Checks problems={problems} show={showProblem} close={() => setOpen(null)} />}
         <SeeAsFilters />
         {map.loading && <span className="updating">Updating the map…</span>}

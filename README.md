@@ -20,6 +20,9 @@ places, stops and streets come from one shared database.
 - **Places.** Search the register in any language. Each name is approved for each language by another person.
 - **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
   itself from the register.
+- **Sign templates.** A new canvas starts from a blank sheet or from one of eleven signs, such as a direction blade or a
+  street name plate. Their sample words block publishing until they are replaced. The drawn parts are shapes, number
+  badges and direction lists, which take the names of places from the register. A sheet can be cut to another outline.
 - **Map editor.** Layers can be reordered, locked, hidden, grouped and recoloured, for one canvas or a whole project.
   Work saves by itself, one person edits a canvas at a time, and earlier versions can be brought back.
 - **Names and map tools.** Names are placed by importance. Any of them can be moved, slid along its street, given a

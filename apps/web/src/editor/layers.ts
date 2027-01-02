@@ -41,10 +41,13 @@ export function topmost(layers: Layer[], ids: string[]): string[] {
   return layers.flatMap((l) => (ids.includes(l.id) ? [l.id] : isParent(l) ? topmost(l.layers, ids) : []));
 }
 
+/** Parts of a sign that are drawn on the sheet, and never on the ground. */
+const isDrawn = (l: Layer) => l.kind === 'shape' || l.kind === 'badge' || l.kind === 'directions';
+
 /** Map data only makes sense inside a map frame, and sheet items only outside one. */
 export function fits(layer: Layer, inFrame: boolean): boolean {
   if (layer.kind === 'base' || layer.kind === 'names' || layer.kind === 'loc') return inFrame;
-  if (layer.kind === 'sheet' || layer.kind === 'frame') return !inFrame;
+  if (isDrawn(layer) || layer.kind === 'sheet' || layer.kind === 'frame') return !inFrame;
   return layer.kind === 'group' ? layer.layers.every((l) => fits(l, inFrame)) : true;
 }
 
@@ -52,14 +55,20 @@ export function fits(layer: Layer, inFrame: boolean): boolean {
 function positions(layer: Layer, move: (p: Point) => Point): void {
   if (layer.kind === 'element') for (const item of layer.items) [item.x, item.y] = move([item.x, item.y]);
   else if (layer.kind === 'group') layer.layers.forEach((l) => positions(l, move));
-  else if (layer.kind === 'text' || layer.kind === 'frame') [layer.x, layer.y] = move([layer.x, layer.y]);
+  else if ('x' in layer && layer.kind !== 'sheet') [layer.x, layer.y] = move([layer.x, layer.y]);
   else if (layer.kind === 'sheet' && layer.src !== 'here') [layer.x, layer.y] = move([layer.x ?? 0, layer.y ?? 0]);
 }
 
 export function canDrag(layer: Layer): boolean {
   if (layer.locked) return false;
   if (layer.kind === 'group') return layer.layers.some(canDrag);
-  return layer.kind === 'text' || layer.kind === 'element' || layer.kind === 'frame' || layer.kind === 'sheet';
+  return (
+    isDrawn(layer) ||
+    layer.kind === 'text' ||
+    layer.kind === 'element' ||
+    layer.kind === 'frame' ||
+    layer.kind === 'sheet'
+  );
 }
 
 const tidy = (n: number) => Math.round(n * 100) / 100;
