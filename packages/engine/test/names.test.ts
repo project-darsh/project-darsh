@@ -10,7 +10,7 @@ import {
   SIGN_ADDRESS,
   STARTER_STYLES,
 } from '../src/index.ts';
-import type { Canvas, FrameLayer, MapData, Scene } from '../src/index.ts';
+import type { Canvas, FrameLayer, MapData, Names, Scene } from '../src/index.ts';
 import { makeData, sampleScene } from '../src/sample/index.ts';
 
 const none: MapData = {
@@ -19,13 +19,12 @@ const none: MapData = {
 const place = (id: string, x: number, y: number, type = 'toilet') => ({
   id,
   type,
-  en: `Place ${id}`,
-  mr: 'जागा',
+  names: { en: `Place ${id}`, mr: 'जागा' } as Names,
   x,
   y,
 });
 const street = (id: string, lvl: 1 | 2 | 3, y: number, half = 2000) => ({
-  id, lvl, en: `Road ${id}`, mr: 'रस्ता', pts: [[-half, y], [half, y]] as [number, number][],
+  id, lvl, names: { en: `Road ${id}`, mr: 'रस्ता' }, pts: [[-half, y], [half, y]] as [number, number][],
 }); // prettier-ignore
 function start(change: (c: Canvas) => void = () => {}): Scene {
   const types = ['metro', 'toilet'].map((code) => ({ code, name: code }));
@@ -55,7 +54,10 @@ describe('placing names', () => {
     const found = names(start(), { streets: [street('small', 3, 200, 75), street('main', 1, 204, 75)] });
     expect(found.find((n) => n.id === 'main')!.state).toBe('shown');
     expect(found.find((n) => n.id === 'small')!.state).toBe('full');
-    expect(one(start(), { streets: [street('tiny', 3, 200, 30)] }, 'tiny').state).toBe('short');
+    expect(one(start(), { streets: [street('tiny', 3, 200, 12)] }, 'tiny').state).toBe('short');
+    // With room for one language only, the second one is left out.
+    const half = one(start(), { streets: [street('half', 3, 200, 30)] }, 'half');
+    expect([half.state, half.fewer]).toEqual(['shown', ['mr']]);
   });
 
   it('measures a hand position from the usual spot, whatever else moves', () => {
@@ -127,7 +129,7 @@ describe('sheet items', () => {
 describe('checks', () => {
   const check = (scene: Scene, data: Partial<MapData> = {}) => {
     const all = { ...none, ...data };
-    return checkCanvas(scene, scene.canvases[0], all, draw(scene, 'c', all).names).map((p) => `${p.level} ${p.id}`);
+    return checkCanvas(scene, scene.canvases[0], all, draw(scene, 'c', all)).map((p) => `${p.level} ${p.id}`);
   };
   it('finds nothing to stop a complete map', () => {
     const found = check(start((c) => (c.sign = 'PUN-S-00001')), { places: [place('a', 200, 200)] }); // prettier-ignore
@@ -145,9 +147,9 @@ describe('checks', () => {
       );
     });
     const found = check(scene, {
-      places: [{ ...place('a', 200, 200), mr: '' }],
+      places: [{ ...place('a', 200, 200), names: { mr: 'जागा' } }],
       unlicensed: ['Old survey'],
-      unapproved: ['a'],
+      unapproved: { mr: ['a'] },
     });
     for (const id of [
       'no-credit',
@@ -161,7 +163,7 @@ describe('checks', () => {
     ])
       // prettier-ignore
       expect(found).toContain(`stop ${id}`);
-    expect(found).toEqual(expect.arrayContaining(['advice unapproved', 'advice hidden']));
+    expect(found).toEqual(expect.arrayContaining(['advice unapproved-mr', 'advice hidden']));
   });
   it('asks for no map items on a sheet without a map', () =>
     expect(check(start((c) => (c.layers = [])))).toEqual([])); // prettier-ignore
@@ -171,10 +173,11 @@ it('asks for the ground of each map frame, and joins the answers', () => {
   const needs = mapNeeds(sampleScene().canvases[0]);
   expect(needs.length).toBe(2);
   expect(needs[0].layers).toContain('places');
-  const { credit, versionLine, types, station, ...rest } = makeData();
+  const { credit, versionLine, types, words, station, ...rest } = makeData();
   const area = {
     ...rest,
-    types: [{ code: 'stop', en: 'Bus stop', mr: 'बस थांबा' }],
+    types: [{ code: 'stop', names: { en: 'Bus stop', mr: 'बस थांबा' } }],
+    words: [],
     credits: ['A'],
     data_date: '2027-01-02',
   };

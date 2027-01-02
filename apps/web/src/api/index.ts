@@ -32,6 +32,8 @@ export type Item = S['Item'];
 export type CheckedPack = S['CheckedPack'];
 export type Font = S['Font'];
 export type GoogleFont = S['GoogleFont'];
+export type WordRow = S['WordRow'];
+export type NameChange = S['NameChange'];
 export type Parts = S['Parts'];
 export type Page<T> = { count: number; next?: string | null; previous?: string | null; results: T[] };
 

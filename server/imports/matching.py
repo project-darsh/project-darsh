@@ -6,11 +6,12 @@ from dataclasses import dataclass, field
 
 from django.contrib.gis.geos import GEOSException, GEOSGeometry
 
+from register.changes import corrected
 from register.models import PLACE_LAYERS, City, Place, Record, model_for
 from register.nearby import metric
 
 from .models import DataImport, Difference, Kind
-from .readers import ReadResult, Row
+from .readers import ReadResult, Row, first_text
 
 MOVED = 0.5  # metres. Smaller moves are rounding.
 SAME_NAME_WITHIN = 50  # metres, for a row whose ID is not known
@@ -39,20 +40,14 @@ class Result:
 def known_records(data_import: DataImport) -> list[Known]:
     model = model_for(data_import.layer, data_import.source)
     records = model.objects.filter(city=data_import.city, source=data_import.source, layer=data_import.layer)
-    if model is Place:
-        records = records.prefetch_related("names")
+    records = records.prefetch_related("names")
     out = []
     for r in records:
         if isinstance(r, Place):
-            values = {"name_en": r.name("en"), "name_mr": r.name("mr"), "type": r.type_id}
-            values |= {"priority": r.priority, "owner": r.owner, "sector": r.sector}
+            values = {"type": r.type_id, "priority": r.priority, "owner": r.owner, "sector": r.sector}
         else:
-            values = {
-                "name_en": r.name_en,
-                "name_mr": r.name_mr,
-                "level": r.level,
-                "has_footpath": r.has_footpath,
-            }
+            values = {"level": r.level, "has_footpath": r.has_footpath}
+        values |= {f"name_{code}": text for code, text in r.texts().items()}
         values["source_ref"] = r.source_ref
         out.append(Known(r, metric(getattr(r, r.geometry_field), data_import.city), values))
     return out
@@ -72,14 +67,14 @@ def compare(data_import: DataImport, read: ReadResult) -> Result:
         match = by_uid.get(row.uid) if row.uid else None
         if row.uid and not match:
             text = f"Its permanent ID, {row.uid}, is not in this source's data."
-            result.problems.append({"row": row.number, "name": row.values.get("name_en", ""), "text": text})
+            result.problems.append({"row": row.number, "name": first_text(_names(row.values)), "text": text})
             continue
         match = match or by_ref.get(row.ref)
         if match and match.record.uid not in matches:
             matches[match.record.uid] = (row, shape)
         elif match:
             text = f"It points to {match.record.uid}, which another row already uses."
-            result.problems.append({"row": row.number, "name": row.values.get("name_en", ""), "text": text})
+            result.problems.append({"row": row.number, "name": first_text(_names(row.values)), "text": text})
         else:
             left.append((row, shape))
 
@@ -88,9 +83,16 @@ def compare(data_import: DataImport, read: ReadResult) -> Result:
         matches[uid] = left[i]
         left[i] = None  # type: ignore[call-overload]
 
+    older = corrected(list(matches))
     for k in known:
         if k.record.uid in matches:
-            difference = _changes(data_import, k, *matches[k.record.uid])
+            row, shape = matches[k.record.uid]
+            # A name that was corrected here stays, even when the source still has the old one.
+            names = {n: v for n, v in row.values.items() if n.startswith("name_")}
+            for n, v in names.items():
+                if v in older.get((k.record.uid, n.removeprefix("name_")), ()):
+                    del row.values[n]
+            difference = _changes(data_import, k, row, shape)
             if difference:
                 result.differences.append(difference)
             else:
@@ -135,10 +137,19 @@ def _reach(row: Row, shape: GEOSGeometry, k: Known, layer: str) -> float:
     if layer not in PLACE_LAYERS:
         size, old = (shape.area or shape.length), (k.metric.area or k.metric.length)
         return NO_NAME_WITHIN if abs(size - old) <= 0.02 * max(size, old) else -1
-    names = [(_plain(row.values.get(n)), _plain(k.values[n])) for n in ("name_en", "name_mr")]
+    names = [(_plain(row.values.get(n)), _plain(k.values.get(n))) for n in _name_fields(row.values, k.values)]
     if any(a and a == b for a, b in names) and not any(a and b and a != b for a, b in names):
         return SAME_NAME_WITHIN
     return NO_NAME_WITHIN if not any(a for a, _ in names) else -1
+
+
+def _name_fields(*values: dict) -> list[str]:
+    """The names in any of these, each under its field: name_en, name_mr and so on."""
+    return sorted({key for v in values for key in v if key.startswith("name_")})
+
+
+def _names(values: dict) -> dict[str, str]:
+    return {key.removeprefix("name_"): text for key, text in values.items() if key.startswith("name_") and text}
 
 
 def _plain(name: str | None) -> str:
@@ -148,18 +159,15 @@ def _plain(name: str | None) -> str:
 def _changes(data_import: DataImport, k: Known, row: Row, shape: GEOSGeometry) -> Difference | None:
     changes: list[dict] = []
     values = {**row.values, **({"source_ref": row.ref} if row.ref else {})}
-    for name in ("name_en", "name_mr", *FIELDS):
+    for name in (*_name_fields(values), *FIELDS):
         # An empty cell says nothing, so it never wipes what the register knows.
         if name in values and values[name] != k.values.get(name):
             changes.append({"field": name, "before": k.values.get(name), "after": values[name]})
     move = _move(k.metric, shape)
     if move:
         changes.append(move)
-    renamed = all(
-        values.get(n) and k.values[n] and _plain(values[n]) != _plain(k.values[n])
-        for n in ("name_en", "name_mr")
-        if values.get(n) and k.values[n]
-    ) and any(c["field"] in ("name_en", "name_mr") and c["before"] for c in changes)
+    both = [n for n in _name_fields(values) if values[n] and k.values.get(n)]
+    renamed = bool(both) and all(_plain(values[n]) != _plain(k.values[n]) for n in both)
     doubtful = bool(renamed and move and move.get("metres", 0) > OTHER_PLACE)
     if k.record.retired_at:
         return _difference(data_import, Kind.RETURNED, k, row, changes, doubtful=doubtful, include=not doubtful)
@@ -201,8 +209,7 @@ def _difference(data_import, kind, k: Known, row: Row | None = None, changes=(),
         kind=kind,
         uid=k.record.uid,
         source_ref=k.record.source_ref,
-        name_en=k.values["name_en"],
-        name_mr=k.values["name_mr"],
+        names=_names(k.values),
         type=k.values.get("type") or "",
         changes=list(changes),
         values={**row.values, **({"source_ref": row.ref} if row.ref else {})} if row else {},
@@ -217,8 +224,7 @@ def _new(data_import: DataImport, row: Row, _shape: GEOSGeometry) -> Difference:
         data_import=data_import,
         kind=Kind.NEW,
         source_ref=row.ref,
-        name_en=row.values.get("name_en", ""),
-        name_mr=row.values.get("name_mr", ""),
+        names=_names(row.values),
         type=row.values.get("type", ""),
         values={**row.values, "source_ref": row.ref},
         new_geometry=row.geometry,

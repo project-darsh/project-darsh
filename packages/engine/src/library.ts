@@ -3,7 +3,8 @@
 
 import { FONTS, STARTER_STYLES } from './styles.ts';
 import type { NewCanvas } from './start.ts';
-import type { Colours, Fonts, PackItem, Scene, Style, StyleRules } from './types.ts';
+import type { LanguageSettings } from './languages.ts';
+import type { Colours, PackItem, Scene, Style, StyleRules, Words } from './types.ts';
 
 /** A style version as the server sends it. */
 export interface StyleAnswer {
@@ -42,7 +43,8 @@ export const itemFrom = (i: ItemAnswer, licence: string): PackItem => ({
 /** What the canvases of a project share. */
 export interface ProjectLook {
   colors: Colours;
-  fonts: Partial<Fonts>;
+  languages?: LanguageSettings | null;
+  words?: Words;
 }
 /** The engine wants a whole project. Darsh only ever draws one canvas of it at a time. */
 export const sceneOf = (
@@ -53,7 +55,7 @@ export const sceneOf = (
   id = 'canvas',
 ): Scene => ({
   format: 1,
-  project: { name: '', ...look },
+  project: { name: '', colors: look.colors, languages: look.languages ?? undefined, words: look.words },
   fonts: FONTS,
   styles: parts.styles.length ? parts.styles : STARTER_STYLES,
   packs: [{ id: 'library', name: 'Library', licence: '', items: parts.items }],

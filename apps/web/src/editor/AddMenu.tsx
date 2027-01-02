@@ -60,12 +60,12 @@ export function AddMenu(p: {
             {p.types.map((t) =>
               item(
                 t.code,
-                LOCATION_TYPES[t.code] ?? t.name_en,
+                LOCATION_TYPES[t.code] ?? t.name,
                 () =>
                   p.add(
                     {
                       id: newId('loc'),
-                      name: LOCATION_TYPES[t.code] ?? t.name_en,
+                      name: LOCATION_TYPES[t.code] ?? t.name,
                       kind: 'loc',
                       src: t.code,
                       locked: false,

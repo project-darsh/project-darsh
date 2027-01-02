@@ -4,3065 +4,3419 @@
  */
 
 export interface paths {
-    "/api/canvases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["canvases_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  '/api/canvases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["canvases_retrieve"];
-        put: operations["canvases_update"];
-        post?: never;
-        /** @description Takes a canvas out of its project. An admin can bring it back. */
-        delete: operations["canvases_destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['canvases_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/lock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Starts editing, or keeps the lock while the editor stays open. */
-        post: operations["canvases_lock_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['canvases_retrieve'];
+    put: operations['canvases_update'];
+    post?: never;
+    /** @description Takes a canvas out of its project. An admin can bring it back. */
+    delete: operations['canvases_destroy'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/lock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/proofs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
-        get: operations["canvases_proofs_list"];
-        put?: never;
-        /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
-        post: operations["canvases_proofs_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description Starts editing, or keeps the lock while the editor stays open. */
+    post: operations['canvases_lock_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/proofs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/proofs/{proof}/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["canvases_proofs_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
+    get: operations['canvases_proofs_list'];
+    put?: never;
+    /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
+    post: operations['canvases_proofs_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/proofs/{proof}/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/unlock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["canvases_unlock_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['canvases_proofs_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/unlock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["canvases_versions_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['canvases_unlock_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/canvases/{uid}/versions/{number}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["canvases_versions_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['canvases_versions_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/canvases/{uid}/versions/{number}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/cities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["cities_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['canvases_versions_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/cities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/fonts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Retired fonts are in the list too, because canvases may still use them. */
-        get: operations["fonts_list"];
-        put?: never;
-        /** @description Adds a font that is not on Google Fonts. */
-        post: operations["fonts_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['cities_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/fonts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/fonts/{uid}/{weight}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description An admin takes something out of the lists, or puts it back. */
-        get: operations["fonts_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description Retired fonts are in the list too, because canvases may still use them. */
+    get: operations['fonts_list'];
+    put?: never;
+    /** @description Adds a font that is not on Google Fonts. */
+    post: operations['fonts_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/fonts/{uid}/{weight}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/fonts/{uid}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        post: operations["fonts_retire_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    get: operations['fonts_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/fonts/{uid}/retire': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/fonts/google": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Searches the Google Fonts list, or copies one family to this server. */
-        get: operations["fonts_google_list"];
-        put?: never;
-        /** @description Searches the Google Fonts list, or copies one family to this server. */
-        post: operations["fonts_google_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    post: operations['fonts_retire_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/fonts/google': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/fonts/sample": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description A few letters of a Google font, to see it before adding it. The browser never talks to Google itself. */
-        get: operations["fonts_sample_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description Searches the Google Fonts list, or copies one family to this server. */
+    get: operations['fonts_google_list'];
+    put?: never;
+    /** @description Searches the Google Fonts list, or copies one family to this server. */
+    post: operations['fonts_google_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/fonts/sample': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["imports_list"];
-        put?: never;
-        post: operations["imports_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description A few letters of a Google font, to see it before adding it. The browser never talks to Google itself. */
+    get: operations['fonts_sample_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{import_id}/differences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["imports_differences_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['imports_list'];
+    put?: never;
+    post: operations['imports_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{import_id}/differences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{import_id}/differences/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["imports_differences_partial_update"];
-        trace?: never;
+    get: operations['imports_differences_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{import_id}/differences/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{import_id}/differences/{id}/map": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The old and new position with the streets around them, in metres from the middle of the small map. */
-        get: operations["imports_differences_map_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['imports_differences_partial_update'];
+    trace?: never;
+  };
+  '/api/imports/{import_id}/differences/{id}/map': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{import_id}/differences/choose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Include or leave out every change, or every change of one kind. */
-        post: operations["imports_differences_choose_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description The old and new position with the streets around them, in metres from the middle of the small map. */
+    get: operations['imports_differences_map_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{import_id}/differences/choose': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["imports_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description Include or leave out every change, or every change of one kind. */
+    post: operations['imports_differences_choose_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["imports_accept_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['imports_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["imports_cancel_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['imports_accept_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["imports_reject_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['imports_cancel_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/imports/{id}/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["imports_send_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['imports_reject_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/imports/{id}/send': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/library-parts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The styles and pack items that canvases name, with the items that the styles use. Also retired ones. */
-        get: operations["library_parts_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['imports_send_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/library-parts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/location-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["location_types_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description The styles and pack items that canvases name, with the items that the styles use. Also retired ones. */
+    get: operations['library_parts_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/location-types': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/map-data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["map_data_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['location_types_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/map-data': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description An admin takes something out of the lists, or puts it back. */
-        get: operations["packs_list"];
-        put?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        post: operations["packs_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['map_data_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/name-changes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        patch: operations["packs_partial_update"];
-        trace?: never;
+    get: operations['name_changes_list'];
+    put?: never;
+    post: operations['name_changes_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/name-changes/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs/{uid}/remove-items": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Takes items out of the newest version. They stay on the canvases that use them. */
-        post: operations["packs_remove_items_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['name_changes_accept_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/name-changes/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs/{uid}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        post: operations["packs_retire_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['name_changes_reject_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/name-changes/{id}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs/{uid}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Adds files to a pack. A file with the name of an item takes its place. */
-        post: operations["packs_versions_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['name_changes_withdraw'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/packs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/packs/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Opens the files and says what would be kept. Nothing is stored. */
-        post: operations["packs_check_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    get: operations['packs_list'];
+    put?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    post: operations['packs_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/packs/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/pictures/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["pictures_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    patch: operations['packs_partial_update'];
+    trace?: never;
+  };
+  '/api/packs/{uid}/remove-items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/places": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["places_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description Takes items out of the newest version. They stay on the canvases that use them. */
+    post: operations['packs_remove_items_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/packs/{uid}/retire': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/places/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["places_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    post: operations['packs_retire_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/packs/{uid}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/places/{uid}/nearby": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["places_nearby_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description Adds files to a pack. A file with the name of an item takes its place. */
+    post: operations['packs_versions_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/packs/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["projects_list"];
-        put?: never;
-        post: operations["projects_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** @description Opens the files and says what would be kept. Nothing is stored. */
+    post: operations['packs_check_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/pictures/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/projects/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["projects_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["projects_partial_update"];
-        trace?: never;
+    get: operations['pictures_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/places': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/projects/{uid}/canvases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["projects_canvases_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['places_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/places/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["session_retrieve"];
-        put?: never;
-        post: operations["session_create"];
-        delete: operations["session_destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['places_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/places/{uid}/nearby': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/signs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["signs_list"];
-        put?: never;
-        post: operations["signs_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['places_nearby_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/signs/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["signs_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['projects_list'];
+    put?: never;
+    post: operations['projects_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["sources_list"];
-        put?: never;
-        post: operations["sources_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['projects_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['projects_partial_update'];
+    trace?: never;
+  };
+  '/api/projects/{uid}/canvases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/sources/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["sources_partial_update"];
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['projects_canvases_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{uid}/words': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/styles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description An admin takes something out of the lists, or puts it back. */
-        get: operations["styles_list"];
-        put?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        post: operations["styles_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** @description Every word on the signs of the project, in all languages. */
+    get: operations['projects_words_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/session': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/styles/{uid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description An admin takes something out of the lists, or puts it back. */
-        get: operations["styles_retrieve"];
-        /** @description Saves a draft, or shares a new version. Versions that were shared stay as they are. */
-        put: operations["styles_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['session_retrieve'];
+    put?: never;
+    post: operations['session_create'];
+    delete: operations['session_destroy'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/styles/{uid}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description An admin takes something out of the lists, or puts it back. */
-        post: operations["styles_retire_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['signs_list'];
+    put?: never;
+    post: operations['signs_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signs/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    get: operations['signs_retrieve'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['sources_list'];
+    put?: never;
+    post: operations['sources_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sources/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['sources_partial_update'];
+    trace?: never;
+  };
+  '/api/styles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description An admin takes something out of the lists, or puts it back. */
+    get: operations['styles_list'];
+    put?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    post: operations['styles_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/styles/{uid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description An admin takes something out of the lists, or puts it back. */
+    get: operations['styles_retrieve'];
+    /** @description Saves a draft, or shares a new version. Versions that were shared stay as they are. */
+    put: operations['styles_update'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/styles/{uid}/retire': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description An admin takes something out of the lists, or puts it back. */
+    post: operations['styles_retire_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        Canvas: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            project: components["schemas"]["CanvasProject"];
-            format?: number;
-            scene: {
-                [key: string]: unknown;
-            };
-            version?: number;
-            saved_by: string;
-            /** Format: date-time */
-            saved_at?: string;
-        };
-        CanvasCard: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            version?: number;
-            scene: {
-                [key: string]: unknown;
-            };
-            saved_by: string;
-            /** Format: date-time */
-            saved_at?: string;
-        };
-        CanvasLink: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            project: string;
-        };
-        CanvasProject: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            city: string;
-            colors: {
-                [key: string]: string;
-            };
-            fonts: {
-                [key: string]: string;
-            };
-            style: {
-                id: string;
-                ver: number;
-            } | null;
-            readonly canvases: components["schemas"]["CanvasLink"][];
-        };
-        Change: {
-            field: string;
-            before?: unknown;
-            after?: unknown;
-            /** Format: double */
-            metres?: number;
-            direction?: string;
-        };
-        /**
-         * @description * `new` - New
-         *     * `changed` - Changed
-         *     * `missing` - Missing in file
-         *     * `returned` - Back in the file
-         * @enum {string}
-         */
-        ChangeKindEnum: "new" | "changed" | "missing" | "returned";
-        ChangeRequest: {
-            field: string;
-            before?: unknown;
-            after?: unknown;
-            /** Format: double */
-            metres?: number;
-            direction?: string;
-        };
-        Check: {
-            level: components["schemas"]["LevelEnum"];
-            text: string;
-        };
-        CheckedItem: {
-            name: string;
-            notes: string[];
-        };
-        CheckedPack: {
-            items: components["schemas"]["CheckedItem"][];
-            refused: components["schemas"]["Refused"][];
-        };
-        /**
-         * @description * `new` - new
-         *     * `changed` - changed
-         *     * `missing` - missing
-         *     * `returned` - returned
-         * @enum {string}
-         */
-        ChooseKindEnum: "new" | "changed" | "missing" | "returned";
-        ChooseRequest: {
-            include: boolean;
-            kind?: components["schemas"]["ChooseKindEnum"];
-        };
-        City: {
-            code: string;
-            name_en: string;
-            name_mr: string;
-            readonly centre: number[];
-        };
-        Counts: {
-            new: number;
-            changed: number;
-            missing: number;
-            returned: number;
-            included: number;
-        };
-        Difference: {
-            readonly id: number;
-            readonly kind: components["schemas"]["ChangeKindEnum"];
-            readonly uid: string;
-            readonly source_ref: string;
-            readonly name_en: string;
-            readonly name_mr: string;
-            readonly type: string;
-            readonly changes: components["schemas"]["Change"][];
-            /** @description Looks like a different place with the same ID. */
-            readonly doubtful: boolean;
-            include?: boolean;
-            readonly applied: boolean;
-        };
-        DifferenceMap: {
-            before: number[][][];
-            after: number[][][];
-            nearby: components["schemas"]["Nearby"][];
-        };
-        FilesRequest: {
-            files: string[];
-        };
-        Font: {
-            /** Permanent ID */
-            readonly uid: string;
-            family: string;
-            scripts: string[];
-            from_google?: boolean;
-            licence: string;
-            readonly has_bold: boolean;
-            added_by: string;
-            readonly retired: boolean;
-        };
-        GoogleFont: {
-            family: string;
-            readonly scripts: string[];
-            readonly licence: string;
-        };
-        GoogleFontRequest: {
-            family: string;
-        };
-        Import: {
-            readonly id: number;
-            city: string;
-            source: components["schemas"]["Source"];
-            layer: components["schemas"]["LayerEnum"];
-            /**
-             * Date of the data
-             * Format: date
-             */
-            data_date: string;
-            file_name: string;
-            status?: components["schemas"]["ImportStatusEnum"];
-            /** @description What went wrong, or why it was rejected. */
-            message?: string;
-            records?: number;
-            unchanged?: number;
-            /** @description The column that holds the source's own IDs. */
-            matched_by?: string;
-            /** @description Rows that were left out, and why. */
-            problems?: unknown;
-            problem_count?: number;
-            uploaded_by: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            decided_by?: string | null;
-            /** Format: date-time */
-            decided_at?: string | null;
-            readonly counts: components["schemas"]["Counts"];
-            readonly may_edit: boolean;
-            readonly may_decide: boolean;
-        };
-        /**
-         * @description * `reading` - Reading the file
-         *     * `failed` - Could not be read
-         *     * `ready` - Ready to check
-         *     * `sent` - Waiting for approval
-         *     * `applying` - Updating the register
-         *     * `accepted` - Accepted
-         *     * `rejected` - Rejected
-         *     * `cancelled` - Cancelled
-         * @enum {string}
-         */
-        ImportStatusEnum: "reading" | "failed" | "ready" | "sent" | "applying" | "accepted" | "rejected" | "cancelled";
-        Item: {
-            id: string;
-            name: string;
-            vb: number[];
-            readonly svg: string;
-            one_colour: boolean;
-            /** @description It is a picture made of dots, sharp up to a certain size. */
-            readonly png: boolean;
-        };
-        ItemsRequest: {
-            remove: string[];
-        };
-        /**
-         * @description * `en` - English
-         *     * `mr` - Marathi
-         * @enum {string}
-         */
-        LanguageEnum: "en" | "mr";
-        /**
-         * @description * `places` - Places
-         *     * `stops` - Bus stops
-         *     * `streets` - Streets
-         *     * `buildings` - Buildings
-         *     * `parks` - Parks
-         *     * `water` - Water
-         *     * `metro` - Metro line
-         * @enum {string}
-         */
-        LayerEnum: "places" | "stops" | "streets" | "buildings" | "parks" | "water" | "metro";
-        /**
-         * @description * `stop` - stop
-         *     * `advice` - advice
-         * @enum {string}
-         */
-        LevelEnum: "stop" | "advice";
-        LocationType: {
-            code: string;
-            name_en: string;
-            name_mr: string;
-        };
-        Lock: {
-            /** @description Empty when someone else is editing. */
-            token: string;
-            version: number;
-            /** @description Who else is editing. */
-            held_by: string | null;
-            /** @description The other editor is you, in another window. */
-            mine: boolean;
-        };
-        LockRequestRequest: {
-            token?: string;
-            /**
-             * @description Take it from your own other window.
-             * @default false
-             */
-            take_over: boolean;
-        };
-        MapData: {
-            streets: components["schemas"]["MapStreet"][];
-            buildings: number[][][];
-            parks: components["schemas"]["MapPark"][];
-            waterLines: number[][][];
-            waterAreas: number[][][];
-            metroLines: number[][][];
-            places: components["schemas"]["MapPlace"][];
-            /** @description What each location type is called in the key. */
-            types: components["schemas"]["MapType"][];
-            /** @description Places with a name to approve. */
-            unapproved: string[];
-            /** @description Sources without a licence. */
-            unlicensed: string[];
-            credits: string[];
-            /** Format: date */
-            data_date: string | null;
-        };
-        MapPark: {
-            id: string;
-            rings: number[][][];
-        };
-        MapPlace: {
-            id: string;
-            type: string;
-            en: string;
-            mr: string;
-            /** Format: double */
-            x: number;
-            /** Format: double */
-            y: number;
-        };
-        MapStreet: {
-            id: string;
-            lvl: number;
-            en: string;
-            mr: string;
-            pts: number[][];
-        };
-        MapType: {
-            code: string;
-            en: string;
-            mr: string;
-        };
-        Nearby: {
-            uid: string;
-            layer: string;
-            type: string | null;
-            level: number | null;
-            name_en: string;
-            name_mr: string;
-            lines: number[][][];
-        };
-        NewCanvasRequest: {
-            name: string;
-            scene: {
-                [key: string]: unknown;
-            };
-        };
-        NewFontRequest: {
-            /** Format: binary */
-            regular: string;
-            /** Format: binary */
-            bold?: string;
-            licence: string;
-            /**
-             * Format: binary
-             * @description The licence itself, or the letter that gives permission.
-             */
-            proof: string;
-        };
-        NewPackRequest: {
-            name: string;
-            owner: string;
-            /** @default  */
-            source: string;
-            /** @default  */
-            licence: string;
-            files: string[];
-        };
-        Pack: {
-            uid: string;
-            name: string;
-            owner: string;
-            source: string;
-            licence: string;
-            added_by: string;
-            may_change: boolean;
-            retired: boolean;
-            version: number;
-            /** @description How many canvases use one of its items. */
-            uses: number;
-            items: components["schemas"]["Item"][];
-        };
-        PaginatedCanvasLinkList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["CanvasLink"][];
-        };
-        PaginatedDifferenceList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Difference"][];
-        };
-        PaginatedImportList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Import"][];
-        };
-        PaginatedPlaceList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Place"][];
-        };
-        PaginatedProjectList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Project"][];
-        };
-        PaginatedSignList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Sign"][];
-        };
-        PartItem: {
-            id: string;
-            name: string;
-            vb: number[];
-            readonly svg: string;
-            one_colour: boolean;
-            /** @description It is a picture made of dots, sharp up to a certain size. */
-            readonly png: boolean;
-            pack: string;
-            licence: string;
-            /** @description The item that took its place in the pack. */
-            newer: string | null;
-        };
-        PartStyle: {
-            id: string;
-            number: number;
-            name: string;
-            /** @description When to use this style. */
-            note?: string;
-            rules: {
-                [key: string]: unknown;
-            };
-            readonly shared: boolean;
-            saved_by: string;
-            /** Format: date-time */
-            readonly saved_at: string;
-            /** @description The number of the newest shared version. */
-            readonly newest: number;
-        };
-        Parts: {
-            styles: components["schemas"]["PartStyle"][];
-            items: components["schemas"]["PartItem"][];
-        };
-        PatchedDifferenceRequest: {
-            include?: boolean;
-        };
-        PatchedPackDetailsRequest: {
-            name?: string;
-            owner?: string;
-            /** @default  */
-            source: string;
-            /** @default  */
-            licence: string;
-        };
-        PatchedProjectChangeRequest: {
-            name?: string;
-            /** @description Only the colours that change. null goes back to the style. */
-            colors?: {
-                [key: string]: string | null;
-            };
-            /** @description Only the fonts that change. null goes back to the style. */
-            fonts?: {
-                [key: string]: string | null;
-            };
-            /** @description For new canvases. null means Light. */
-            style?: {
-                id: string;
-                ver: number;
-            } | null;
-        };
-        PatchedSourceRequest: {
-            name?: string;
-            publisher?: string;
-            /** @description Without one, the data works in drafts only. */
-            licence?: string;
-            licence_url?: string;
-            /** @description Printed on every map that uses this source. */
-            credit?: string;
-            /**
-             * From OpenStreetMap
-             * @description Kept in separate tables, because its licence has share-alike duties.
-             */
-            open_map_data?: boolean;
-        };
-        Person: {
-            readonly id: number;
-            name: string;
-            /** Format: email */
-            email: string;
-            role?: components["schemas"]["RoleEnum"];
-            readonly can_edit: boolean;
-            readonly can_approve: boolean;
-        };
-        Place: {
-            /** Permanent ID */
-            readonly uid: string;
-            city: string;
-            type: components["schemas"]["LocationType"];
-            names: components["schemas"]["PlaceName"][];
-            /** @description 1 shows on every map, 5 only on the closest. */
-            priority?: number;
-            owner?: string;
-            sector?: string;
-            source: components["schemas"]["Source"];
-            /** ID in the source */
-            source_ref?: string;
-            /**
-             * Date of the data
-             * Format: date
-             */
-            data_date: string;
-            /** Format: date */
-            last_verified?: string | null;
-            version?: number;
-            /** Format: double */
-            longitude: number;
-            /** Format: double */
-            latitude: number;
-            readonly metres: number[];
-            readonly retired: boolean;
-        };
-        PlaceName: {
-            language: components["schemas"]["LanguageEnum"];
-            text: string;
-            readonly approved: boolean;
-        };
-        Project: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            city: string;
-            readonly canvas_count: number;
-            readonly created_by: string;
-            /** Format: date-time */
-            readonly created_at: string;
-        };
-        ProjectDetail: {
-            /** Permanent ID */
-            readonly uid: string;
-            name: string;
-            city: string;
-            readonly canvas_count: number;
-            readonly created_by: string;
-            /** Format: date-time */
-            readonly created_at: string;
-            colors: {
-                [key: string]: string;
-            };
-            fonts: {
-                [key: string]: string;
-            };
-            style: {
-                id: string;
-                ver: number;
-            } | null;
-            canvases: components["schemas"]["CanvasCard"][];
-        };
-        ProjectRequest: {
-            name: string;
-            city: string;
-        };
-        Proof: {
-            readonly id: number;
-            /** @description The canvas version that it shows. */
-            number: number;
-            name: string;
-            status?: components["schemas"]["ProofStatusEnum"];
-            step?: string;
-            /** @description Why it failed. */
-            message?: string;
-            checks: components["schemas"]["Check"][];
-            warnings: string[];
-            made_by: string;
-            /** Format: date-time */
-            readonly made_at: string;
-        };
-        /**
-         * @description * `waiting` - Waiting
-         *     * `making` - Being made
-         *     * `ready` - Ready
-         *     * `failed` - Failed
-         * @enum {string}
-         */
-        ProofStatusEnum: "waiting" | "making" | "ready" | "failed";
-        Refused: {
-            file: string;
-            reason: string;
-        };
-        RejectRequest: {
-            comment: string;
-        };
-        RetireRequest: {
-            retired: boolean;
-        };
-        /**
-         * @description * `editor` - Editor
-         *     * `approver` - Approver
-         *     * `admin` - Admin
-         * @enum {string}
-         */
-        RoleEnum: "editor" | "approver" | "admin";
-        SaveRequest: {
-            token: string;
-            /** @description The version these changes started from. */
-            version: number;
-            name: string;
-            scene: {
-                [key: string]: unknown;
-            };
-            /**
-             * @description Keep the last version as its own entry.
-             * @default false
-             */
-            separate: boolean;
-        };
-        SaveStyleRequest: {
-            name: string;
-            /** @default  */
-            note: string;
-            rules: {
-                [key: string]: unknown;
-            };
-            /** @default false */
-            share: boolean;
-        };
-        Saved: {
-            version: number;
-            /** Format: date-time */
-            saved_at: string;
-        };
-        Session: {
-            user: components["schemas"]["Person"] | null;
-        };
-        Sign: {
-            /** Permanent ID */
-            readonly uid: string;
-            city: string;
-            /** @description Where it stands, such as Exit 1, street level. */
-            name: string;
-            /** Format: date-time */
-            readonly added_at: string;
-        };
-        SignInRequest: {
-            /** Format: email */
-            email: string;
-            password: string;
-        };
-        SignRequest: {
-            city: string;
-            /** @description Where it stands, such as Exit 1, street level. */
-            name: string;
-            /** @description East and north, in the metres that map frames use. */
-            metres?: number[];
-        };
-        Source: {
-            readonly id: number;
-            name: string;
-            publisher?: string;
-            /** @description Without one, the data works in drafts only. */
-            licence?: string;
-            licence_url?: string;
-            /** @description Printed on every map that uses this source. */
-            credit?: string;
-            /**
-             * From OpenStreetMap
-             * @description Kept in separate tables, because its licence has share-alike duties.
-             */
-            open_map_data?: boolean;
-            /**
-             * CDSA's own data
-             * @description Editors may then accept imports of it too, and people their own. Only an admin sets this.
-             */
-            readonly from_cdsa: boolean;
-        };
-        SourceRequest: {
-            name: string;
-            publisher?: string;
-            /** @description Without one, the data works in drafts only. */
-            licence?: string;
-            licence_url?: string;
-            /** @description Printed on every map that uses this source. */
-            credit?: string;
-            /**
-             * From OpenStreetMap
-             * @description Kept in separate tables, because its licence has share-alike duties.
-             */
-            open_map_data?: boolean;
-        };
-        Style: {
-            uid: string;
-            made_by: string;
-            may_change: boolean;
-            retired: boolean;
-            /** @description How many canvases use it. */
-            uses: number;
-            /** @description What everyone can use. */
-            shared: components["schemas"]["StyleVersion"] | null;
-            /** @description Your own changes that are not shared yet. */
-            draft: components["schemas"]["StyleVersion"] | null;
-        };
-        StyleVersion: {
-            id: string;
-            number: number;
-            name: string;
-            /** @description When to use this style. */
-            note?: string;
-            rules: {
-                [key: string]: unknown;
-            };
-            readonly shared: boolean;
-            saved_by: string;
-            /** Format: date-time */
-            readonly saved_at: string;
-        };
-        UploadRequest: {
-            /** Format: binary */
-            file: string;
-            city: string;
-            source: number;
-            layer: components["schemas"]["LayerEnum"];
-            /**
-             * Date of the data
-             * Format: date
-             */
-            data_date: string;
-        };
-        Version: {
-            /** @description The canvas version that this entry holds. */
-            number: number;
-            name: string;
-            saved_by: string;
-            /** Format: date-time */
-            saved_at: string;
-        };
-        VersionScene: {
-            /** @description The canvas version that this entry holds. */
-            number: number;
-            name: string;
-            saved_by: string;
-            /** Format: date-time */
-            saved_at: string;
-            format: number;
-            scene: {
-                [key: string]: unknown;
-            };
-        };
+  schemas: {
+    Canvas: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      project: components['schemas']['CanvasProject'];
+      format?: number;
+      scene: {
+        [key: string]: unknown;
+      };
+      version?: number;
+      saved_by: string;
+      /** Format: date-time */
+      saved_at?: string;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    CanvasCard: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      version?: number;
+      scene: {
+        [key: string]: unknown;
+      };
+      saved_by: string;
+      /** Format: date-time */
+      saved_at?: string;
+    };
+    CanvasLink: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      project: string;
+    };
+    CanvasProject: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      city: string;
+      colors: {
+        [key: string]: string;
+      };
+      languages: {
+        list: {
+          code: string;
+          size?: number;
+          font?: string;
+        }[];
+        streets?: number;
+        /** @enum {string} */
+        digits?: 'own';
+      } | null;
+      words: {
+        [key: string]: {
+          [key: string]: string;
+        };
+      };
+      style: {
+        id: string;
+        ver: number;
+      } | null;
+      readonly canvases: components['schemas']['CanvasLink'][];
+    };
+    CanvasWords: {
+      uid: string;
+      name: string;
+      /** @description What this canvas says instead. */
+      words: {
+        [key: string]: string;
+      };
+    };
+    Change: {
+      field: string;
+      before?: unknown;
+      after?: unknown;
+      /** Format: double */
+      metres?: number;
+      direction?: string;
+    };
+    /**
+     * @description * `new` - New
+     *     * `changed` - Changed
+     *     * `missing` - Missing in file
+     *     * `returned` - Back in the file
+     * @enum {string}
+     */
+    ChangeKindEnum: 'new' | 'changed' | 'missing' | 'returned';
+    ChangeRequest: {
+      field: string;
+      before?: unknown;
+      after?: unknown;
+      /** Format: double */
+      metres?: number;
+      direction?: string;
+    };
+    Check: {
+      level: components['schemas']['LevelEnum'];
+      text: string;
+    };
+    CheckedItem: {
+      name: string;
+      notes: string[];
+    };
+    CheckedPack: {
+      items: components['schemas']['CheckedItem'][];
+      refused: components['schemas']['Refused'][];
+    };
+    /**
+     * @description * `new` - new
+     *     * `changed` - changed
+     *     * `missing` - missing
+     *     * `returned` - returned
+     * @enum {string}
+     */
+    ChooseKindEnum: 'new' | 'changed' | 'missing' | 'returned';
+    ChooseRequest: {
+      include: boolean;
+      kind?: components['schemas']['ChooseKindEnum'];
+    };
+    City: {
+      code: string;
+      readonly name: string;
+      readonly names: {
+        [key: string]: string;
+      };
+      languages: string[];
+      readonly centre: number[];
+    };
+    Counts: {
+      new: number;
+      changed: number;
+      missing: number;
+      returned: number;
+      included: number;
+    };
+    Difference: {
+      readonly id: number;
+      readonly kind: components['schemas']['ChangeKindEnum'];
+      readonly uid: string;
+      readonly source_ref: string;
+      readonly names: {
+        [key: string]: string;
+      };
+      readonly type: string;
+      readonly changes: components['schemas']['Change'][];
+      /** @description Looks like a different place with the same ID. */
+      readonly doubtful: boolean;
+      include?: boolean;
+      readonly applied: boolean;
+    };
+    DifferenceMap: {
+      before: number[][][];
+      after: number[][][];
+      nearby: components['schemas']['Nearby'][];
+    };
+    FilesRequest: {
+      files: string[];
+    };
+    Font: {
+      /** Permanent ID */
+      readonly uid: string;
+      family: string;
+      scripts: string[];
+      from_google?: boolean;
+      licence: string;
+      readonly has_bold: boolean;
+      added_by: string;
+      readonly retired: boolean;
+    };
+    GoogleFont: {
+      family: string;
+      readonly scripts: string[];
+      readonly licence: string;
+    };
+    GoogleFontRequest: {
+      family: string;
+    };
+    Import: {
+      readonly id: number;
+      city: string;
+      source: components['schemas']['Source'];
+      layer: components['schemas']['LayerEnum'];
+      /**
+       * Date of the data
+       * Format: date
+       */
+      data_date: string;
+      file_name: string;
+      status?: components['schemas']['ImportStatusEnum'];
+      /** @description What went wrong, or why it was rejected. */
+      message?: string;
+      records?: number;
+      unchanged?: number;
+      /** @description The column that holds the source's own IDs. */
+      matched_by?: string;
+      name_columns: {
+        [key: string]: string[];
+      };
+      /** @description Rows that were left out, and why. */
+      problems?: unknown;
+      problem_count?: number;
+      uploaded_by: string;
+      /** Format: date-time */
+      readonly created_at: string;
+      decided_by?: string | null;
+      /** Format: date-time */
+      decided_at?: string | null;
+      readonly counts: components['schemas']['Counts'];
+      readonly may_edit: boolean;
+      readonly may_decide: boolean;
+    };
+    /**
+     * @description * `reading` - Reading the file
+     *     * `failed` - Could not be read
+     *     * `ready` - Ready to check
+     *     * `sent` - Waiting for approval
+     *     * `applying` - Updating the register
+     *     * `accepted` - Accepted
+     *     * `rejected` - Rejected
+     *     * `cancelled` - Cancelled
+     * @enum {string}
+     */
+    ImportStatusEnum: 'reading' | 'failed' | 'ready' | 'sent' | 'applying' | 'accepted' | 'rejected' | 'cancelled';
+    Item: {
+      id: string;
+      name: string;
+      vb: number[];
+      readonly svg: string;
+      one_colour: boolean;
+      /** @description It is a picture made of dots, sharp up to a certain size. */
+      readonly png: boolean;
+    };
+    ItemsRequest: {
+      remove: string[];
+    };
+    /**
+     * @description * `places` - Places
+     *     * `stops` - Bus stops
+     *     * `streets` - Streets
+     *     * `buildings` - Buildings
+     *     * `parks` - Parks
+     *     * `water` - Water
+     *     * `metro` - Metro line
+     * @enum {string}
+     */
+    LayerEnum: 'places' | 'stops' | 'streets' | 'buildings' | 'parks' | 'water' | 'metro';
+    /**
+     * @description * `stop` - stop
+     *     * `advice` - advice
+     * @enum {string}
+     */
+    LevelEnum: 'stop' | 'advice';
+    LocationType: {
+      code: string;
+      readonly name: string;
+      readonly names: {
+        [key: string]: string;
+      };
+    };
+    Lock: {
+      /** @description Empty when someone else is editing. */
+      token: string;
+      version: number;
+      /** @description Who else is editing. */
+      held_by: string | null;
+      /** @description The other editor is you, in another window. */
+      mine: boolean;
+    };
+    LockRequestRequest: {
+      token?: string;
+      /**
+       * @description Take it from your own other window.
+       * @default false
+       */
+      take_over: boolean;
+    };
+    MapData: {
+      streets: components['schemas']['MapStreet'][];
+      buildings: number[][][];
+      parks: components['schemas']['MapPark'][];
+      waterLines: number[][][];
+      waterAreas: number[][][];
+      metroLines: number[][][];
+      places: components['schemas']['MapPlace'][];
+      /** @description What each location type is called in the key. */
+      types: components['schemas']['MapType'][];
+      /** @description Places with a name to approve. */
+      unapproved: string[];
+      /** @description Sources without a licence. */
+      unlicensed: string[];
+      credits: string[];
+      /** Format: date */
+      data_date: string | null;
+    };
+    MapPark: {
+      id: string;
+      rings: number[][][];
+    };
+    MapPlace: {
+      id: string;
+      type: string;
+      en: string;
+      mr: string;
+      /** Format: double */
+      x: number;
+      /** Format: double */
+      y: number;
+    };
+    MapStreet: {
+      id: string;
+      lvl: number;
+      en: string;
+      mr: string;
+      pts: number[][];
+    };
+    MapType: {
+      code: string;
+      en: string;
+      mr: string;
+    };
+    NameChange: {
+      readonly id: number;
+      readonly keys: string[];
+      /** @description What it was called, for the list. */
+      readonly label: string;
+      language: string;
+      readonly before: string;
+      text: string;
+      readonly status: components['schemas']['NameChangeStatusEnum'];
+      /** @description Why it was rejected. */
+      readonly comment: string;
+      readonly made_by: string;
+      /** Format: date-time */
+      readonly made_at: string;
+      readonly decided_by: string | null;
+      /** Format: date-time */
+      readonly decided_at: string | null;
+      readonly may_decide: boolean;
+      readonly may_withdraw: boolean;
+    };
+    NameChangeRequest: {
+      key: string;
+      language: string;
+      text: string;
+    };
+    /**
+     * @description * `waiting` - Waiting for approval
+     *     * `accepted` - Accepted
+     *     * `rejected` - Rejected
+     *     * `withdrawn` - Withdrawn
+     * @enum {string}
+     */
+    NameChangeStatusEnum: 'waiting' | 'accepted' | 'rejected' | 'withdrawn';
+    Nearby: {
+      uid: string;
+      layer: string;
+      type: string | null;
+      level: number | null;
+      name: string;
+      lines: number[][][];
+    };
+    NewCanvasRequest: {
+      name: string;
+      scene: {
+        [key: string]: unknown;
+      };
+    };
+    NewFontRequest: {
+      /** Format: binary */
+      regular: string;
+      /** Format: binary */
+      bold?: string;
+      licence: string;
+      /**
+       * Format: binary
+       * @description The licence itself, or the letter that gives permission.
+       */
+      proof: string;
+    };
+    NewPackRequest: {
+      name: string;
+      owner: string;
+      /** @default  */
+      source: string;
+      /** @default  */
+      licence: string;
+      files: string[];
+    };
+    Pack: {
+      uid: string;
+      name: string;
+      owner: string;
+      source: string;
+      licence: string;
+      added_by: string;
+      may_change: boolean;
+      retired: boolean;
+      version: number;
+      /** @description How many canvases use one of its items. */
+      uses: number;
+      items: components['schemas']['Item'][];
+    };
+    PaginatedCanvasLinkList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['CanvasLink'][];
+    };
+    PaginatedDifferenceList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['Difference'][];
+    };
+    PaginatedImportList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['Import'][];
+    };
+    PaginatedNameChangeList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['NameChange'][];
+    };
+    PaginatedPlaceList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['Place'][];
+    };
+    PaginatedProjectList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['Project'][];
+    };
+    PaginatedSignList: {
+      /** @example 123 */
+      count: number;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=4
+       */
+      next?: string | null;
+      /**
+       * Format: uri
+       * @example http://api.example.org/accounts/?page=2
+       */
+      previous?: string | null;
+      results: components['schemas']['Sign'][];
+    };
+    PartItem: {
+      id: string;
+      name: string;
+      vb: number[];
+      readonly svg: string;
+      one_colour: boolean;
+      /** @description It is a picture made of dots, sharp up to a certain size. */
+      readonly png: boolean;
+      pack: string;
+      licence: string;
+      /** @description The item that took its place in the pack. */
+      newer: string | null;
+    };
+    PartStyle: {
+      id: string;
+      number: number;
+      name: string;
+      /** @description When to use this style. */
+      note?: string;
+      rules: {
+        [key: string]: unknown;
+      };
+      readonly shared: boolean;
+      saved_by: string;
+      /** Format: date-time */
+      readonly saved_at: string;
+      /** @description The number of the newest shared version. */
+      readonly newest: number;
+    };
+    Parts: {
+      styles: components['schemas']['PartStyle'][];
+      items: components['schemas']['PartItem'][];
+    };
+    PatchedDifferenceRequest: {
+      include?: boolean;
+    };
+    PatchedPackDetailsRequest: {
+      name?: string;
+      owner?: string;
+      /** @default  */
+      source: string;
+      /** @default  */
+      licence: string;
+    };
+    PatchedProjectChangeRequest: {
+      name?: string;
+      /** @description Only the colours that change. null goes back to the style. */
+      colors?: {
+        [key: string]: string | null;
+      };
+      /** @description All languages of the project, in their order. */
+      languages?: {
+        list: {
+          code: string;
+          size?: number;
+          font?: string;
+        }[];
+        streets?: number;
+        /** @enum {string} */
+        digits?: 'own';
+      } | null;
+      /** @description Only the words that change. null goes back to the register. */
+      words?: {
+        [key: string]: {
+          [key: string]: string | null;
+        } | null;
+      };
+      /** @description For new canvases. null means Light. */
+      style?: {
+        id: string;
+        ver: number;
+      } | null;
+    };
+    PatchedSourceRequest: {
+      name?: string;
+      publisher?: string;
+      /** @description Without one, the data works in drafts only. */
+      licence?: string;
+      licence_url?: string;
+      /** @description Printed on every map that uses this source. */
+      credit?: string;
+      /**
+       * From OpenStreetMap
+       * @description Kept in separate tables, because its licence has share-alike duties.
+       */
+      open_map_data?: boolean;
+    };
+    Person: {
+      readonly id: number;
+      name: string;
+      /** Format: email */
+      email: string;
+      role?: components['schemas']['RoleEnum'];
+      readonly can_edit: boolean;
+      readonly can_approve: boolean;
+    };
+    Place: {
+      /** Permanent ID */
+      readonly uid: string;
+      city: string;
+      type: components['schemas']['LocationType'];
+      names: components['schemas']['PlaceName'][];
+      /** @description 1 shows on every map, 5 only on the closest. */
+      priority?: number;
+      owner?: string;
+      sector?: string;
+      source: components['schemas']['Source'];
+      /** ID in the source */
+      source_ref?: string;
+      /**
+       * Date of the data
+       * Format: date
+       */
+      data_date: string;
+      /** Format: date */
+      last_verified?: string | null;
+      version?: number;
+      /** Format: double */
+      longitude: number;
+      /** Format: double */
+      latitude: number;
+      readonly metres: number[];
+      readonly retired: boolean;
+    };
+    PlaceName: {
+      language: string;
+      text: string;
+      readonly approved: boolean;
+    };
+    Project: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      city: string;
+      readonly canvas_count: number;
+      readonly created_by: string;
+      /** Format: date-time */
+      readonly created_at: string;
+    };
+    ProjectDetail: {
+      /** Permanent ID */
+      readonly uid: string;
+      name: string;
+      city: string;
+      readonly canvas_count: number;
+      readonly created_by: string;
+      /** Format: date-time */
+      readonly created_at: string;
+      colors: {
+        [key: string]: string;
+      };
+      languages: {
+        list: {
+          code: string;
+          size?: number;
+          font?: string;
+        }[];
+        streets?: number;
+        /** @enum {string} */
+        digits?: 'own';
+      } | null;
+      words: {
+        [key: string]: {
+          [key: string]: string;
+        };
+      };
+      style: {
+        id: string;
+        ver: number;
+      } | null;
+      canvases: components['schemas']['CanvasCard'][];
+    };
+    ProjectRequest: {
+      name: string;
+      city: string;
+    };
+    Proof: {
+      readonly id: number;
+      /** @description The canvas version that it shows. */
+      number: number;
+      name: string;
+      status?: components['schemas']['ProofStatusEnum'];
+      step?: string;
+      /** @description Why it failed. */
+      message?: string;
+      checks: components['schemas']['Check'][];
+      warnings: string[];
+      made_by: string;
+      /** Format: date-time */
+      readonly made_at: string;
+    };
+    /**
+     * @description * `waiting` - Waiting
+     *     * `making` - Being made
+     *     * `ready` - Ready
+     *     * `failed` - Failed
+     * @enum {string}
+     */
+    ProofStatusEnum: 'waiting' | 'making' | 'ready' | 'failed';
+    RefuseRequest: {
+      comment: string;
+    };
+    Refused: {
+      file: string;
+      reason: string;
+    };
+    RejectRequest: {
+      comment: string;
+    };
+    RetireRequest: {
+      retired: boolean;
+    };
+    /**
+     * @description * `editor` - Editor
+     *     * `approver` - Approver
+     *     * `admin` - Admin
+     * @enum {string}
+     */
+    RoleEnum: 'editor' | 'approver' | 'admin';
+    SaveRequest: {
+      token: string;
+      /** @description The version these changes started from. */
+      version: number;
+      name: string;
+      scene: {
+        [key: string]: unknown;
+      };
+      /**
+       * @description Keep the last version as its own entry.
+       * @default false
+       */
+      separate: boolean;
+    };
+    SaveStyleRequest: {
+      name: string;
+      /** @default  */
+      note: string;
+      rules: {
+        [key: string]: unknown;
+      };
+      /** @default false */
+      share: boolean;
+    };
+    Saved: {
+      version: number;
+      /** Format: date-time */
+      saved_at: string;
+    };
+    Session: {
+      user: components['schemas']['Person'] | null;
+    };
+    Sign: {
+      /** Permanent ID */
+      readonly uid: string;
+      city: string;
+      /** @description Where it stands, such as Exit 1, street level. */
+      name: string;
+      /** Format: date-time */
+      readonly added_at: string;
+    };
+    SignInRequest: {
+      /** Format: email */
+      email: string;
+      password: string;
+    };
+    SignRequest: {
+      city: string;
+      /** @description Where it stands, such as Exit 1, street level. */
+      name: string;
+      /** @description East and north, in the metres that map frames use. */
+      metres?: number[];
+    };
+    Source: {
+      readonly id: number;
+      name: string;
+      publisher?: string;
+      /** @description Without one, the data works in drafts only. */
+      licence?: string;
+      licence_url?: string;
+      /** @description Printed on every map that uses this source. */
+      credit?: string;
+      /**
+       * From OpenStreetMap
+       * @description Kept in separate tables, because its licence has share-alike duties.
+       */
+      open_map_data?: boolean;
+      /**
+       * CDSA's own data
+       * @description Editors may then accept imports of it too, and people their own. Only an admin sets this.
+       */
+      readonly from_cdsa: boolean;
+    };
+    SourceRequest: {
+      name: string;
+      publisher?: string;
+      /** @description Without one, the data works in drafts only. */
+      licence?: string;
+      licence_url?: string;
+      /** @description Printed on every map that uses this source. */
+      credit?: string;
+      /**
+       * From OpenStreetMap
+       * @description Kept in separate tables, because its licence has share-alike duties.
+       */
+      open_map_data?: boolean;
+    };
+    Style: {
+      uid: string;
+      made_by: string;
+      may_change: boolean;
+      retired: boolean;
+      /** @description How many canvases use it. */
+      uses: number;
+      /** @description What everyone can use. */
+      shared: components['schemas']['StyleVersion'] | null;
+      /** @description Your own changes that are not shared yet. */
+      draft: components['schemas']['StyleVersion'] | null;
+    };
+    StyleVersion: {
+      id: string;
+      number: number;
+      name: string;
+      /** @description When to use this style. */
+      note?: string;
+      rules: {
+        [key: string]: unknown;
+      };
+      readonly shared: boolean;
+      saved_by: string;
+      /** Format: date-time */
+      readonly saved_at: string;
+    };
+    UploadRequest: {
+      /** Format: binary */
+      file: string;
+      city: string;
+      source: number;
+      layer: components['schemas']['LayerEnum'];
+      /**
+       * Date of the data
+       * Format: date
+       */
+      data_date: string;
+    };
+    Version: {
+      /** @description The canvas version that this entry holds. */
+      number: number;
+      name: string;
+      saved_by: string;
+      /** Format: date-time */
+      saved_at: string;
+    };
+    VersionScene: {
+      /** @description The canvas version that this entry holds. */
+      number: number;
+      name: string;
+      saved_by: string;
+      /** Format: date-time */
+      saved_at: string;
+      format: number;
+      scene: {
+        [key: string]: unknown;
+      };
+    };
+    /** @description One name or word, with everything that is known about it in each language. */
+    WordRow: {
+      kind: components['schemas']['WordRowKindEnum'];
+      keys: string[];
+      label: string;
+      note: string;
+      /** @description What the register says. */
+      names: {
+        [key: string]: string;
+      };
+      unapproved: string[];
+      /** @description What this project says instead. */
+      changed: {
+        [key: string]: string;
+      };
+      /** @description Proposed for everyone. */
+      waiting: {
+        [key: string]: string;
+      };
+      canvases: components['schemas']['CanvasWords'][];
+    };
+    /**
+     * @description * `word` - word
+     *     * `type` - type
+     *     * `place` - place
+     *     * `street` - street
+     *     * `text` - text
+     * @enum {string}
+     */
+    WordRowKindEnum: 'word' | 'type' | 'place' | 'street' | 'text';
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    canvases_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                size?: number;
-                /** @description A permanent ID on the map */
-                uses?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedCanvasLinkList"];
-                };
-            };
-        };
+  canvases_list: {
+    parameters: {
+      query?: {
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Number of results to return per page. */
+        size?: number;
+        /** @description A permanent ID on the map */
+        uses?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    canvases_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Canvas"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['PaginatedCanvasLinkList'];
         };
+      };
     };
-    canvases_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SaveRequest"];
-                "multipart/form-data": components["schemas"]["SaveRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Saved"];
-                };
-            };
-        };
+  };
+  canvases_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    canvases_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+        content: {
+          'application/json': components['schemas']['Canvas'];
         };
+      };
     };
-    canvases_lock_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["LockRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["LockRequestRequest"];
-                "multipart/form-data": components["schemas"]["LockRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Lock"];
-                };
-            };
-        };
+  };
+  canvases_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    canvases_proofs_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Proof"][];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SaveRequest'];
+        'multipart/form-data': components['schemas']['SaveRequest'];
+      };
     };
-    canvases_proofs_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Proof"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['Saved'];
         };
+      };
     };
-    canvases_proofs_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                kind: "pdf" | "svg";
-                proof: number;
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                    "image/svg+xml": string;
-                };
-            };
-        };
+  };
+  canvases_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    canvases_unlock_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["LockRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["LockRequestRequest"];
-                "multipart/form-data": components["schemas"]["LockRequestRequest"];
-            };
-        };
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+        content?: never;
+      };
     };
-    canvases_versions_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Version"][];
-                };
-            };
-        };
+  };
+  canvases_lock_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    canvases_versions_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                number: number;
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionScene"];
-                };
-            };
-        };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['LockRequestRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['LockRequestRequest'];
+        'multipart/form-data': components['schemas']['LockRequestRequest'];
+      };
     };
-    cities_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["City"][];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['Lock'];
         };
+      };
     };
-    fonts_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Font"][];
-                };
-            };
-        };
+  };
+  canvases_proofs_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    fonts_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["NewFontRequest"];
-                "application/json": components["schemas"]["NewFontRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Proof'][];
         };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Font"];
-                };
-            };
-        };
+      };
     };
-    fonts_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-                weight: "bold" | "regular";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "font/ttf": string;
-                };
-            };
-        };
+  };
+  canvases_proofs_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    fonts_retire_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["RetireRequest"];
-                "application/json": components["schemas"]["RetireRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Proof'];
         };
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+      };
     };
-    fonts_google_list: {
-        parameters: {
-            query?: {
-                /** @description latin or deva */
-                script?: string;
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoogleFont"][];
-                };
-            };
-        };
+  };
+  canvases_proofs_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: 'pdf' | 'svg';
+        proof: number;
+        uid: string;
+      };
+      cookie?: never;
     };
-    fonts_google_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["GoogleFontRequest"];
-                "application/json": components["schemas"]["GoogleFontRequest"];
-            };
+        content: {
+          'application/pdf': string;
+          'image/svg+xml': string;
         };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Font"];
-                };
-            };
-        };
+      };
     };
-    fonts_sample_retrieve: {
-        parameters: {
-            query: {
-                family: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "font/ttf": string;
-                };
-            };
-        };
+  };
+  canvases_unlock_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    imports_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedImportList"];
-                };
-            };
-        };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['LockRequestRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['LockRequestRequest'];
+        'multipart/form-data': components['schemas']['LockRequestRequest'];
+      };
     };
-    imports_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["UploadRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-        };
+        content?: never;
+      };
     };
-    imports_differences_list: {
-        parameters: {
-            query?: {
-                kind?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                size?: number;
-            };
-            header?: never;
-            path: {
-                import_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedDifferenceList"];
-                };
-            };
-        };
+  };
+  canvases_versions_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    imports_differences_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this difference. */
-                id: number;
-                import_id: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedDifferenceRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedDifferenceRequest"];
-                "multipart/form-data": components["schemas"]["PatchedDifferenceRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Version'][];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Difference"];
-                };
-            };
-        };
+      };
     };
-    imports_differences_map_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this difference. */
-                id: number;
-                import_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DifferenceMap"];
-                };
-            };
-        };
+  };
+  canvases_versions_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        number: number;
+        uid: string;
+      };
+      cookie?: never;
     };
-    imports_differences_choose_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChooseRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ChooseRequest"];
-                "multipart/form-data": components["schemas"]["ChooseRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['VersionScene'];
         };
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+      };
     };
-    imports_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this data import. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-        };
+  };
+  cities_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    imports_accept_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this data import. */
-                id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['City'][];
         };
+      };
     };
-    imports_cancel_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this data import. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-        };
+  };
+  fonts_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    imports_reject_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this data import. */
-                id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["RejectRequest"];
-                "application/json": components["schemas"]["RejectRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Font'][];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-        };
+      };
     };
-    imports_send_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this data import. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-        };
+  };
+  fonts_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    library_parts_retrieve: {
-        parameters: {
-            query?: {
-                /** @description Such as i12,i40 */
-                items?: string;
-                /** @description Such as LIB-T-00001.2,LIB-T-00004.1 */
-                styles?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Parts"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['NewFontRequest'];
+        'application/json': components['schemas']['NewFontRequest'];
+      };
     };
-    location_types_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LocationType"][];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['Font'];
         };
+      };
     };
-    map_data_retrieve: {
-        parameters: {
-            query: {
-                /** @description west,south,east,north in metres */
-                box: string;
-                city: string;
-                /** @description Such as streets,parks,places */
-                layers: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapData"];
-                };
-            };
-        };
+  };
+  fonts_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+        weight: 'bold' | 'regular';
+      };
+      cookie?: never;
     };
-    packs_list: {
-        parameters: {
-            query?: {
-                /** @description 1 lists what was retired too. Admins only. */
-                retired?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pack"][];
-                };
-            };
+        content: {
+          'font/ttf': string;
         };
+      };
     };
-    packs_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["NewPackRequest"];
-                "application/json": components["schemas"]["NewPackRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pack"];
-                };
-            };
-        };
+  };
+  fonts_retire_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
     };
-    packs_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": components["schemas"]["PatchedPackDetailsRequest"];
-                "application/json": components["schemas"]["PatchedPackDetailsRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pack"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['RetireRequest'];
+        'application/json': components['schemas']['RetireRequest'];
+      };
     };
-    packs_remove_items_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["ItemsRequest"];
-                "application/json": components["schemas"]["ItemsRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pack"];
-                };
-            };
-        };
+        content?: never;
+      };
     };
-    packs_retire_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["RetireRequest"];
-                "application/json": components["schemas"]["RetireRequest"];
-            };
-        };
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+  };
+  fonts_google_list: {
+    parameters: {
+      query?: {
+        /** @description Such as latin, deva or taml */
+        script?: string;
+        search?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    packs_versions_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["FilesRequest"];
-                "application/json": components["schemas"]["FilesRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['GoogleFont'][];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pack"];
-                };
-            };
-        };
+      };
     };
-    packs_check_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["FilesRequest"];
-                "application/json": components["schemas"]["FilesRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckedPack"];
-                };
-            };
-        };
+  };
+  fonts_google_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    pictures_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['GoogleFontRequest'];
+        'application/json': components['schemas']['GoogleFontRequest'];
+      };
     };
-    places_list: {
-        parameters: {
-            query?: {
-                city?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Words in Marathi or English, or a permanent ID */
-                search?: string;
-                /** @description Number of results to return per page. */
-                size?: number;
-                type?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedPlaceList"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['Font'];
         };
+      };
     };
-    places_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Place"];
-                };
-            };
-        };
+  };
+  fonts_sample_retrieve: {
+    parameters: {
+      query: {
+        family: string;
+        /** @description The words to show, up to 40 letters */
+        text?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    places_nearby_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Nearby"][];
-                };
-            };
+        content: {
+          'font/ttf': string;
         };
+      };
     };
-    projects_list: {
-        parameters: {
-            query?: {
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedProjectList"];
-                };
-            };
-        };
+  };
+  imports_list: {
+    parameters: {
+      query?: {
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Number of results to return per page. */
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    projects_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProjectRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ProjectRequest"];
-                "multipart/form-data": components["schemas"]["ProjectRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['PaginatedImportList'];
         };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-        };
+      };
     };
-    projects_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDetail"];
-                };
-            };
-        };
+  };
+  imports_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    projects_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedProjectChangeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedProjectChangeRequest"];
-                "multipart/form-data": components["schemas"]["PatchedProjectChangeRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Project"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['UploadRequest'];
+      };
     };
-    projects_canvases_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewCanvasRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["NewCanvasRequest"];
-                "multipart/form-data": components["schemas"]["NewCanvasRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Import'];
         };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CanvasLink"];
-                };
-            };
-        };
+      };
     };
-    session_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-        };
+  };
+  imports_differences_list: {
+    parameters: {
+      query?: {
+        kind?: string;
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Number of results to return per page. */
+        size?: number;
+      };
+      header?: never;
+      path: {
+        import_id: string;
+      };
+      cookie?: never;
     };
-    session_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignInRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SignInRequest"];
-                "multipart/form-data": components["schemas"]["SignInRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['PaginatedDifferenceList'];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-        };
+      };
     };
-    session_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+  };
+  imports_differences_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this difference. */
+        id: number;
+        import_id: string;
+      };
+      cookie?: never;
     };
-    signs_list: {
-        parameters: {
-            query?: {
-                city?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                search?: string;
-                /** @description Number of results to return per page. */
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedSignList"];
-                };
-            };
-        };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PatchedDifferenceRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['PatchedDifferenceRequest'];
+        'multipart/form-data': components['schemas']['PatchedDifferenceRequest'];
+      };
     };
-    signs_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SignRequest"];
-                "multipart/form-data": components["schemas"]["SignRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Difference'];
         };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sign"];
-                };
-            };
-        };
+      };
     };
-    signs_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sign"];
-                };
-            };
-        };
+  };
+  imports_differences_map_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this difference. */
+        id: number;
+        import_id: string;
+      };
+      cookie?: never;
     };
-    sources_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Source"][];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['DifferenceMap'];
         };
+      };
     };
-    sources_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SourceRequest"];
-                "multipart/form-data": components["schemas"]["SourceRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Source"];
-                };
-            };
-        };
+  };
+  imports_differences_choose_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: string;
+      };
+      cookie?: never;
     };
-    sources_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this source. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedSourceRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedSourceRequest"];
-                "multipart/form-data": components["schemas"]["PatchedSourceRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Source"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChooseRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['ChooseRequest'];
+        'multipart/form-data': components['schemas']['ChooseRequest'];
+      };
     };
-    styles_list: {
-        parameters: {
-            query?: {
-                /** @description 1 lists what was retired too. Admins only. */
-                retired?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Style"][];
-                };
-            };
-        };
+        content?: never;
+      };
     };
-    styles_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveStyleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SaveStyleRequest"];
-                "multipart/form-data": components["schemas"]["SaveStyleRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Style"];
-                };
-            };
-        };
+  };
+  imports_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this data import. */
+        id: number;
+      };
+      cookie?: never;
     };
-    styles_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Style"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['Import'];
         };
+      };
     };
-    styles_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveStyleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SaveStyleRequest"];
-                "multipart/form-data": components["schemas"]["SaveStyleRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Style"];
-                };
-            };
-        };
+  };
+  imports_accept_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this data import. */
+        id: number;
+      };
+      cookie?: never;
     };
-    styles_retire_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uid: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RetireRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["RetireRequest"];
-                "multipart/form-data": components["schemas"]["RetireRequest"];
-            };
+        content: {
+          'application/json': components['schemas']['Import'];
         };
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+      };
     };
+  };
+  imports_cancel_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this data import. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+    };
+  };
+  imports_reject_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this data import. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['RejectRequest'];
+        'application/json': components['schemas']['RejectRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+    };
+  };
+  imports_send_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this data import. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+    };
+  };
+  library_parts_retrieve: {
+    parameters: {
+      query?: {
+        /** @description Such as i12,i40 */
+        items?: string;
+        /** @description Such as LIB-T-00001.2,LIB-T-00004.1 */
+        styles?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Parts'];
+        };
+      };
+    };
+  };
+  location_types_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LocationType'][];
+        };
+      };
+    };
+  };
+  map_data_retrieve: {
+    parameters: {
+      query: {
+        /** @description west,south,east,north in metres */
+        box: string;
+        city: string;
+        /** @description Such as streets,parks,places */
+        layers: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MapData'];
+        };
+      };
+    };
+  };
+  name_changes_list: {
+    parameters: {
+      query?: {
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Number of results to return per page. */
+        size?: number;
+        status?: 'accepted' | 'rejected' | 'waiting' | 'withdrawn';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedNameChangeList'];
+        };
+      };
+    };
+  };
+  name_changes_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NameChangeRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['NameChangeRequest'];
+        'multipart/form-data': components['schemas']['NameChangeRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameChange'];
+        };
+      };
+    };
+  };
+  name_changes_accept_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this name change. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameChange'];
+        };
+      };
+    };
+  };
+  name_changes_reject_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this name change. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefuseRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['RefuseRequest'];
+        'multipart/form-data': components['schemas']['RefuseRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameChange'];
+        };
+      };
+    };
+  };
+  name_changes_withdraw: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this name change. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameChange'];
+        };
+      };
+    };
+  };
+  packs_list: {
+    parameters: {
+      query?: {
+        /** @description 1 lists what was retired too. Admins only. */
+        retired?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Pack'][];
+        };
+      };
+    };
+  };
+  packs_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['NewPackRequest'];
+        'application/json': components['schemas']['NewPackRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Pack'];
+        };
+      };
+    };
+  };
+  packs_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'multipart/form-data': components['schemas']['PatchedPackDetailsRequest'];
+        'application/json': components['schemas']['PatchedPackDetailsRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Pack'];
+        };
+      };
+    };
+  };
+  packs_remove_items_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['ItemsRequest'];
+        'application/json': components['schemas']['ItemsRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Pack'];
+        };
+      };
+    };
+  };
+  packs_retire_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['RetireRequest'];
+        'application/json': components['schemas']['RetireRequest'];
+      };
+    };
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  packs_versions_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['FilesRequest'];
+        'application/json': components['schemas']['FilesRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Pack'];
+        };
+      };
+    };
+  };
+  packs_check_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['FilesRequest'];
+        'application/json': components['schemas']['FilesRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckedPack'];
+        };
+      };
+    };
+  };
+  pictures_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/png': string;
+        };
+      };
+    };
+  };
+  places_list: {
+    parameters: {
+      query?: {
+        city?: string;
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Words of a name in any language, or a permanent ID */
+        search?: string;
+        /** @description Number of results to return per page. */
+        size?: number;
+        type?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedPlaceList'];
+        };
+      };
+    };
+  };
+  places_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Place'];
+        };
+      };
+    };
+  };
+  places_nearby_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Nearby'][];
+        };
+      };
+    };
+  };
+  projects_list: {
+    parameters: {
+      query?: {
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        /** @description Number of results to return per page. */
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedProjectList'];
+        };
+      };
+    };
+  };
+  projects_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['ProjectRequest'];
+        'multipart/form-data': components['schemas']['ProjectRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Project'];
+        };
+      };
+    };
+  };
+  projects_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectDetail'];
+        };
+      };
+    };
+  };
+  projects_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PatchedProjectChangeRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['PatchedProjectChangeRequest'];
+        'multipart/form-data': components['schemas']['PatchedProjectChangeRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Project'];
+        };
+      };
+    };
+  };
+  projects_canvases_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewCanvasRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['NewCanvasRequest'];
+        'multipart/form-data': components['schemas']['NewCanvasRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CanvasLink'];
+        };
+      };
+    };
+  };
+  projects_words_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WordRow'][];
+        };
+      };
+    };
+  };
+  session_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Session'];
+        };
+      };
+    };
+  };
+  session_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SignInRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SignInRequest'];
+        'multipart/form-data': components['schemas']['SignInRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Session'];
+        };
+      };
+    };
+  };
+  session_destroy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  signs_list: {
+    parameters: {
+      query?: {
+        city?: string;
+        /** @description A page number within the paginated result set. */
+        page?: number;
+        search?: string;
+        /** @description Number of results to return per page. */
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedSignList'];
+        };
+      };
+    };
+  };
+  signs_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SignRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SignRequest'];
+        'multipart/form-data': components['schemas']['SignRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Sign'];
+        };
+      };
+    };
+  };
+  signs_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Sign'];
+        };
+      };
+    };
+  };
+  sources_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Source'][];
+        };
+      };
+    };
+  };
+  sources_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SourceRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SourceRequest'];
+        'multipart/form-data': components['schemas']['SourceRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Source'];
+        };
+      };
+    };
+  };
+  sources_partial_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A unique integer value identifying this source. */
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PatchedSourceRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['PatchedSourceRequest'];
+        'multipart/form-data': components['schemas']['PatchedSourceRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Source'];
+        };
+      };
+    };
+  };
+  styles_list: {
+    parameters: {
+      query?: {
+        /** @description 1 lists what was retired too. Admins only. */
+        retired?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Style'][];
+        };
+      };
+    };
+  };
+  styles_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveStyleRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SaveStyleRequest'];
+        'multipart/form-data': components['schemas']['SaveStyleRequest'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Style'];
+        };
+      };
+    };
+  };
+  styles_retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Style'];
+        };
+      };
+    };
+  };
+  styles_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveStyleRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['SaveStyleRequest'];
+        'multipart/form-data': components['schemas']['SaveStyleRequest'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Style'];
+        };
+      };
+    };
+  };
+  styles_retire_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        uid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RetireRequest'];
+        'application/x-www-form-urlencoded': components['schemas']['RetireRequest'];
+        'multipart/form-data': components['schemas']['RetireRequest'];
+      };
+    };
+    responses: {
+      /** @description No response body */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
 }

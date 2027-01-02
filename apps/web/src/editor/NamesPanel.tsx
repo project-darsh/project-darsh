@@ -1,5 +1,7 @@
-import type { Adjustment, NameNote } from '@darsh/engine';
+import type { Adjustment, DrawnLanguage, NameNote } from '@darsh/engine';
+import { languageName } from '../languages';
 import { find } from './layers';
+import { shownName } from './WordFields';
 import type { NewCanvas } from '@darsh/engine';
 
 export const nameKey = (n: { layer: string; id: string }) => `${n.layer} ${n.id}`;
@@ -18,6 +20,9 @@ export const offset = (n: NameNote): [number, number] => {
 export function NamesPanel(p: {
   canvas: NewCanvas;
   names: NameNote[];
+  languages: DrawnLanguage[];
+  /** The fields to change a name in each language. */
+  fields: (n: NameNote) => React.ReactNode;
   chosen?: NameNote;
   canEdit: boolean;
   choose: (n: NameNote) => void;
@@ -27,6 +32,8 @@ export function NamesPanel(p: {
   const { chosen: n, canvas } = p;
   const own = n && canvas.adjust[n.layer]?.[n.id];
   const locked = n && lockedName(canvas, n.layer);
+  const nameOf = (f: NameNote) => shownName(f.names, p.languages, f.id);
+  const lacking = p.names.filter((f) => p.languages.some((l) => !f.names[l.code]));
   const list = (title: string, note: string, found: NameNote[]) =>
     found.length > 0 && (
       <>
@@ -42,7 +49,7 @@ export function NamesPanel(p: {
                 onClick={() => p.choose(f)}
                 title={find(canvas.layers, f.layer)?.layer.name}
               >
-                {f.en || f.mr || f.id}
+                {nameOf(f)}
               </button>
             </li>
           ))}
@@ -51,7 +58,7 @@ export function NamesPanel(p: {
     );
   return (
     <>
-      <h2>{n ? n.en || n.mr || n.id : 'Names'}</h2>
+      <h2>{n ? nameOf(n) : 'Names'}</h2>
       {!n && (
         <p className="quiet">
           Drag the name of a place to move it. Drag a street name to slide it along its street. The arrow keys move the
@@ -60,11 +67,8 @@ export function NamesPanel(p: {
       )}
       {n && (
         <>
-          <p>
-            {n.mr || <i>No Marathi name in the register</i>}
-            <br />
-            <span className="quiet">{n.id}</span>
-          </p>
+          <p className="quiet">{n.id}</p>
+          {p.fields(n)}
           {locked ? (
             <p className="note amber">
               The layer “{find(canvas.layers, locked)!.layer.name}” is locked, so its names stay where they are.{' '}
@@ -117,6 +121,11 @@ export function NamesPanel(p: {
               )}
             </p>
           )}
+          {!!n.fewer?.length && (
+            <p className="note amber">
+              This street is too short for {n.fewer.map(languageName).join(' and ')}, so the name leaves it out.
+            </p>
+          )}
           {n.state === 'full' && <p className="note amber">Other names or symbols are in its way.</p>}
           {n.state === 'short' && (
             <p className="note amber">The part of this street on the map is too short for its name.</p>
@@ -133,6 +142,7 @@ export function NamesPanel(p: {
         '',
         p.names.filter((f) => f.state === 'short'),
       )}
+      {list('Missing in a language', 'A missing name is left out, and the other languages show.', lacking)}
       {list(
         'Hidden by hand',
         '',

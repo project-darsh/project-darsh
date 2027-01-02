@@ -1,6 +1,6 @@
 from django.contrib.gis import admin
 
-from .models import City, LocationType, Sign, Source
+from .models import City, CityName, LocationType, Sign, Source, TypeName, Word, WordText
 
 
 class NoDelete:
@@ -8,11 +8,40 @@ class NoDelete:
         return False
 
 
+class NameInline(admin.TabularInline):
+    """Changing a name here takes its approval away, because nobody else has seen the new one."""
+
+    extra = 0
+    fields = ["language", "text", "approved_at"]
+    readonly_fields = ["approved_at"]
+
+
+class CityNameInline(NameInline):
+    model = CityName
+
+
+class TypeNameInline(NameInline):
+    model = TypeName
+
+
+class WordTextInline(NameInline):
+    model = WordText
+
+
+class NamedAdmin(NoDelete, admin.ModelAdmin):
+    def save_formset(self, request, form, formset, change):
+        for row in formset.forms:
+            if "text" in row.changed_data or "language" in row.changed_data:
+                row.instance.approved_by = row.instance.approved_at = None
+        super().save_formset(request, form, formset, change)
+
+
 @admin.register(City)
-class CityAdmin(NoDelete, admin.ModelAdmin):
+class CityAdmin(NamedAdmin):
     # The boundary is set with the setup command, because Django's map picker loads scripts from other websites.
-    list_display = ["code", "name_en", "name_mr"]
-    fields = ["code", "name_en", "name_mr", "srid"]
+    list_display = ["code", "label", "languages"]
+    fields = ["code", "languages", "srid"]
+    inlines = [CityNameInline]
     readonly_fields = ["code", "srid"]
 
     def has_add_permission(self, request):
@@ -20,8 +49,19 @@ class CityAdmin(NoDelete, admin.ModelAdmin):
 
 
 @admin.register(LocationType)
-class LocationTypeAdmin(NoDelete, admin.ModelAdmin):
-    list_display = ["code", "name_en", "name_mr"]
+class LocationTypeAdmin(NamedAdmin):
+    list_display = ["code", "label"]
+    inlines = [TypeNameInline]
+
+
+@admin.register(Word)
+class WordAdmin(NamedAdmin):
+    list_display = ["code", "label", "note"]
+    readonly_fields = ["code"]
+    inlines = [WordTextInline]
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(Source)

@@ -1,5 +1,20 @@
+import { ownDigits, reachOf, smallest, startsRight, textWidth, type Names } from './languages.ts';
 import { qrCode } from './qr.ts';
-import { color, findItem, firstFrame, fontsOf, hereOf, project, styleOf, symbolOf } from './scene.ts';
+import {
+  color,
+  findItem,
+  firstFrame,
+  fontsOf,
+  hereOf,
+  languagesOf,
+  project,
+  settingsOf,
+  styleOf,
+  symbolOf,
+  wordsOf,
+  type DrawnLanguage,
+} from './scene.ts';
+import { FONT_FOR, FONTS } from './styles.ts';
 import type {
   Adjustment,
   BaseLayer,
@@ -19,6 +34,7 @@ import type {
   Style,
   TextLayer,
 } from './types.ts';
+import { TYPE_NAMES, typeKey, wordKey, WORDS } from './words.ts';
 
 export interface RenderOptions {
   /** Include the bleed around the sheet. */
@@ -39,8 +55,10 @@ export interface NameNote {
   /** The permanent id, with the number of the piece for a further piece of the same street. */
   id: string;
   kind: 'place' | 'street';
-  en: string;
-  mr: string;
+  /** With what was changed by hand. */
+  names: Names;
+  /** Languages that were left out along a short street. */
+  fewer?: string[];
   /** "full": other names or symbols are in the way. "short": the street is too short. "off": hidden by hand. */
   state: 'shown' | 'full' | 'short' | 'off';
   /** Placed by hand. */
@@ -61,13 +79,29 @@ export interface NameNote {
   /** For a street: how far the start can slide. */
   room?: number;
 }
+/** A word of the sign itself, such as “You are here” or a type in the key. */
+export interface WordNote {
+  key: string;
+  layer: string;
+  names: Names;
+}
 export interface Drawing {
   svg: string;
   names: NameNote[];
+  words: WordNote[];
 }
 
 type Anchor = 'start' | 'end' | 'middle';
+/** One line of a name: its text, and how that language is drawn. */
+interface Row {
+  text: string;
+  lang: DrawnLanguage;
+  size: number;
+}
 interface PlaceSpot {
+  rows: Row[];
+  /** Where each row stands, measured from the top. */
+  lines: number[];
   left: number;
   top: number;
   w: number;
@@ -78,7 +112,7 @@ interface PlaceSpot {
 }
 interface StreetSpot {
   street: string;
-  text: string;
+  rows: Row[];
   path: Point[];
   start: number;
   size: number;
@@ -109,12 +143,6 @@ const OTHER_RANK = 5;
 /** For types that have no symbol yet. */
 const markOf = (type: LocationType) => MARK[type] ?? MARK.stop;
 const markSize = (type: LocationType) => MARK_SIZE[type] ?? MARK_SIZE.stop;
-/** The names in the key for the types that come with Darsh. The server sends those of its own list. */
-const TYPE_NAMES: Record<LocationType, { en: string; mr: string }> = {
-  metro: { en: 'Metro station', mr: 'मेट्रो स्थानक' },
-  stop: { en: 'Bus stop', mr: 'बस थांबा' },
-  toilet: { en: 'Toilet', mr: 'शौचालय' },
-};
 /** Permanent address of a sign's map, with the sign's ID behind it. Printed codes depend on it, so it never changes. */
 export const SIGN_ADDRESS = 'https://projectdarsh.in/s/';
 /** Printed above the data credit of every map. The credit itself belongs to whoever made the data. */
@@ -125,6 +153,13 @@ export const QR_SIZE = 24;
 export const KEY_SIZE = 9;
 const ROAD_COLOUR = { 1: 'mainroad', 2: 'midroad', 3: 'streets', 4: 'paths' } as const;
 const ROAD_WIDTH = { 1: 4.4, 2: 3, 3: 1.9, 4: 0.8 } as const;
+/** The scripts that each font of Darsh is made for. */
+const COVERS: Record<string, string[]> = {};
+for (const [script, font] of Object.entries(FONTS)) (COVERS[font] ??= []).push(script);
+const SCRIPTS = Object.fromEntries(
+  Object.keys(FONTS).map((k) => [k, new RegExp(`\\p{Script=${{ latin: 'Latn' }[k] ?? k[0].toUpperCase() + k.slice(1)}}`, 'u')]),
+); // prettier-ignore
+for (const font of Object.values(FONT_FOR)) COVERS[font] = ['arab'];
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
@@ -134,15 +169,9 @@ const line = (pts: Point[]): string => pts.map((p, i) => (i ? 'L' : 'M') + p.map
 const inside = (frame: FrameLayer, [x, y]: Point, margin: number): boolean =>
   x > frame.x - margin && x < frame.x + frame.w + margin && y > frame.y - margin && y < frame.y + frame.h + margin;
 
-/** A rough text width, the same on every computer, because the engine has no fonts to measure. */
-function textWidth(text: string, size: number): number {
-  let width = 0;
-  for (const c of text) {
-    if (/[\u0900-\u097f]/.test(c)) width += /[\u093c-\u094d\u0901-\u0903]/.test(c) ? 0.12 : 0.62;
-    else width += /[il.,' ]/.test(c) ? 0.3 : 0.57;
-  }
-  return width * size;
-}
+const FLIPPED = { start: 'end', end: 'start', middle: 'middle' } as const;
+/** Keeps a name in order where the text around it runs the other way. These characters print nothing. */
+const apart = (text: string, right: boolean) => `${right ? '\u2067' : '\u2066'}${text}\u2069`;
 
 const withPrintNames = (style: Style): Style => ({
   ...style,
@@ -182,9 +211,70 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   const layerName = layerNamer();
   const colorOf = (layer: Layer, key?: string) => esc(color(scene, canvas, layer, key, style));
   const fonts = fontsOf(scene, canvas);
-  const familyOf = (own?: string) =>
-    `font-family="${esc([...(own ? [own] : []), fonts.latin, fonts.deva].map((f) => `'${f}',`).join('') + 'sans-serif')}"`;
-  const family = familyOf();
+  const familyOf = (list: string[]) =>
+    `font-family="${esc([...new Set(list)].map((f) => `'${f}',`).join('') + 'sans-serif')}"`;
+  const family = familyOf(fonts);
+  const languages = languagesOf(scene, canvas);
+  const settings = settingsOf(scene, canvas);
+  const mainRight = !!languages[0]?.rtl;
+  const words: WordNote[] = [];
+  /** A name in the order of the languages. One that has no text takes no room. */
+  const rowsOf = (texts: Names, size: number): Row[] =>
+    languages.flatMap((lang) => {
+      const text = texts[lang.code]?.trim();
+      // A second language never becomes too small to read because of its share.
+      const least = Math.min(size, smallest(lang.script) * PT);
+      return text ? [{ text, lang, size: Math.max(size * lang.size, least) }] : [];
+    });
+  /** The fixed words, and what was changed in them. */
+  const word = (key: string, layer: string, texts: Names, n?: number): Names => {
+    const found = wordsOf(scene, canvas, key, texts);
+    words.push({ key, layer, names: found });
+    if (n === undefined) return found;
+    return Object.fromEntries(
+      languages.flatMap((l) => {
+        const text = found[l.code]?.replaceAll('{n}', String(n));
+        return text ? [[l.code, settings.digits ? ownDigits(text, l) : text]] : [];
+      }),
+    );
+  };
+  const fixed = (code: string, layer: string, n?: number) => word(wordKey(code), layer, data.words?.[code] ?? WORDS[code], n); // prettier-ignore
+  /** Font and size of one language, where they differ from those of the text around it. */
+  const lookOf = (row: Row, size: number): string => {
+    const before = fonts.slice(0, fonts.indexOf(row.lang.font));
+    const clear = before.every((f) => COVERS[f] && !COVERS[f].includes(row.lang.script));
+    return (clear ? '' : ` ${familyOf([row.lang.font, ...fonts])}`) + sizeOnly(row, size);
+  };
+  const sizeOnly = (row: Row, size: number) => (row.size === size ? '' : ` font-size="${num(row.size)}"`);
+  /** All languages on one line. `right` says that the line as a whole starts from the right. */
+  const inLine = (rows: Row[], size: number, right = false) => ({
+    svg: rows
+      .map((row, i) => {
+        const look = lookOf(row, size);
+        const text = esc(row.lang.rtl === right ? row.text : apart(row.text, row.lang.rtl));
+        return (i ? '\u2002' : '') + (look ? `<tspan${look}>${text}</tspan>` : text);
+      })
+      .join(''),
+    width: rows.reduce((sum, row, i) => sum + textWidth(row.text, row.size) + (i ? textWidth('\u2002', size) : 0), 0),
+  });
+  /** All languages below each other. Gives the line of each, and the height of them all. */
+  const stack = (rows: Row[], gap = 0): { lines: number[]; h: number } => {
+    let y = 0;
+    const lines = rows.map((row, i) => {
+      const before = rows[i - 1];
+      y += (before ? (reachOf(before.lang.font).down + gap) * before.size : 0) + reachOf(row.lang.font).up * row.size;
+      return y;
+    });
+    const last = rows.at(-1);
+    return { lines, h: last ? y + (reachOf(last.lang.font).down + 0.05) * last.size : 0 };
+  };
+  /** Starts a text from its own side, and keeps it where it is. */
+  const side = (text: string, anchor: Anchor, around: Anchor = 'start') =>
+    startsRight(text)
+      ? ` direction="rtl" text-anchor="${FLIPPED[anchor]}"`
+      : anchor === around
+        ? ''
+        : ` text-anchor="${anchor}"`;
   const edge = 0.28 * (style.halo ?? 1);
   /** Small map scales leave out the parts that the style says are too small to read. */
   const shows = (part: string, frame: FrameLayer) => frame.scale <= (style.visible?.[part] ?? Infinity);
@@ -205,10 +295,22 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   const clashes = (a: Box, except = '') =>
     taken.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1] && b.join() !== except);
 
+  /** “You are here” beside its mark, with the middle of its lines level with the mark. */
+  function hereRows(): { rows: Row[]; lines: number[] } {
+    const rows = rowsOf(wordsOf(scene, canvas!, wordKey('here'), data.words?.here ?? WORDS.here), 12 * PT);
+    const { lines } = stack(rows, 5.6 / (12 * PT) - 1.15);
+    const middle = lines.length ? (lines[0] + lines.at(-1)!) / 2 : 0;
+    return { rows, lines: lines.map((y) => y - middle + 1.8) };
+  }
+
   function placeNames(): void {
     if (main && here) {
       const [x, y] = project(main)(...reader(main));
-      taken.push([x - 5, y - 11, x + 36, y + 6]);
+      const { rows, lines } = hereRows();
+      const wide = Math.max(0, ...rows.map((row) => textWidth(row.text, row.size)));
+      const last = rows.at(-1);
+      const low = last ? lines.at(-1)! + (reachOf(last.lang.font).down + 0.18) * last.size : 0;
+      taken.push([x - 5, y - 11, x + 6 + wide, y + Math.max(6, low)]);
     }
     const waiting: { rank: number; hand: boolean; place: () => void }[] = [];
     const visit = (layers: Layer[], frame?: FrameLayer) => {
@@ -226,21 +328,23 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       for (const p of data.places) {
         if (p.type !== l.src) continue;
         const own = canvas!.adjust[l.id]?.[p.id] ?? {};
+        const named = { ...p, names: wordsOf(scene, canvas!, p.id, p.names) };
         const [x, y] = at(p.x, p.y);
         if (own.hidden) {
-          if (inside(frame, [x, y], 0)) note(l, p, 'place', p.id, own, { state: 'off', at: [x, y] });
+          if (inside(frame, [x, y], 0)) note(l, named, 'place', p.id, own, { state: 'off', at: [x, y] });
           continue;
         }
         taken.push([x - z, y - z, x + z, y + z]);
         if (!inside(frame, [x, y], 0) || l.labels === false || !shows('names', frame)) continue;
         const hand = own.dx !== undefined || own.dy !== undefined;
-        waiting.push({ rank: RANK[l.src] ?? OTHER_RANK, hand, place: () => placeName(l, frame, p, [x, y], own) });
+        waiting.push({ rank: RANK[l.src] ?? OTHER_RANK, hand, place: () => placeName(l, frame, named, [x, y], own) });
       }
     };
     const streetsOf = (l: NamesLayer, frame: FrameLayer) => {
       const pieces = new Map<string, number>();
-      for (const street of data.streets) {
-        if (street.lvl >= 4) continue;
+      for (const s of data.streets) {
+        if (s.lvl >= 4) continue;
+        const street = { ...s, names: wordsOf(scene, canvas!, s.id, s.names) };
         const piece = (pieces.get(street.id) ?? 0) + 1;
         pieces.set(street.id, piece);
         const id = piece > 1 ? `${street.id}-${piece}` : street.id;
@@ -257,21 +361,22 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
 
   function note(
     l: Layer,
-    named: { en: string; mr: string },
+    named: { names: Names },
     kind: NameNote['kind'],
     id: string,
     own: Adjustment,
     rest: Pick<NameNote, 'state' | 'at'> & Partial<NameNote>,
   ): void {
     const hand = own.along !== undefined || own.dx !== undefined || own.dy !== undefined;
-    names.push({ layer: l.id, id, kind, en: named.en, mr: named.mr, hand, moved: false, boxes: [], ...rest });
+    names.push({ layer: l.id, id, kind, names: named.names, hand, moved: false, boxes: [], ...rest });
   }
 
   function placeName(l: LocationLayer, frame: FrameLayer, p: Place, [x, y]: Point, own: Adjustment): void {
     const size = (l.size || (l.src === 'metro' ? style.sizes.station : style.sizes.place)) * PT;
     const mark = sizeOf(l.src) * (l.scale || 1);
-    const w = Math.max(textWidth(p.en, size), textWidth(p.mr, size));
-    const h = size * 2.35;
+    const rows = rowsOf(p.names, size);
+    const w = Math.max(0, ...rows.map((row) => textWidth(row.text, row.size)));
+    const { lines, h } = stack(rows);
     const gap = (symbolOf(scene, canvas!, l) ? mark * 1.3 : mark) + 1;
     const choices: [number, number, Anchor][] = [
       [x + gap, y - h / 2, 'start'],
@@ -291,7 +396,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       const left = usual[0] + dx;
       // The lines of the name line up on the side of the symbol.
       const anchor = left + w < x ? 'end' : left > x ? 'start' : 'middle';
-      spot = { left: usual[0], top: usual[1], w, h, anchor, dx, dy };
+      spot = { rows, lines, left: usual[0], top: usual[1], w, h, anchor, dx, dy };
     } else {
       const free = choices.find(
         ([a, b]) =>
@@ -301,7 +406,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
           b + h < frame.y + frame.h - 1 &&
           !clashes([a, b, a + w, b + h]),
       );
-      if (free) spot = { left: free[0], top: free[1], w, h, anchor: free[2], dx: 0, dy: 0 };
+      if (free) spot = { rows, lines, left: free[0], top: free[1], w, h, anchor: free[2], dx: 0, dy: 0 };
     }
     if (!spot) return note(l, p, 'place', p.id, own, { ...rest, state: 'full' });
     const box: Box = [spot.left + spot.dx, spot.top + spot.dy, spot.left + w + spot.dx, spot.top + h + spot.dy];
@@ -320,14 +425,10 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
     const run = longestRun(closer(street.pts.map((p) => at(...p))), (p) => inside(frame, p, -6));
     if (run.length < 2) return;
     const path = run[0][0] > run.at(-1)![0] ? run.slice().reverse() : run;
-    const text = street.en + '\u2002' + street.mr;
-    const need = textWidth(text, size);
     const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
-    const room = length - need - 6;
-    const rest = { at: pointAlong(path, length / 2), path, room };
-    if (own.label === false || own.hidden) return note(l, street, 'street', id, own, { ...rest, state: 'off' });
-    if (room < 0) return note(l, street, 'street', id, own, { ...rest, state: 'short' });
-    const boxes = (from: number): Box[] => {
+    const all = rowsOf(street.names, size).slice(0, settings.streets);
+    const off = own.label === false || own.hidden;
+    const boxes = (from: number, need: number): Box[] => {
       const list: Box[] = [];
       for (let d = from; d < from + need; d += size * 1.5) {
         const [x, y] = pointAlong(path, d);
@@ -335,18 +436,37 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       }
       return list;
     };
-    // Try the middle first, then further and further along the street.
-    const start =
-      own.along !== undefined
-        ? 3 + room * Math.min(1, Math.max(0, own.along))
-        : [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]
-            .map((q) => 3 + room * q)
-            .find((from) => !boxes(from).some((b) => clashes(b)));
-    if (start === undefined) return note(l, street, 'street', id, own, { ...rest, state: 'full' });
-    const over = boxes(start).some((b) => clashes(b));
-    taken.push(...boxes(start));
-    placed.set(spotKey(l, id), { street: street.id, text, path, start, size });
-    note(l, street, 'street', id, own, { ...rest, state: 'shown', boxes: boxes(start), start, over });
+    let failed: { state: NameNote['state']; room: number } | undefined;
+    // Where all languages do not fit, the last one is left out first (rule M46).
+    for (let count = Math.max(1, all.length); count > 0; count--) {
+      const rows = all.slice(0, count);
+      const need = inLine(rows, size).width;
+      const room = length - need - 6;
+      const rest = { at: pointAlong(path, length / 2), path, room };
+      if (off) return note(l, street, 'street', id, own, { ...rest, state: 'off' });
+      if (room < 0) {
+        failed ??= { state: 'short', room };
+        continue;
+      }
+      // Try the middle first, then further and further along the street.
+      const start =
+        own.along !== undefined
+          ? 3 + room * Math.min(1, Math.max(0, own.along))
+          : [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]
+              .map((q) => 3 + room * q)
+              .find((from) => !boxes(from, need).some((b) => clashes(b)));
+      if (start === undefined) {
+        failed = { state: 'full', room };
+        continue;
+      }
+      const covered = boxes(start, need);
+      const over = covered.some((b) => clashes(b));
+      const fewer = count < all.length ? { fewer: all.slice(count).map((row) => row.lang.code) } : {};
+      taken.push(...covered);
+      placed.set(spotKey(l, id), { street: street.id, rows, path, start, size });
+      return note(l, street, 'street', id, own, { ...rest, state: 'shown', boxes: covered, start, over, ...fewer });
+    }
+    note(l, street, 'street', id, own, { at: pointAlong(path, length / 2), path, ...failed! });
   }
 
   function art(item: PackItem, x: number, y: number, size: number, tint?: string): string {
@@ -453,14 +573,23 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   function drawStreetNames(l: NamesLayer): string {
     const size = (l.size || style.sizes.street) * PT;
     let out = '';
+    let edges = '';
     for (const n of names) {
       const spot = n.layer === l.id && n.kind === 'street' && placed.get(spotKey(l, n.id));
       if (!spot || !('path' in spot)) continue;
       const id = esc(`${canvasId}-${l.id}-${n.id}`);
       defs.push(`<path id="${id}" d="${line(spot.path)}"/>`);
-      out += `<text data-id="${esc(spot.street)}" data-name="${esc(n.id)}" font-size="${num(size)}" dy="${num(size * 0.34)}"><textPath href="#${id}" startOffset="${num(spot.start)}">${esc(spot.text)}</textPath></text>`;
+      const look = `font-size="${num(size)}" dy="${num(size * 0.34)}"`;
+      const text = `<textPath href="#${id}" startOffset="${num(spot.start)}">${inLine(spot.rows, size).svg}</textPath>`;
+      out += `<text data-id="${esc(spot.street)}" data-name="${esc(n.id)}" ${look}>${text}</text>`;
+      if (options.edit) edges += `<text ${look}>${text}</text>`;
     }
-    return `<g ${family} fill="${colorOf(l)}" stroke="${esc(colors.halo)}" stroke-width="${num(size * edge)}" stroke-linejoin="round" paint-order="stroke"${bold('street')}>${out}</g>`;
+    const edgeLook = `stroke="${esc(colors.halo)}" stroke-width="${num(size * edge)}" stroke-linejoin="round"`;
+    const group = (look: string, inner: string) => `<g ${family} fill="${colorOf(l)}" ${look}${bold('street')}>${inner}</g>`; // prettier-ignore
+    // Browsers paint the letters of a curved text one by one, so the edge of each would cover the one before.
+    // The editor draws all edges first, as the PDF does.
+    if (options.edit) return group(`${edgeLook} pointer-events="none"`, edges) + group('', out);
+    return group(`${edgeLook} paint-order="stroke"`, out);
   }
 
   function symbol(l: LocationLayer, x: number, y: number, mark: number): string {
@@ -485,11 +614,11 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       let leader = '';
       const spot = placed.get(spotKey(l, p.id));
       if (spot && 'anchor' in spot) {
-        const { left, top, w, h, anchor, dx, dy } = spot;
+        const { rows, lines, left, top, w, h, anchor, dx, dy } = spot;
         const tx = anchor === 'start' ? left : anchor === 'end' ? left + w : left + w / 2;
-        const row = (text: string, ty: number) =>
-          `<text ${halo} stroke-width="${num(size * edge)}" paint-order="stroke" x="${num(tx)}" y="${num(ty)}">${esc(text)}</text>`;
-        label = `<g data-label="${esc(p.id)}" transform="translate(${num(dx)} ${num(dy)})" text-anchor="${anchor}" font-size="${num(size)}"${l.src === 'metro' ? ' font-weight="700"' : bold('place')}>${row(p.en, top + size)}${row(p.mr, top + size * 2.15)}</g>`;
+        const row = (r: Row, i: number) =>
+          `<text ${halo} stroke-width="${num(r.size * edge)}" paint-order="stroke" x="${num(tx)}" y="${num(top + lines[i])}"${lookOf(r, size)}${side(r.text, anchor, anchor)}>${esc(r.text)}</text>`;
+        label = `<g data-label="${esc(p.id)}" transform="translate(${num(dx)} ${num(dy)})" text-anchor="${anchor}" font-size="${num(size)}"${l.src === 'metro' ? ' font-weight="700"' : bold('place')}>${rows.map(row).join('')}</g>`;
         if (own?.leader) {
           const to: Point = [
             Math.min(left + dx + w, Math.max(left + dx, x)),
@@ -505,7 +634,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   }
 
   /** What the key explains: everything that the first map frame really shows. */
-  function keyRows(): { mark: (x: number, y: number, size: number) => string; en: string; mr: string }[] {
+  function keyRows(key: string): { mark: (x: number, y: number, size: number) => string; names: Names }[] {
     if (!main) return [];
     const rows: ReturnType<typeof keyRows> = [];
     const at = project(main);
@@ -521,9 +650,9 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
           if (!data.places.some((p) => p.type === l.src && !own[p.id]?.hidden && inside(main, at(p.x, p.y), 0)))
             continue;
           seen.add(l.src);
-          const name = data.types?.[l.src] ?? TYPE_NAMES[l.src] ?? { en: l.name, mr: '' };
+          const names = word(typeKey(l.src), key, data.types?.[l.src] ?? TYPE_NAMES[l.src] ?? { en: l.name });
           const k = symbolOf(scene, canvas!, l) ? 1 / 2.6 : 0.42;
-          rows.push({ ...name, mark: (x, y, size) => symbol(l, x, y, size * k) });
+          rows.push({ names, mark: (x, y, size) => symbol(l, x, y, size * k) });
         } else if (l.kind === 'base' && l.src === 'metroline') {
           if (
             !data.metroLines.some((m) =>
@@ -538,8 +667,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
             continue;
           seen.add(l.src);
           last.push({
-            en: 'Metro line',
-            mr: 'मेट्रो मार्ग',
+            names: fixed('metroline', key),
             mark: (x, y, size) =>
               `<path d="M${num(x - size / 2)} ${num(y)}h${num(size)}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(size * 0.28)}" stroke-dasharray="${num(size * 0.4)} ${num(size * 0.2)}"/>`,
           });
@@ -548,8 +676,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
           const minutes = Math.round((l.radius || 400) / WALK_SPEED);
           const area = (l.look ?? style.walk ?? 'area') === 'area';
           last.push({
-            en: `${minutes} minutes’ walk`,
-            mr: `${minutes} मिनिटे चालत`,
+            names: fixed('walk', key, minutes),
             mark: (x, y, size) =>
               `<circle cx="${num(x)}" cy="${num(y)}" r="${num(size * 0.45)}" fill="${colorOf(l)}" stroke="${esc(colors.ink)}" stroke-width=".3"${area ? '' : ' stroke-dasharray="1 .7"'}/>`,
           });
@@ -563,21 +690,27 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   function drawKey(l: SheetLayer): string {
     const { x = 0, y = 0 } = l;
     const size = (l.size || KEY_SIZE) * PT;
-    const rows = keyRows();
-    const step = size * 2;
-    const wide = Math.max(0, ...rows.map((r) => textWidth(`${r.en}  ${r.mr}`, size))) + size * 3.5;
+    const rows = keyRows(l.id).map((r) => ({ mark: r.mark, name: inLine(rowsOf(r.names, size), size, mainRight) }));
+    const title = inLine(rowsOf(fixed('key', l.id), size), size, mainRight);
+    const reach = Math.max(1, ...languages.map(({ font, size: part }) => reachOf(font).up * part));
+    const step = size * (1 + reach);
+    const wide = Math.max(0, ...rows.map((r) => r.name.width)) + size * 3.5;
     const cols = Math.max(1, l.cols ?? 1);
     const tall = Math.ceil(rows.length / cols);
-    const text = (tx: number, ty: number, s: string) => `<text x="${num(tx)}" y="${num(ty)}">${esc(s)}</text>`;
+    // With a main language that runs right to left, the key starts from the right too.
+    const all = wide * Math.max(1, Math.ceil(rows.length / Math.max(1, tall))) - size * 1.6;
+    const at = (dx: number) => (mainRight ? x + all - dx : x + dx);
+    const text = (dx: number, ty: number, s: string) =>
+      `<text x="${num(at(dx))}" y="${num(ty)}"${mainRight ? ' direction="rtl"' : ''}>${s}</text>`;
     return (
-      `<g ${family} fill="${colorOf(l)}" font-size="${num(size)}" data-el="0"><g font-weight="700">${text(x, y + size, 'Key\u2002सूची')}</g>` +
+      `<g ${family} fill="${colorOf(l)}" font-size="${num(size)}" data-el="0"><g font-weight="700">${text(0, y + size * reach, title.svg)}</g>` +
       rows
         .map((r, i) => {
-          const left = x + Math.floor(i / tall) * wide;
-          const middle = y + step * (1.25 + (i % tall));
+          const left = Math.floor(i / tall) * wide;
+          const middle = y + size * (reach - 1) + step * (1.25 + (i % tall));
           return (
-            r.mark(left + size * 0.7, middle, size * 1.4) +
-            text(left + size * 1.9, middle + size * 0.35, [r.en, r.mr].filter(Boolean).join('\u2002'))
+            r.mark(at(left + size * 0.7), middle, size * 1.4) +
+            text(left + size * 1.9, middle + size * 0.35, r.name.svg)
           );
         })
         .join('') +
@@ -598,10 +731,24 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   function drawText(l: TextLayer, frame?: FrameLayer): string {
     const [x, y] = frame ? project(frame)(l.x, l.y) : [l.x, l.y];
     const size = l.size * PT;
-    const rows = l.text
-      .split('\n')
-      .map((t, i) => `<text x="${num(x)}" y="${num(y + i * size * 1.3)}">${esc(t)}</text>`);
-    return `<g ${familyOf(l.font)} fill="${colorOf(l)}" font-size="${num(size)}"${l.bold ? ' font-weight="700"' : ''} data-el="0">${rows.join('')}</g>`;
+    const align = { left: 'start', middle: 'middle', right: 'end' }[l.align ?? 'left'] as Anchor;
+    if (l.names) words.push({ key: '', layer: l.id, names: l.names });
+    const rows: { text: string; size: number; look: string; up: number; down: number }[] = l.names
+      ? rowsOf(l.names, size).flatMap((row) =>
+          row.text.split('\n').map((text) => ({
+            text, size: row.size, look: l.font ? sizeOnly(row, size) : lookOf(row, size), ...reachOf(row.lang.font),
+          })),
+        ) // prettier-ignore
+      : l.text.split('\n').map((text) => ({ text, size, look: '', up: 1, down: 0.15 }));
+    let line = y;
+    const lines = rows.map((row, i) => {
+      if (i) line += (rows[i - 1].down + 0.15) * rows[i - 1].size + row.up * row.size;
+      return `<text x="${num(x)}" y="${num(line)}"${row.look}${side(row.text, align)}>${esc(row.text)}</text>`;
+    });
+    // Letters of a script that no language of this canvas uses still get a font that has them.
+    const more = Object.entries(FONTS).filter(([k]) => !languages.some((n) => n.script === k) && SCRIPTS[k].test(l.names ? '' : l.text)); // prettier-ignore
+    const list = [...(l.font ? [l.font] : []), ...fonts, ...more.map(([, f]) => f)];
+    return `<g ${familyOf(list)} fill="${colorOf(l)}" font-size="${num(size)}"${l.bold ? ' font-weight="700"' : ''} data-el="0">${lines.join('')}</g>`;
   }
 
   function drawSheetItem(l: SheetLayer): string {
@@ -617,7 +764,10 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
         const [hx, hy] = project(frame)(...reader(frame));
         const fill = esc(l.color || colors.here);
         const halo = esc(colors.halo);
-        return `<g data-el="0" ${family}><circle cx="${num(hx)}" cy="${num(hy)}" r="4" fill="${fill}" stroke="${halo}" stroke-width=".8"/><path d="M${num(hx)} ${num(hy - 10)}l3 4.6h-6z" fill="${fill}" stroke="${halo}" stroke-width=".6"/><g fill="${esc(colors.ink)}" stroke="${halo}" stroke-width="1.1" paint-order="stroke" font-weight="700">${text(hx + 6, hy - 1, 12, 'You are here')}${text(hx + 6, hy + 4.6, 12, 'तुम्ही येथे आहात')}</g></g>`;
+        fixed('here', l.id);
+        const { rows, lines } = hereRows();
+        const beside = rows.map((row, i) => `<text x="${num(hx + 6)}" y="${num(hy + lines[i])}" font-size="${num(row.size)}" ${lookOf(row, row.size).trim()}${side(row.text, 'start')}>${esc(row.text)}</text>`); // prettier-ignore
+        return `<g data-el="0" ${family}><circle cx="${num(hx)}" cy="${num(hy)}" r="4" fill="${fill}" stroke="${halo}" stroke-width=".8"/><path d="M${num(hx)} ${num(hy - 10)}l3 4.6h-6z" fill="${fill}" stroke="${halo}" stroke-width=".6"/><g fill="${esc(colors.ink)}" stroke="${halo}" stroke-width="1.1" paint-order="stroke" font-weight="700">${beside.join('')}</g></g>`;
       }
       case 'north':
         if (!frame) return wrap('');
@@ -712,7 +862,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
   const w = canvas.w + 2 * bleed;
   const h = canvas.h + 2 * bleed;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="${-bleed} ${-bleed} ${w} ${h}"><defs>${defs.join('')}</defs><rect data-paper="1" x="${-bleed}" y="${-bleed}" width="${w}" height="${h}" fill="${esc(colors.paper)}"/>\n${body}</svg>`;
-  return { svg, names };
+  return { svg, names, words };
 }
 
 /** Whether a line or an area shows in the frame, also when all its corners lie outside. */

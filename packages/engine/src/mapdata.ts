@@ -2,11 +2,13 @@
 // so that they draw from the same data.
 
 import { walk } from './scene.ts';
+import type { Names } from './languages.ts';
 import type { FrameLayer, LocationType, MapData } from './types.ts';
 
 /** What the server sends for one area. */
-export interface AreaData extends Omit<MapData, 'credit' | 'versionLine' | 'types'> {
-  types: { code: LocationType; en: string; mr: string }[];
+export interface AreaData extends Omit<MapData, 'credit' | 'versionLine' | 'types' | 'words'> {
+  types: { code: LocationType; names: Names }[];
+  words: { code: string; names: Names }[];
   credits: string[];
   data_date: string | null;
 }
@@ -71,6 +73,12 @@ export function joinMapData(answers: AreaData[]): MapData {
       }),
     );
   const all = (pick: (a: AreaData) => string[] | undefined) => [...new Set(answers.flatMap((a) => pick(a) ?? []))];
+  const byCode = (pick: (a: AreaData) => { code: string; names: Names }[]) =>
+    Object.fromEntries(answers.flatMap((a) => pick(a).map((t) => [t.code, t.names])));
+  const unapproved: Record<string, Set<string>> = {};
+  for (const a of answers)
+    for (const [code, ids] of Object.entries(a.unapproved ?? {}))
+      ids.forEach((id) => (unapproved[code] ??= new Set()).add(id));
   const newest = answers.map((a) => a.data_date ?? '').sort().at(-1); // prettier-ignore
   return {
     credit: all((a) => a.credits).join('. '),
@@ -82,8 +90,9 @@ export function joinMapData(answers: AreaData[]): MapData {
     waterAreas: once((a) => a.waterAreas, (w) => `a${start(w)}`),
     metroLines: once((a) => a.metroLines, (m) => `m${start(m)}`),
     places: once((a) => a.places, (p) => p.id),
-    types: Object.fromEntries(answers.flatMap((a) => a.types.map((t) => [t.code, { en: t.en, mr: t.mr }]))),
+    types: byCode((a) => a.types),
+    words: byCode((a) => a.words),
     unlicensed: all((a) => a.unlicensed),
-    unapproved: all((a) => a.unapproved),
+    unapproved: Object.fromEntries(Object.entries(unapproved).map(([code, ids]) => [code, [...ids]])),
   }; // prettier-ignore
 }

@@ -10,23 +10,30 @@ import {
   styleOf,
   symbolOf,
   WALK_SPEED,
+  languagesOf,
   type Canvas,
   type ElementLayer,
   type Layer,
   type LocationLayer,
+  type MapData,
   type Point,
   type Scene,
+  type TextLayer,
+  type WordNote,
 } from '@darsh/engine';
+import { wordStyle } from '../languages';
 import { FontSelect } from '../library/Fonts';
 import { ItemPicture } from '../library/Packs';
 import { keepStyle, type KnownItem, type KnownStyle, type Parts } from '../library/parts';
 import { StyleDialog } from '../library/Styles';
 import { PlacePicker } from '../parts/PlacePicker';
+import { CanvasLanguages } from './CanvasLanguages';
 import { ownColour, parts, resetColour, setColour, source, type Part, type Scope } from './colours';
 import { ColourInput, NumberField, Row } from './fields';
 import { find, resizeSheet } from './layers';
 import { SignPicker } from './SignPicker';
 import type { CanvasStore, Doc } from './store';
+import { shownName, WordFields } from './WordFields';
 
 const KINDS: Record<Layer['kind'], string> = {
   base: 'base map layer',
@@ -51,6 +58,9 @@ interface Props {
   city: string;
   canvasCount: number;
   parts: Parts;
+  data: MapData;
+  /** The fixed words and location types on this canvas. */
+  words: WordNote[];
   /** Opens the library to choose a symbol for the layer. */
   chooseSymbol: () => void;
   /** Map position of “You are here”. */
@@ -90,14 +100,17 @@ export function Properties(p: Props) {
               set={(font) => set('Change font', { font: font || undefined })}
             />
           </div>
-          <Row label="Text">
-            <textarea
-              rows={3}
-              maxLength={2000}
+          <TextWords {...p} layer={l} set={set} fixed={fixed} />
+          <Row label="Side">
+            <select
               disabled={fixed}
-              value={l.text}
-              onChange={(e) => set('Change text', { text: e.target.value })}
-            />
+              value={l.align ?? ''}
+              onChange={(e) => set('Side of the text', { align: e.target.value || undefined }, '')}
+            >
+              <option value="">Starts at the left</option>
+              <option value="middle">In the middle</option>
+              <option value="right">Ends at the right</option>
+            </select>
           </Row>
           <NumberField
             label="Size"
@@ -264,6 +277,7 @@ export function Properties(p: Props) {
           <BaseColour {...p} />
         </>
       )}
+      {l && <LayerWords key={`words ${l.id}`} {...p} layer={l} />}
       {l?.kind === 'sheet' && l.src === 'here' && !fixed && (
         <>
           <div className="prop">
@@ -504,6 +518,100 @@ function Element(p: Props & { layer: ElementLayer; set: Set; fixed: boolean }) {
   );
 }
 
+/** What a text layer says, once or in each language. */
+function TextWords(p: Props & { layer: TextLayer; set: Set; fixed: boolean }) {
+  const { layer, set, fixed } = p;
+  const languages = languagesOf(p.scene, p.canvas);
+  const { names } = layer;
+  if (!names)
+    return (
+      <>
+        <Row label="Text">
+          <textarea
+            rows={3}
+            maxLength={2000}
+            disabled={fixed}
+            value={layer.text}
+            onChange={(e) => set('Change text', { text: e.target.value })}
+          />
+        </Row>
+        {!fixed && (
+          <button onClick={() => set('Text in each language', { names: { [languages[0].code]: layer.text } }, '')}>
+            Write it in each language
+          </button>
+        )}
+      </>
+    );
+  return (
+    <>
+      {languages.map((l) => (
+        <Row key={l.code} label={l.name}>
+          <textarea
+            rows={2}
+            maxLength={2000}
+            disabled={fixed}
+            lang={l.code}
+            style={wordStyle(l.code)}
+            dir={l.rtl ? 'rtl' : 'ltr'}
+            value={names[l.code] ?? ''}
+            onChange={(e) => {
+              const { [l.code]: _, ...rest } = names;
+              set('Change text', { names: e.target.value ? { ...rest, [l.code]: e.target.value } : rest }, l.code);
+            }}
+          />
+        </Row>
+      ))}
+      {!fixed && (
+        <button
+          onClick={() =>
+            set('One text', { names: undefined, text: languages.flatMap((l) => names[l.code] ?? []).join('\n') }, '')
+          }
+        >
+          Make it one text
+        </button>
+      )}
+    </>
+  );
+}
+
+/** The fixed words of a layer, such as those in the key, or what a location type is called. */
+function LayerWords(p: Props & { layer: Layer }) {
+  const [open, setOpen] = useState('');
+  const { layer } = p;
+  const languages = languagesOf(p.scene, p.canvas);
+  const words = [...new Map(p.words.filter((w) => w.key && w.layer === layer.id).map((w) => [w.key, w])).values()];
+  if (!words.length) return null;
+  const fields = (w: WordNote, title?: string) => (
+    <WordFields
+      key={w.key}
+      store={p.store}
+      doc={p.doc}
+      data={p.data}
+      word={w.key}
+      title={title}
+      languages={languages}
+      canEdit={p.canEdit}
+      canvasCount={p.canvasCount}
+    />
+  );
+  if (words.length === 1) return fields(words[0], 'Words');
+  return (
+    <div className="words">
+      <b>Words</b>
+      <ul className="names" aria-label="Words of this layer">
+        {words.map((w) => (
+          <li key={w.key}>
+            <button aria-expanded={open === w.key} onClick={() => setOpen(open === w.key ? '' : w.key)}>
+              {shownName(w.names, languages, w.key)}
+            </button>
+            {open === w.key && fields(w)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const styleSizes = (p: Props) => styleOf(p.scene, p.canvas).sizes;
 const nameSize = (p: Props, type: string) => (type === 'metro' ? styleSizes(p).station : styleSizes(p).place);
 const inSheet = (p: Props, id: string) => !find(p.canvas.layers, id)?.frame;
@@ -647,6 +755,7 @@ function Sheet(p: Props) {
       </div>
       {outside.length > 0 && <p className="note amber">No longer fits on the sheet: {outside.join(', ')}.</p>}
       <Sign {...p} />
+      <CanvasLanguages store={p.store} doc={p.doc} canEdit={p.canEdit} />
       <div className="prop">
         <span>Style</span>
         <span className="row tight">

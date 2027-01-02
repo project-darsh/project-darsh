@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from imports.models import DataImport
 from imports.tasks import apply_import, read_import
 from people.models import Role, User
-from register.models import City, Source
+from register.models import City, CityName, Source
 
 LON, LAT = 72.5, 17.0
 
@@ -27,7 +27,10 @@ def _setup(settings, tmp_path):
 def town(db):
     bounds = Polygon.from_bbox((72.4, 16.9, 72.6, 17.1))
     bounds.srid = 4326
-    return City.objects.create(code="TST", name_en="Test town", name_mr="चाचणी नगर", bounds=bounds)
+    city = City.objects.create(code="TST", bounds=bounds)
+    for language, text in (("en", "Test town"), ("mr", "चाचणी नगर")):
+        CityName.objects.create(city=city, language=language, text=text)
+    return city
 
 
 @pytest.fixture

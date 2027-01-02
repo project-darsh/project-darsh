@@ -1,5 +1,6 @@
 // Every label and message of the app in one list, so that it can be offered in Marathi later.
-// Map names are data, and always show both languages.
+// Map names are data, and can be in any language.
+import { languageName } from './languages';
 import type { DataImport, Difference, Layer } from './api';
 
 export const LAYERS: Record<Layer, string> = {
@@ -83,7 +84,7 @@ export const T = {
   tryAgain: 'Try again',
   noPage: 'There is no page at this address.',
   back: 'Back to Data',
-  search: 'Search in Marathi or English',
+  search: 'Search in any language',
   allTypes: 'All types',
   previous: 'Previous',
   next: 'Next',
@@ -122,8 +123,8 @@ export function changeDetails(d: Difference, done: boolean): string[] {
   const list = d.changes.map((c) => {
     if (c.field === 'position') return `Moved ${Math.round(c.metres ?? 0)} m ${c.direction}`;
     if (c.field === 'shape') return 'The outline or line is different';
-    if (c.field === 'name_en') return `English name: “${show(c.before)}” becomes “${show(c.after)}”`;
-    if (c.field === 'name_mr') return `Marathi name: “${show(c.before)}” becomes “${show(c.after)}”`;
+    if (c.field.startsWith('name_'))
+      return `${languageName(c.field.slice(5))} name: “${show(c.before)}” becomes “${show(c.after)}”`;
     return `${FIELDS[c.field] ?? c.field}: ${show(c.before)} becomes ${show(c.after)}`;
   });
   if (d.kind === 'returned') list.unshift('Was retired. It gets its old ID back.');

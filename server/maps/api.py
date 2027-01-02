@@ -27,14 +27,17 @@ from .mapdata import BASE_LAYERS, WIDEST, TooMuch, map_data, records_used, stamp
 from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, Project, Proof
 from .scene import (
     FORMAT,
+    MOST_WORDS,
     SceneError,
     parts_used,
     read_colour_changes,
-    read_font_changes,
+    read_languages,
     read_scene,
     read_style_choice,
+    read_word_changes,
 )
 from .tasks import make_proof
+from .words import project_words
 
 MOST_SCENE_BYTES = 2_000_000
 PROOF_LOST = timedelta(minutes=15)
@@ -66,15 +69,51 @@ class ColoursField(serializers.JSONField):
             raise ValidationError(str(e)) from None
 
 
-@extend_schema_field({"type": "object", "additionalProperties": {"type": "string", "nullable": True}})
-class FontsField(serializers.JSONField):
+@extend_schema_field(
+    {
+        "type": "object",
+        "nullable": True,
+        "properties": {
+            "list": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "code": {"type": "string"}, "size": {"type": "number"}, "font": {"type": "string"},
+                    },
+                    "required": ["code"],
+                },
+            },
+            "streets": {"type": "integer"},
+            "digits": {"type": "string", "enum": ["own"]},
+        },
+        "required": ["list"],
+    }
+)  # fmt: skip
+class LanguagesField(serializers.JSONField):
     def to_internal_value(self, data):
         try:
-            fonts = read_font_changes(data)
-            check_fonts({f for f in fonts.values() if f})
+            settings = read_languages(data)
+            check_fonts({c["font"] for c in settings["list"] if c.get("font")})
         except (SceneError, Missing) as e:
             raise ValidationError(str(e)) from None
-        return fonts
+        return settings
+
+
+BY_LANGUAGE = {"type": "object", "additionalProperties": {"type": "string", "nullable": True}}
+
+
+@extend_schema_field({"type": "object", "additionalProperties": {**BY_LANGUAGE, "nullable": True}})
+class WordsField(serializers.JSONField):
+    def to_internal_value(self, data):
+        try:
+            return read_word_changes(data)
+        except SceneError as e:
+            raise ValidationError(str(e)) from None
+
+
+class WordsSerializer(serializers.DictField):
+    child = serializers.DictField(child=serializers.CharField(allow_blank=True))
 
 
 @extend_schema_field(
@@ -128,19 +167,41 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class ProjectDetailSerializer(ProjectSerializer):
     colors = serializers.DictField(child=serializers.CharField())
-    fonts = serializers.DictField(child=serializers.CharField())
+    languages = LanguagesField()
+    words = WordsSerializer()
     style = StyleChoiceField()
     canvases = CanvasCardSerializer(many=True, source="kept")
 
     class Meta(ProjectSerializer.Meta):
-        fields = [*ProjectSerializer.Meta.fields, "colors", "fonts", "style", "canvases"]
+        fields = [*ProjectSerializer.Meta.fields, "colors", "languages", "words", "style", "canvases"]
 
 
 class ProjectChangeSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120, required=False)
     colors = ColoursField(required=False, help_text="Only the colours that change. null goes back to the style.")
-    fonts = FontsField(required=False, help_text="Only the fonts that change. null goes back to the style.")
+    languages = LanguagesField(required=False, help_text="All languages of the project, in their order.")
+    words = WordsField(required=False, help_text="Only the words that change. null goes back to the register.")
     style = StyleChoiceField(required=False, allow_null=True, help_text="For new canvases. null means Light.")
+
+
+class CanvasWordsSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    name = serializers.CharField()
+    words = serializers.DictField(child=serializers.CharField(), help_text="What this canvas says instead.")
+
+
+class WordRowSerializer(serializers.Serializer):
+    """One name or word, with everything that is known about it in each language."""
+
+    kind = serializers.ChoiceField(["word", "type", "place", "street", "text"])
+    keys = serializers.ListField(child=serializers.CharField())
+    label = serializers.CharField()
+    note = serializers.CharField(allow_blank=True)
+    names = serializers.DictField(child=serializers.CharField(), help_text="What the register says.")
+    unapproved = serializers.ListField(child=serializers.CharField())
+    changed = serializers.DictField(child=serializers.CharField(), help_text="What this project says instead.")
+    waiting = serializers.DictField(child=serializers.CharField(), help_text="Proposed for everyone.")
+    canvases = CanvasWordsSerializer(many=True)
 
 
 class NewCanvasSerializer(serializers.Serializer):
@@ -150,13 +211,14 @@ class NewCanvasSerializer(serializers.Serializer):
 
 class CanvasProjectSerializer(serializers.ModelSerializer):
     colors = serializers.DictField(child=serializers.CharField())
-    fonts = serializers.DictField(child=serializers.CharField())
+    languages = LanguagesField()
+    words = WordsSerializer()
     style = StyleChoiceField()
     canvases = serializers.SerializerMethodField()
 
     class Meta:
         model = Project
-        fields = ["uid", "name", "city", "colors", "fonts", "style", "canvases"]
+        fields = ["uid", "name", "city", "colors", "languages", "words", "style", "canvases"]
 
     @extend_schema_field({"type": "array", "items": {"$ref": "#/components/schemas/CanvasLink"}})
     def get_canvases(self, project):
@@ -268,7 +330,9 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         data.is_valid(raise_exception=True)
         with transaction.atomic():
             city = data.validated_data["city"]
-            project = data.save(uid=new_ids(city.code, "J", 1)[0], created_by=request.user)
+            project = data.save(
+                uid=new_ids(city.code, "J", 1)[0], created_by=request.user, languages=start_languages(city.languages)
+            )
             log(request.user, "added project", project)
         return Response(ProjectSerializer(project).data, status=status.HTTP_201_CREATED)
 
@@ -281,19 +345,21 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             wanted = data.validated_data
 
             def now():
-                return {"name": project.name, "colors": {**project.colors}, "fonts": {**project.fonts},
-                        "style": project.style}  # fmt: skip
+                return {"name": project.name, "colors": {**project.colors}, "languages": project.languages,
+                        "words": {k: {**v} for k, v in project.words.items()}, "style": project.style}  # fmt: skip
 
             before = now()
             project.name = wanted.get("name", project.name)
             project.style = wanted.get("style", project.style)
-            # Only the named colours and fonts change, so that two people can each change one.
-            for field in ("colors", "fonts"):
-                values = getattr(project, field)
-                for key, value in wanted.get(field, {}).items():
-                    values.pop(key, None)
-                    if value:
-                        values[key] = value
+            project.languages = wanted.get("languages", project.languages)
+            # Only the named colours and words change, so that two people can each change one.
+            for key, value in wanted.get("colors", {}).items():
+                project.colors.pop(key, None)
+                if value:
+                    project.colors[key] = value
+            change_words(project.words, wanted.get("words", {}))
+            if len(project.words) > MOST_WORDS:
+                raise ValidationError({"words": f"A project can change up to {MOST_WORDS:,} names."})
             project.save()
             if before != now():
                 log(request.user, "changed project", project, before)
@@ -317,6 +383,12 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             log(request.user, "added canvas", canvas)
         return Response(CanvasLinkSerializer(canvas).data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(responses=WordRowSerializer(many=True))
+    @action(detail=True, pagination_class=None)
+    def words(self, request, uid=None):
+        """Every word on the signs of the project, in all languages."""
+        return Response(WordRowSerializer(project_words(get_object_or_404(Project, uid=uid)), many=True).data)
+
 
 def _keep_version(canvas: Canvas, separate: bool) -> None:
     last = canvas.versions.first()
@@ -326,6 +398,19 @@ def _keep_version(canvas: Canvas, separate: bool) -> None:
     last.number, last.name, last.format, last.scene = canvas.version, canvas.name, canvas.format, canvas.scene
     last.saved_by, last.saved_at = canvas.saved_by, canvas.saved_at
     last.save()
+
+
+def start_languages(codes: list[str]) -> dict:
+    """The same as startLanguages in packages/engine/src/languages.ts."""
+    return {"list": [{"code": c, **({"size": 0.85} if i else {})} for i, c in enumerate(codes)], "streets": 2}
+
+
+def change_words(words: dict, changes: dict) -> None:
+    for key, names in changes.items():
+        now = {} if names is None else {**words.get(key, {}), **names}
+        words.pop(key, None)
+        if kept := {code: text for code, text in now.items() if text is not None}:
+            words[key] = kept
 
 
 class CanvasViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

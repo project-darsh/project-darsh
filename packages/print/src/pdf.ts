@@ -1,4 +1,5 @@
 // Turns the drawing engine's SVG into a print PDF: CMYK colours, named layers, embedded fonts, true size.
+import bidiFactory from 'bidi-js';
 import * as hb from 'harfbuzzjs';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -321,7 +322,18 @@ class Face {
   }
 }
 type Glyph = { f: Face; g: number; x: number; dx: number; dy: number; adv: number };
-type Cluster = { glyphs: Glyph[]; adv: number };
+/** Lengths are shares of its text size z. */
+type Cluster = { glyphs: Glyph[]; adv: number; z: number };
+/** A stretch of text in one look. */
+type Span = { s: string; st: State };
+
+const bidi = bidiFactory();
+/** Letters of these have to be shaped by rules of their own. */
+const SCRIPTS = [
+  'Latin', 'Devanagari', 'Arabic', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
+  'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer', 'Hebrew', 'Syriac', 'Thaana', 'Cyrillic', 'Greek', 'Meetei_Mayek', 'Ol_Chiki',
+].map((s) => new RegExp(`\\p{Script=${s}}`, 'u')); // prettier-ignore
+const scriptOf = (c: string) => (/\p{L}/u.test(c) ? SCRIPTS.findIndex((s) => s.test(c)) : undefined);
 
 async function subset(f: Face): Promise<Uint8Array> {
   const w = path.join(path.dirname(createRequire(import.meta.url).resolve('harfbuzzjs')), 'harfbuzz-subset.wasm'),
@@ -508,77 +520,110 @@ export async function toPdf(svg: string, o: Options): Promise<{ pdf: Buffer; war
     if (!faces.has(p)) faces.set(p, new Face(p, faces.size + 1));
     return faces.get(p)!;
   };
-  function layout(t: string, st: State): Cluster[] {
+  function facesOf(st: State): Face[] {
     const fams = (st['font-family'] || '')
         .split(',')
         .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
         .filter((s) => s && s !== 'sans-serif'),
       bold = +(st['font-weight'] || 400) >= 600 || st['font-weight'] === 'bold',
-      fs_ = fams
+      found = fams
         .map((f) => {
           const r = face(f, bold);
           if (!r) warnings.add(`No font file for ${f}.`);
           return r;
         })
         .filter(Boolean) as Face[];
-    if (!fs_.length) throw Error('No font file for ' + fams.join(', '));
-    const out: Cluster[] = [],
-      runs: { f: Face; s: string }[] = [];
-    for (const c of t) {
-      const cp = c.codePointAt(0)!,
-        mark = /[\p{M}\u200c\u200d]/u.test(c),
-        prev = runs.at(-1);
-      let f = mark && prev && prev.f.has.has(cp) ? prev.f : fs_.find((q) => q.has.has(cp));
-      if (!f) {
-        f = fs_[0];
-        warnings.add(`No font has the character "${c}" (U+${cp.toString(16).toUpperCase()}).`);
-      }
-      if (prev?.f === f) prev.s += c;
-      else runs.push({ f, s: c });
-    }
-    for (const { f, s } of runs) {
-      const b = new hb.Buffer();
-      b.addText(s);
-      b.guessSegmentProperties();
-      hb.shape(f.font, b);
-      const gl = b.getGlyphInfosAndPositions(),
-        starts = [...new Set(gl.map((g) => g.cluster))].sort((a, b) => a - b);
-      let cur = -1;
-      for (const g of gl) {
-        if (g.cluster !== cur) {
-          cur = g.cluster;
-          out.push({ glyphs: [], adv: 0 });
+    if (!found.length) throw Error('No font file for ' + fams.join(', '));
+    return found;
+  }
+  type Run = { f: Face; s: string; z: number; level: number; script?: number; span: Span };
+  /** The glyphs of a line from left to right, whichever way its letters run. */
+  function layout(spans: Span[], base: 'ltr' | 'rtl'): Cluster[] {
+    const whole = spans.map((p) => p.s).join(''),
+      { levels } = bidi.getEmbeddingLevels(whole, base),
+      runs: Run[] = [];
+    let at = 0;
+    for (const span of spans) {
+      const fs_ = facesOf(span.st),
+        z = parseFloat(span.st['font-size'] || '16');
+      for (const c of span.s) {
+        const level = levels[at];
+        at += c.length;
+        if (/[\u200e\u200f\u2066-\u2069]/.test(c)) continue; // These only set the direction.
+        const cp = c.codePointAt(0)!,
+          mark = /[\p{M}\u200c\u200d]/u.test(c),
+          script = scriptOf(c),
+          prev = runs.at(-1);
+        let f = mark && prev && prev.f.has.has(cp) ? prev.f : fs_.find((q) => q.has.has(cp));
+        if (!f) {
+          f = fs_[0];
+          warnings.add(`No font has the character "${c}" (U+${cp.toString(16).toUpperCase()}).`);
         }
-        const c = out.at(-1)!,
-          first = !c.glyphs.length;
-        if (!f.used.has(g.codepoint))
-          f.used.set(g.codepoint, first ? s.slice(g.cluster, starts[starts.indexOf(g.cluster) + 1] ?? s.length) : '');
-        c.glyphs.push({
-          f,
-          g: g.codepoint,
-          x: c.adv / f.upem,
-          dx: g.xOffset! / f.upem,
-          dy: g.yOffset! / f.upem,
-          adv: g.xAdvance! / f.upem,
-        });
-        c.adv += g.xAdvance!;
+        const fits = script === undefined || prev?.script === undefined || prev.script === script;
+        if (prev && prev.f === f && prev.span === span && prev.level === level && fits) {
+          prev.s += c;
+          prev.script ??= script;
+        } else runs.push({ f, s: c, z, level, script, span });
       }
-      for (const c of out.slice(-starts.length)) c.adv /= f.upem;
     }
+    // From the highest level down, every stretch at or above it turns round (rule L2 of the Unicode algorithm).
+    for (let level = Math.max(0, ...runs.map((q) => q.level)); level > 0; level--)
+      for (let i = 0; i < runs.length; i++) {
+        let j = i;
+        while (j < runs.length && runs[j].level >= level) j++;
+        if (j > i + 1) runs.splice(i, j - i, ...runs.slice(i, j).reverse());
+        i = Math.max(i, j);
+      }
+    return runs.flatMap(shape);
+  }
+  function shape({ f, s, z, level }: Run): Cluster[] {
+    const b = new hb.Buffer(),
+      out: Cluster[] = [];
+    b.addText(s);
+    b.guessSegmentProperties();
+    b.setDirection(level % 2 ? hb.Direction.RTL : hb.Direction.LTR);
+    hb.shape(f.font, b);
+    const gl = b.getGlyphInfosAndPositions(),
+      starts = [...new Set(gl.map((g) => g.cluster))].sort((a, b) => a - b);
+    let cur = -1;
+    for (const g of gl) {
+      if (g.cluster !== cur) {
+        cur = g.cluster;
+        out.push({ glyphs: [], adv: 0, z });
+      }
+      const c = out.at(-1)!,
+        first = !c.glyphs.length;
+      if (!f.used.has(g.codepoint))
+        f.used.set(g.codepoint, first ? s.slice(g.cluster, starts[starts.indexOf(g.cluster) + 1] ?? s.length) : '');
+      c.glyphs.push({
+        f,
+        g: g.codepoint,
+        x: c.adv / f.upem,
+        dx: g.xOffset! / f.upem,
+        dy: g.yOffset! / f.upem,
+        adv: g.xAdvance! / f.upem,
+      });
+      c.adv += g.xAdvance!;
+    }
+    for (const c of out) c.adv /= f.upem;
     return out;
   }
   function text(e: Node, st: State) {
-    const z = parseFloat(st['font-size'] || '16'),
-      tp = e.kids.find((k) => typeof k !== 'string' && k.tag === 'textPath') as Node | undefined,
-      str = (tp || e).kids.join(''),
-      cl = layout(str, st),
-      total = cl.reduce((a, c) => a + c.adv, 0) * z,
-      at: { g: Glyph; m: M }[] = [];
+    const tp = e.kids.find((k) => typeof k !== 'string' && k.tag === 'textPath') as Node | undefined,
+      spans = (tp || e).kids.map((k): Span =>
+        typeof k === 'string' ? { s: k, st } : { s: k.kids.join(''), st: { ...st, ...k.a } },
+      ),
+      str = spans.map((p) => p.s).join(''),
+      right = e.a.direction === 'rtl',
+      cl = layout(spans, right ? 'rtl' : 'ltr'),
+      total = cl.reduce((a, c) => a + c.adv * c.z, 0),
+      at: { g: Glyph; m: M; z: number }[] = [];
     if (tp) {
       const pts = segments(byId.get(tp.a.href.slice(1))!.a.d).map((s) => [s[1], s[2]] as [number, number]),
         dy = parseFloat(e.a.dy || '0');
       let pos = parseFloat(tp.a.startOffset || '0');
       for (const c of cl) {
+        const { z } = c;
         let d = pos + (c.adv * z) / 2;
         for (let i = 1; i < pts.length; i++) {
           const a = pts[i - 1],
@@ -592,7 +637,7 @@ export async function toPdf(svg: string, o: Options): Promise<{ pdf: Buffer; war
             for (const g of c.glyphs) {
               const lx = (-c.adv * z) / 2 + (g.x + g.dx) * z,
                 ly = dy - g.dy * z;
-              at.push({ g, m: [ux * z, uy * z, uy * z, -ux * z, bx + ux * lx - uy * ly, by + uy * lx + ux * ly] });
+              at.push({ g, m: [ux * z, uy * z, uy * z, -ux * z, bx + ux * lx - uy * ly, by + uy * lx + ux * ly], z });
             }
             break;
           }
@@ -601,11 +646,14 @@ export async function toPdf(svg: string, o: Options): Promise<{ pdf: Buffer; war
         pos += c.adv * z;
       }
     } else {
-      let x = parseFloat(e.a.x || '0') - ({ middle: total / 2, end: total } as any)[st['text-anchor']] || 0;
-      if (st['text-anchor'] !== 'middle' && st['text-anchor'] !== 'end') x = parseFloat(e.a.x || '0');
-      const y = parseFloat(e.a.y || '0');
+      // In a text that runs from right to left, the start is on the right.
+      const anchor = st['text-anchor'] || 'start',
+        before = anchor === 'middle' ? total / 2 : (anchor === 'end') !== right ? total : 0,
+        y = parseFloat(e.a.y || '0');
+      let x = parseFloat(e.a.x || '0') - before;
       for (const c of cl) {
-        for (const g of c.glyphs) at.push({ g, m: [z, 0, 0, -z, x + (g.x + g.dx) * z, y - g.dy * z] });
+        const { z } = c;
+        for (const g of c.glyphs) at.push({ g, m: [z, 0, 0, -z, x + (g.x + g.dx) * z, y - g.dy * z], z });
         x += c.adv * z;
       }
     }
@@ -641,24 +689,24 @@ export async function toPdf(svg: string, o: Options): Promise<{ pdf: Buffer; war
       } else {
         put(`/Span<</ActualText${stroke ? '<FEFF>' : U(str)}>>BDC BT ${stroke ? 1 : 0} Tr`);
         let cur: Face | null = null,
-          line: { m: M; x: number; s: string } | null = null;
+          line: { m: M; x: number; s: string; z: number } | null = null;
         const flush = () => {
           if (line) put(`${line.m.map(n).join(' ')} Tm [${line.s}] TJ`);
           line = null;
         };
-        for (const { g, m } of at) {
+        for (const { g, m, z } of at) {
           if (g.f !== cur) {
             flush();
             cur = g.f;
             put(`/${g.f.name} 1 Tf`);
           }
           const hex = `<${g.g.toString(16).padStart(4, '0')}>`;
-          if (line && !tp && Math.abs(line.m[5] - m[5]) < 1e-6) {
+          if (line && !tp && line.z === z && Math.abs(line.m[5] - m[5]) < 1e-6) {
             const k = ((m[4] - line.x) / z) * -1000;
             line.s += (Math.abs(k) > 0.5 ? n(k) : '') + hex;
           } else {
             flush();
-            line = { m, x: 0, s: hex };
+            line = { m, x: 0, s: hex, z };
           }
           line.x = m[4] + (g.f.width(g.g) / 1000) * z;
         }

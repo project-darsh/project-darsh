@@ -39,8 +39,7 @@ export function makeData(version = 1): MapData {
       streets.push({
         id: 'st' + n,
         lvl,
-        en: lvl < 4 ? en[j] + (road ? ' Road' : ' Lane') : '',
-        mr: lvl < 4 ? mr[j] + (road ? ' रस्ता' : ' गल्ली') : '',
+        names: lvl < 4 ? { en: en[j] + (road ? ' Road' : ' Lane'), mr: mr[j] + (road ? ' रस्ता' : ' गल्ली') } : {},
         pts: line(i * 95, along),
       });
       n++;
@@ -76,7 +75,7 @@ export function makeData(version = 1): MapData {
   for (let t = -R; t <= R; t += 40) river.push([t, 640 + 90 * Math.sin(t / 380)]);
   const P = (id: string, type: LocationType, e: string, m: string, u: number, v: number): Place => {
     const [x, y] = warp(u, v);
-    return { id, type, en: e, mr: m, x, y };
+    return { id, type, names: { en: e, mr: m }, x, y };
   };
   const places = [
     P('m1', 'metro', 'Test Station', 'चाचणी स्थानक', -70, 60),
@@ -95,7 +94,7 @@ export function makeData(version = 1): MapData {
   if (version > 1) {
     Object.assign(
       places.find((p) => p.id === 's2')!,
-      { en: 'Central Library', mr: 'मध्यवर्ती ग्रंथालय' },
+      { names: { en: 'Central Library', mr: 'मध्यवर्ती ग्रंथालय' } },
     );
     const b = places.find((p) => p.id === 'b2')!;
     [b.x, b.y] = warp(150, 105);

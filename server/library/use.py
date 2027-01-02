@@ -6,7 +6,14 @@ from .models import Font, PackItem, StyleVersion
 
 STARTERS = {"light", "dark"}
 """The two styles that come with the engine (packages/engine/src/styles.ts). Each has only version 1."""
-BUILT_IN_FONTS = {"Noto Sans": ["latin"], "Noto Sans Devanagari": ["deva"]}
+BUILT_IN_FONTS = {
+    "Noto Sans", "Noto Sans Arabic", "Noto Nastaliq Urdu",
+    *(f"Noto Sans {script}" for script in (
+        "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Ol Chiki",
+        "Meetei Mayek",
+    )),
+}  # fmt: skip
+"""The fonts that come with Darsh, in packages/print/fonts."""
 PLAIN = "plain"
 """In place of a pack item: the built-in shape."""
 
@@ -26,7 +33,7 @@ def check_items(codes: set[str]) -> None:
 
 
 def check_fonts(families: set[str]) -> None:
-    wanted = families - BUILT_IN_FONTS.keys()
+    wanted = families - BUILT_IN_FONTS
     gone = wanted - set(Font.objects.filter(family__in=wanted).values_list("family", flat=True))
     if gone:
         raise Missing(f"The font {sorted(gone)[0]} is not in the library.")

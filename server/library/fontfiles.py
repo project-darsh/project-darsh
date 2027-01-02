@@ -1,7 +1,9 @@
 """Checks a font file and makes the fixed regular and bold copies that maps use."""
 
 import io
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
@@ -15,7 +17,16 @@ MARATHI = {
     *"ािीुूृेैोौ्ंःँॅॉ",
     *"०१२३४५६७८९",
 }
-LETTERS = {"latin": ENGLISH, "deva": MARATHI}
+# What each other script needs, made by packages/engine/tools/languages.mjs from the Unicode language data.
+OTHERS = json.loads((Path(__file__).parent / "letters.json").read_text())
+LETTERS = {s: {*map(ord, letters)} for s, letters in {**OTHERS, "latin": ENGLISH, "deva": MARATHI}.items()}
+JOINING = {
+    "deva": {"deva", "dev2"}, "beng": {"beng", "bng2"}, "guru": {"guru", "gur2"}, "gujr": {"gujr", "gjr2"},
+    "orya": {"orya", "ory2"}, "taml": {"taml", "tml2"}, "telu": {"telu", "tel2"}, "knda": {"knda", "knd2"},
+    "mlym": {"mlym", "mlm2"}, "arab": {"arab"}, "sinh": {"sinh"}, "mymr": {"mymr", "mym2"}, "khmr": {"khmr"},
+    "syrc": {"syrc"}, "tibt": {"tibt"},
+}  # fmt: skip
+"""Without one of these tables the letters are there, but do not join."""
 
 
 class BadFont(ValueError):
@@ -43,13 +54,9 @@ def _open(data: bytes) -> TTFont:
 
 def _scripts(font: TTFont) -> list[str]:
     has = set(font.getBestCmap() or {})
-    found = [script for script, letters in LETTERS.items() if {ord(c) for c in letters} <= has]
-    if "deva" in found:
-        # Without these tables the letters are there, but do not join.
-        rules = font["GSUB"].table.ScriptList.ScriptRecord if "GSUB" in font else []
-        if not {"deva", "dev2"} & {r.ScriptTag for r in rules}:
-            found.remove("deva")
-    return found
+    rules = font["GSUB"].table.ScriptList.ScriptRecord if "GSUB" in font else []
+    tags = {r.ScriptTag for r in rules}
+    return [s for s, letters in LETTERS.items() if letters <= has and (s not in JOINING or JOINING[s] & tags)]
 
 
 def _name(font: TTFont, *numbers: int) -> str:
@@ -92,5 +99,5 @@ def check(regular: bytes, bold: bytes = b"") -> Checked:
     except Exception:  # fontTools raises many kinds of error for a broken file.
         raise BadFont("This font file cannot be read. It may be damaged.") from None
     if not scripts:
-        raise BadFont("This font has neither all the letters for Marathi nor those for English.")
+        raise BadFont("This font does not have all the letters of any script that Darsh knows.")
     return Checked(family, scripts, licence, regular_file, heavy_file)

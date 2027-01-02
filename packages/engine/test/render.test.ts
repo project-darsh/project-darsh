@@ -29,7 +29,7 @@ describe('render', () => {
 
   it('escapes names, so that data cannot add markup', () => {
     const data = makeData();
-    data.places[1].en = '<script>alert("x")</script>';
+    data.places[1].names.en = '<script>alert("x")</script>';
     expect(render(sampleScene(), 'a', data)).not.toContain('<script');
   });
 
@@ -86,7 +86,7 @@ describe('starting a canvas', () => {
   it('draws a street, a park and a name that only have corners outside the frame', () => {
     const at = (x: number, y: number): [number, number] => [380000 + x, 2050000 + y];
     const svg = draw(start(594, 841), {
-      streets: [{ id: 's1', lvl: 1, en: 'Long Road', mr: 'लांब रस्ता', pts: [at(-9000, 10), at(9000, 10)] }],
+      streets: [{ id: 's1', lvl: 1, names: { en: 'Long Road', mr: 'लांब रस्ता' }, pts: [at(-9000, 10), at(9000, 10)] }],
       parks: [{ id: 'p1', rings: [[at(-9000, -9000), at(9000, -9000), at(9000, 9000), at(-9000, 9000)]] }],
       buildings: [[at(5000, 5000), at(5010, 5000), at(5010, 5010)]],
     });
@@ -98,7 +98,7 @@ describe('starting a canvas', () => {
 
   it('draws a type that has no symbol of its own yet', () => {
     const svg = draw(start(594, 841), {
-      places: [{ id: 'x1', type: 'bench', en: 'Bench', mr: 'बाक', x: 380000, y: 2050000 }],
+      places: [{ id: 'x1', type: 'bench', names: { en: 'Bench', mr: 'बाक' }, x: 380000, y: 2050000 }],
     });
     expect(svg).toMatch(new RegExp(`data-id="x1"><path [^>]*fill="${STARTER_STYLES[0].colors.accent}"`));
   });

@@ -15,6 +15,7 @@ from django.conf import settings
 from django.contrib.gis.gdal import DataSource, GDALException, SpatialReference
 from django.contrib.gis.geos import GEOSException, GEOSGeometry, MultiLineString, MultiPolygon, Point
 
+from darsh.languages import column_language, guess
 from register.models import BUS_STOP, PLACE_LAYERS, City, Layer, LocationType
 
 
@@ -36,6 +37,8 @@ class ReadResult:
     rows: list[Row]
     problems: list[dict]
     id_column: str = ""
+    name_columns: dict[str, list[str]] = field(default_factory=dict)
+    """For each column with names: the languages it was read as."""
 
 
 # The first column found wins. Row numbers that GIS programs make up (fid, objectid) are left out on purpose,
@@ -43,8 +46,6 @@ class ReadResult:
 COLUMNS = {
     "uid": ["darsh_id", "permanent_id"],
     "ref": ["@id", "osm_id", "full_id", "stop_id", "source_id", "ref_id", "id"],
-    "name_en": ["name_en", "name:en", "english_name", "stop_name", "name"],
-    "name_mr": ["name_mr", "name:mr", "marathi_name", "stop_name_mr"],
     "type": [
         "location_type",
         "type",
@@ -63,6 +64,8 @@ COLUMNS = {
     "lat": ["lat", "latitude", "stop_lat", "y"],
     "lon": ["lon", "lng", "long", "longitude", "stop_lon", "x"],
 }
+PLAIN_NAMES = ["name", "stop_name"]
+"""Columns that do not say their language. The letters decide, for each row."""
 HIGHWAYS = {
     1: ["motorway", "trunk", "primary"],
     2: ["secondary", "tertiary"],
@@ -107,7 +110,7 @@ def _text(data: bytes) -> str:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise UnreadableFile(
-            "The text is not saved as UTF-8, so Marathi names would break. Save it as UTF-8."
+            "The text is not saved as UTF-8, so names in Marathi and other languages would break. Save it as UTF-8."
         ) from None
 
 
@@ -288,7 +291,28 @@ def _clean(raw: list[Raw], layer: str, city: City) -> ReadResult:
         return ""
 
     ref_column = next((c for c in COLUMNS["ref"] if c in columns), "")
-    types = {w.lower(): t.code for t in LocationType.objects.all() for w in (t.code, t.name_en, *t.file_words)}
+    types = {
+        w.lower(): t.code
+        for t in LocationType.objects.prefetch_related("names")
+        for w in (*t.texts().values(), *t.file_words, t.code)
+    }
+    languages = {c: code for c in columns if (code := column_language(c))}
+    plain = [c for c in PLAIN_NAMES if c in columns]
+    read_as: dict[str, set[str]] = {}
+
+    def names_of(fields: dict) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for c, code in [*languages.items(), *((c, "") for c in plain)]:
+            given = fields.get(columns[c])
+            text = " ".join(str(given if given is not None else "").split())[:200]
+            # QGIS writes the word NULL for an empty cell in a CSV file.
+            if not text or text == "NULL":
+                continue
+            code = code or guess(text, city.languages)
+            read_as.setdefault(str(columns[c]), set()).add(code)
+            found.setdefault(code, text)
+        return found
+
     rows: list[Row] = []
     problems: list[dict] = []
     seen: dict[str, int] = {}
@@ -297,7 +321,7 @@ def _clean(raw: list[Raw], layer: str, city: City) -> ReadResult:
     for number, fields, geometry in raw:
 
         def problem(text: str, number=number, fields=fields):
-            problems.append({"row": number, "name": value(fields, "name_en") or value(fields, "name_mr"), "text": text})
+            problems.append({"row": number, "name": first_text(names_of(fields)), "text": text})
 
         if geometry is None or geometry.empty:
             problem("It has no usable position.")
@@ -315,9 +339,7 @@ def _clean(raw: list[Raw], layer: str, city: City) -> ReadResult:
         if row.uid and row.uid in seen_uids:
             problem(f"Its permanent ID, {row.uid}, is already used in row {seen_uids[row.uid]}.")
             continue
-        row.values = {k: v for k in ("name_en", "name_mr") if (v := value(fields, k))}
-        if not row.values.get("name_mr") and re.search(r"[\u0900-\u097f]", row.values.get("name_en", "")):
-            row.values = {"name_mr": row.values["name_en"]}
+        row.values = {f"name_{code}": text for code, text in names_of(fields).items()}
 
         if layer in PLACE_LAYERS:
             if layer == Layer.STOPS:
@@ -351,7 +373,13 @@ def _clean(raw: list[Raw], layer: str, city: City) -> ReadResult:
         if row.uid:
             seen_uids[row.uid] = number
         rows.append(row)
-    return ReadResult(rows, problems, str(columns.get(ref_column, "")))
+    return ReadResult(
+        rows, problems, str(columns.get(ref_column, "")), {c: sorted(codes) for c, codes in read_as.items()}
+    )
+
+
+def first_text(names: dict[str, str]) -> str:
+    return names.get("en") or next(iter(names.values()), "")
 
 
 def _fix(geometry: GEOSGeometry, layer: str, city: City) -> tuple[GEOSGeometry, str]:
@@ -372,7 +400,7 @@ def _fix(geometry: GEOSGeometry, layer: str, city: City) -> tuple[GEOSGeometry, 
             x, y = geometry.centroid.coords
             swapped = city.bounds.contains(Point(y, x, srid=4326))
             hint = " Its longitude and latitude look swapped." if swapped else ""
-            return geometry, f"It is outside {city.name_en}.{hint}"
+            return geometry, f"It is outside {city.label}.{hint}"
     except (GEOSException, GDALException):
         return geometry, "It has no usable position."
     return geometry, ""

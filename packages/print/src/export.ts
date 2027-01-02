@@ -55,7 +55,7 @@ export async function makeFiles(job: Job) {
     });
   shown(canvas.layers);
   const faults = inspectPdf(pdf, { w: canvas.w, h: canvas.h, bleed: canvas.bleed, layers });
-  const checks = checkCanvas(scene, canvas, data, draw(scene, canvas.id, data).names);
+  const checks = checkCanvas(scene, canvas, data, draw(scene, canvas.id, data));
   return { pdf, svg, faults, warnings, checks: checks.map(({ level, text }) => ({ level, text })) };
 }
 

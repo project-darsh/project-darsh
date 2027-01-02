@@ -103,7 +103,9 @@ class Font(Shared):
     """A family that Darsh keeps its own copy of. The files never change, so labels on a finished sign cannot move."""
 
     family = models.CharField(max_length=80, unique=True)
-    scripts = ArrayField(models.CharField(max_length=5), help_text="Languages whose letters it has: latin, deva.")
+    scripts = ArrayField(
+        models.CharField(max_length=5), help_text="Scripts whose letters it has, such as latin, deva or taml."
+    )
     from_google = models.BooleanField(default=False)
     licence = models.CharField(max_length=120)
     licence_text = models.TextField(blank=True)

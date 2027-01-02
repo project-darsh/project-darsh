@@ -218,14 +218,18 @@ def test_map_data_in_metres(as_, town, source, osm, upload, accept):
     ask = {"city": "TST", "box": box, "layers": "streets,buildings,places"}
     answer = client.get("/api/map-data", ask)
     data = answer.data
-    assert [(p["en"], round(p["x"] - MIDDLE.x), round(p["y"] - MIDDLE.y)) for p in data["places"]] == [
+    assert [(p["names"]["en"], round(p["x"] - MIDDLE.x), round(p["y"] - MIDDLE.y)) for p in data["places"]] == [
         ("Toilet", 50, 20)
     ]
-    assert data["streets"][0]["en"] == "Long Road" and data["streets"][0]["id"] == "TST-F-00001"
+    assert data["streets"][0]["names"]["en"] == "Long Road" and data["streets"][0]["id"] == "TST-F-00001"
     assert len(data["streets"][0]["pts"]) == 2
     assert data["credits"] == ["Survey", "© OpenStreetMap contributors, openstreetmap.org/copyright"]
-    assert data["types"] == [{"code": "toilet", "en": "Toilet", "mr": "शौचालय"}]
-    assert data["unapproved"] == ["TST-P-00001"] and data["unlicensed"] == []
+    assert data["types"] == [{"code": "toilet", "names": {"en": "Toilet", "mr": "शौचालय"}}]
+    assert {"code": "here", "names": {"en": "You are here", "mr": "तुम्ही येथे आहात"}} in data["words"]
+    # Nobody has approved the place yet, in either language, nor the Marathi words that came with Darsh.
+    assert data["unapproved"]["en"] == ["TST-P-00001"]
+    assert {"TST-P-00001", "type-toilet", "word-here"} <= set(data["unapproved"]["mr"])
+    assert data["unlicensed"] == []
 
     def turn(ring):
         return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True)) > 0

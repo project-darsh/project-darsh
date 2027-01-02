@@ -11,7 +11,11 @@ places, stops and streets come from one shared database.
 - **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
   and street keeps its permanent ID. Nobody can approve an import they worked on,
   except for data that an admin has marked as CDSA's own. Editors can accept that data too.
-- **Places.** Search the register in Marathi or English.
+- **Languages.** A sign can be in any language, in any number of them, also in those that are written from the right. A
+  project has a main, a second and a third language and more, each with its own size and font, and a canvas can differ.
+  Every word on the signs can be changed for one canvas, for the project or for everyone, one by one or with a
+  spreadsheet. A missing word is marked and left out, and never made up.
+- **Places.** Search the register in any language. Each name is approved for each language by another person.
 - **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
   itself from the register.
 - **Map editor.** Layers can be reordered, locked, hidden, grouped and recoloured, for one canvas or a whole project.
@@ -89,6 +93,7 @@ separate schema, leave it unpublished, and name it in `DARSH_DB_SCHEMA`.
 - OpenStreetMap streets, buildings, parks and water stay in their own table, because of their licence.
 - A sign is never deleted, because its printed QR code holds its ID.
 - A save never overwrites a newer version of a canvas.
+- The register holds a name once for each language, and a changed name loses only its own approval.
 - The server checks every part of a canvas before storing it, because the engine draws it as SVG.
 - No passwords, keys or real map data go into this repository.
 
@@ -96,6 +101,8 @@ separate schema, leave it unpublished, and name it in `DARSH_DB_SCHEMA`.
 
 © 2027 Centre for Development Studies and Activities (CDSA) and Sarg Design Studio. All rights reserved.
 
-## Fonts
+## Fonts and language data
 
-Noto Sans and Noto Sans Devanagari are used under the SIL Open Font License, in `packages/print/fonts/OFL.txt`.
+The Noto fonts for Latin letters and for the scripts of India, with Noto Sans Arabic and Noto Nastaliq Urdu, are used
+under the SIL Open Font License, in `packages/print/fonts/OFL.txt`. The list of languages comes from the Unicode language
+data (CLDR), under the licence in `packages/engine/src/languages.LICENSE.txt`.

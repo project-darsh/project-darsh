@@ -1,7 +1,8 @@
+import { CLASSIC, languageOf, type Language, type LanguageSettings, type Names } from './languages.ts';
+import { FONT_FOR } from './styles.ts';
 import type {
   Canvas,
   Colour,
-  Fonts,
   FrameLayer,
   Layer,
   LocationLayer,
@@ -26,12 +27,38 @@ export const LOCATION_TYPES: Record<LocationType, string> = {
 export const styleOf = (scene: Scene, canvas: Canvas): Style =>
   scene.styles.find((s) => s.id === canvas.style.id && s.ver === canvas.style.ver) ?? scene.styles[0];
 
-/** Order of effect: the project, then the style. A text layer can name its own font on top of this. */
-export const fontsOf = (scene: Scene, canvas: Canvas): Fonts => ({
-  ...scene.fonts,
-  ...styleOf(scene, canvas).fonts,
-  ...scene.project.fonts,
-});
+/** Order of effect: the canvas, then the project. */
+export const settingsOf = (scene: Scene, canvas: Canvas): LanguageSettings =>
+  canvas.languages ?? scene.project.languages ?? CLASSIC;
+
+/** A language as a canvas draws it. */
+export interface DrawnLanguage extends Language {
+  size: number;
+  font: string;
+  /** Neither the canvas nor the style names a font for it, and none comes with Darsh. */
+  noFont?: boolean;
+}
+/** The languages of a canvas in their order. Their fonts: the chosen one, then the style's, then the one of Darsh. */
+export function languagesOf(scene: Scene, canvas: Canvas): DrawnLanguage[] {
+  const { fonts } = styleOf(scene, canvas);
+  return settingsOf(scene, canvas).list.map(({ code, size, font }) => {
+    const language = languageOf(code);
+    const found = font ?? fonts?.[language.script] ?? FONT_FOR[code] ?? scene.fonts[language.script];
+    return { ...language, size: size ?? 1, font: found ?? scene.fonts.latin, ...(found ? {} : { noFont: true }) };
+  });
+}
+/** Every font for names, with the one for Latin letters first: credits and numbers use it. */
+export function fontsOf(scene: Scene, canvas: Canvas): string[] {
+  const list = languagesOf(scene, canvas);
+  const latin =
+    list.find((l) => l.script === 'latin')?.font ?? styleOf(scene, canvas).fonts?.latin ?? scene.fonts.latin;
+  return [...new Set([latin, ...list.map((l) => l.font)])];
+}
+/** A name with what was changed by hand. Order of effect: the canvas, then the project, then the register. */
+export const wordsOf = (scene: Scene, canvas: Canvas, key: string, names: Names): Names => {
+  const [own, shared] = [canvas.words?.[key], scene.project.words?.[key]];
+  return own || shared ? { ...names, ...shared, ...own } : names;
+};
 
 /** In place of a pack item: the built-in shape. */
 export const PLAIN = 'plain';

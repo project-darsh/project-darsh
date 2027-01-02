@@ -1,18 +1,31 @@
 import type { ReactNode } from 'react';
 import type { ApiError } from '../api';
+import { wordStyle } from '../languages';
 import { T, type Tone } from '../text';
 
 export const Pill = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
   <span className={`pill ${tone}`}>{children}</span>
 );
 
-/** A Marathi and English name pair, each marked with its language for screen readers. */
-export function Names({ mr, en }: { mr: string; en: string }) {
-  if (!mr && !en) return <span className="quiet">{T.noName}</span>;
+/** A text in its language, for screen readers and for languages that start from the right. */
+export const Word = ({ code, children }: { code: string; children: string }) => (
+  <span lang={code} dir="auto" style={wordStyle(code)}>
+    {children}
+  </span>
+);
+
+/** One name in up to three languages. The usual languages come first. */
+export function Names({ names, order = ['mr', 'en'] }: { names: Record<string, string>; order?: string[] }) {
+  const codes = [...new Set([...order, ...Object.keys(names)])].filter((code) => names[code]);
+  if (!codes.length) return <span className="quiet">{T.noName}</span>;
   return (
     <span className="names">
-      {mr && <span lang="mr">{mr}</span>}
-      {en && <span lang="en">{en}</span>}
+      {codes.slice(0, 3).map((code) => (
+        <Word key={code} code={code}>
+          {names[code]}
+        </Word>
+      ))}
+      {codes.length > 3 && <small>{codes.length - 3} more</small>}
     </span>
   );
 }

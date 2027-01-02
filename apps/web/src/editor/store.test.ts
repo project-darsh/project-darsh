@@ -7,7 +7,7 @@ const scene = blankCanvas({
   w: 297, h: 420, bleed: 3, margin: 15, style: { id: 'light', ver: 1 }, cx: 0, cy: 0, scale: 2500, bearing: 0, title: '', types: [],
 }); // prettier-ignore
 const canvas = () =>
-  ({ uid: 'TST-M-00001', name: 'Exit 1', version: 1, scene, project: { uid: 'TST-J-00001', name: 'P', city: 'TST', colors: {}, fonts: {}, style: null, canvases: [] } }) as unknown as CanvasDetail; // prettier-ignore
+  ({ uid: 'TST-M-00001', name: 'Exit 1', version: 1, scene, project: { uid: 'TST-J-00001', name: 'P', city: 'TST', colors: {}, languages: null, words: {}, style: null, canvases: [] } }) as unknown as CanvasDetail; // prettier-ignore
 
 /** A server that answers as the real one does. `answer` can be replaced to make it fail. */
 let server: { version: number; scene: unknown; saves: number; answer: (path: string) => Response | 'down' | null };

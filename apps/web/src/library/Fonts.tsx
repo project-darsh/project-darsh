@@ -3,12 +3,13 @@ import { api, useApi, type ApiError, type Font, type GoogleFont } from '../api';
 import { Dialog } from '../parts/Dialog';
 import { Field, Pill, Problem } from '../parts/ui';
 import { T } from '../text';
-import { loadFonts, SCRIPTS, useFonts, type KnownFont, type Script } from './fonts';
+import { SCRIPTS } from '../languages';
+import { loadFonts, useFonts, type KnownFont } from './fonts';
 
-const languages = (scripts: string[]) =>
-  (Object.keys(SCRIPTS) as Script[]).filter((s) => scripts.includes(s)).map((s) => SCRIPTS[s].name).join(', '); // prettier-ignore
-const words = (scripts: string[]) =>
-  (Object.keys(SCRIPTS) as Script[]).filter((s) => scripts.includes(s)).map((s) => SCRIPTS[s].sample).join(' '); // prettier-ignore
+const known = (scripts: string[]) => Object.keys(SCRIPTS).filter((s) => scripts.includes(s));
+const languages = (scripts: string[]) => known(scripts).map((s) => SCRIPTS[s].name).join(', '); // prettier-ignore
+/** Three scripts show what a font looks like. Some have twenty. */
+const words = (scripts: string[]) => known(scripts).slice(0, 3).map((s) => SCRIPTS[s].sample).join(' '); // prettier-ignore
 
 export function FontCard({ font, children }: { font: KnownFont; children?: React.ReactNode }) {
   return (
@@ -29,10 +30,10 @@ export function FontCard({ font, children }: { font: KnownFont; children?: React
   );
 }
 
-/** Lists the fonts for one language, or for both. */
+/** Lists the fonts that have the letters of a script, or all of them. */
 export function FontSelect(p: {
   label: string;
-  script?: Script;
+  script?: string;
   value: string;
   none?: string;
   disabled?: boolean;
@@ -61,10 +62,14 @@ export function FontSelect(p: {
 /** Shows a Google font in a few letters, fetched by the Darsh server. */
 function GoogleSample({ font }: { font: GoogleFont }) {
   const family = `sample ${font.family}`;
+  const text = words(font.scripts);
   const [there, setThere] = useState(false);
   useEffect(() => {
     let gone = false;
-    const face = new FontFace(family, `url(/api/fonts/sample?family=${encodeURIComponent(font.family)})`);
+    const face = new FontFace(
+      family,
+      `url(/api/fonts/sample?family=${encodeURIComponent(font.family)}&text=${encodeURIComponent(text)})`,
+    );
     face.load().then(
       () => {
         document.fonts.add(face);
@@ -76,18 +81,18 @@ function GoogleSample({ font }: { font: GoogleFont }) {
       gone = true;
       document.fonts.delete(face);
     };
-  }, [family, font.family]);
+  }, [family, font.family, text]);
   return (
     <span className="sample" style={{ fontFamily: `'${family}'`, visibility: there ? 'visible' : 'hidden' }}>
-      {words(font.scripts)}
+      {text}
     </span>
   );
 }
 
 /** Adds a font from Google Fonts, or from files with proof of their licence. */
-export function AddFont(p: { script?: Script; close: () => void; done: (family: string) => void }) {
+export function AddFont(p: { script?: string; close: () => void; done: (family: string) => void }) {
   const [from, setFrom] = useState<'google' | 'files'>('google');
-  const [script, setScript] = useState<Script>(p.script ?? 'deva');
+  const [script, setScript] = useState<string>(p.script ?? 'deva');
   const [search, setSearch] = useState('');
   const [asked, setAsked] = useState('');
   const [busy, setBusy] = useState('');
@@ -146,7 +151,7 @@ export function AddFont(p: { script?: Script; close: () => void; done: (family: 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <select aria-label="Language" value={script} onChange={(e) => setScript(e.target.value as Script)}>
+            <select aria-label="Script" value={script} onChange={(e) => setScript(e.target.value)}>
               {Object.entries(SCRIPTS).map(([k, s]) => (
                 <option key={k} value={k}>
                   {s.name}

@@ -536,7 +536,7 @@ class FontViewSet(Retiring, viewsets.GenericViewSet):
         responses=GoogleFontSerializer(many=True),
         parameters=[
             OpenApiParameter("search", OpenApiTypes.STR),
-            OpenApiParameter("script", OpenApiTypes.STR, description="latin or deva"),
+            OpenApiParameter("script", OpenApiTypes.STR, description="Such as latin, deva or taml"),
         ],
     )
     @extend_schema(methods=["POST"], request=GoogleFontSerializer, responses={201: FontSerializer})
@@ -575,14 +575,17 @@ class FontViewSet(Retiring, viewsets.GenericViewSet):
 
     @extend_schema(
         responses={(200, "font/ttf"): OpenApiTypes.BINARY},
-        parameters=[OpenApiParameter("family", OpenApiTypes.STR, required=True)],
+        parameters=[
+            OpenApiParameter("family", OpenApiTypes.STR, required=True),
+            OpenApiParameter("text", OpenApiTypes.STR, description="The words to show, up to 40 letters"),
+        ],
     )
     @action(detail=False)
     def sample(self, request):
         """A few letters of a Google font, to see it before adding it. The browser never talks to Google itself."""
         found = self._family(request.query_params.get("family"))
         try:
-            data = google.sample(found["family"])
+            data = google.sample(found["family"], request.query_params.get("text", ""))
         except google.Unreachable:
             return Response(status=status.HTTP_204_NO_CONTENT)
         return keep(HttpResponse(data, content_type="font/ttf"))

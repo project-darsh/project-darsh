@@ -703,7 +703,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "latin or deva"
+                        "description": "Such as latin, deva or taml"
                     },
                     {
                         "in": "query",
@@ -789,6 +789,14 @@
                             "type": "string"
                         },
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "text",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The words to show, up to 40 letters"
                     }
                 ],
                 "tags": [
@@ -1433,6 +1441,235 @@
                 }
             }
         },
+        "/api/name-changes": {
+            "get": {
+                "operationId": "name_changes_list",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "accepted",
+                                "rejected",
+                                "waiting",
+                                "withdrawn"
+                            ]
+                        }
+                    }
+                ],
+                "tags": [
+                    "name-changes"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedNameChangeList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "name_changes_create",
+                "tags": [
+                    "name-changes"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NameChangeRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NameChangeRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NameChangeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NameChange"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/name-changes/{id}/accept": {
+            "post": {
+                "operationId": "name_changes_accept_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this name change.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "name-changes"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NameChange"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/name-changes/{id}/reject": {
+            "post": {
+                "operationId": "name_changes_reject_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this name change.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "name-changes"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefuseRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefuseRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefuseRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NameChange"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/name-changes/{id}/withdraw": {
+            "post": {
+                "operationId": "name_changes_withdraw",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this name change.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "name-changes"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NameChange"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/packs": {
             "get": {
                 "operationId": "packs_list",
@@ -1814,7 +2051,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "Words in Marathi or English, or a permanent ID"
+                        "description": "Words of a name in any language, or a permanent ID"
                     },
                     {
                         "name": "size",
@@ -2155,6 +2392,46 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/CanvasLink"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/projects/{uid}/words": {
+            "get": {
+                "operationId": "projects_words_list",
+                "description": "Every word on the signs of the project, in all languages.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/WordRow"
+                                    }
                                 }
                             }
                         },
@@ -2866,10 +3143,51 @@
                             "type": "string"
                         }
                     },
-                    "fonts": {
+                    "languages": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "size": {
+                                            "type": "number"
+                                        },
+                                        "font": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "code"
+                                    ]
+                                }
+                            },
+                            "streets": {
+                                "type": "integer"
+                            },
+                            "digits": {
+                                "type": "string",
+                                "enum": [
+                                    "own"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "list"
+                        ]
+                    },
+                    "words": {
                         "type": "object",
                         "additionalProperties": {
-                            "type": "string"
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     },
                     "style": {
@@ -2900,10 +3218,34 @@
                     "canvases",
                     "city",
                     "colors",
-                    "fonts",
+                    "languages",
                     "name",
                     "style",
-                    "uid"
+                    "uid",
+                    "words"
+                ]
+            },
+            "CanvasWords": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "words": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "What this canvas says instead."
+                    }
+                },
+                "required": [
+                    "name",
+                    "uid",
+                    "words"
                 ]
             },
             "Change": {
@@ -3044,13 +3386,22 @@
                         "pattern": "^[A-Z]{3}$",
                         "maxLength": 3
                     },
-                    "name_en": {
+                    "name": {
                         "type": "string",
-                        "maxLength": 80
+                        "readOnly": true
                     },
-                    "name_mr": {
-                        "type": "string",
-                        "maxLength": 80
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "centre": {
                         "type": "array",
@@ -3063,8 +3414,9 @@
                 "required": [
                     "centre",
                     "code",
-                    "name_en",
-                    "name_mr"
+                    "languages",
+                    "name",
+                    "names"
                 ]
             },
             "Counts": {
@@ -3117,12 +3469,11 @@
                         "type": "string",
                         "readOnly": true
                     },
-                    "name_en": {
-                        "type": "string",
-                        "readOnly": true
-                    },
-                    "name_mr": {
-                        "type": "string",
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
                         "readOnly": true
                     },
                     "type": {
@@ -3155,8 +3506,7 @@
                     "doubtful",
                     "id",
                     "kind",
-                    "name_en",
-                    "name_mr",
+                    "names",
                     "source_ref",
                     "type",
                     "uid"
@@ -3350,6 +3700,15 @@
                         "description": "The column that holds the source's own IDs.",
                         "maxLength": 100
                     },
+                    "name_columns": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "problems": {
                         "description": "Rows that were left out, and why."
                     },
@@ -3402,6 +3761,7 @@
                     "layer",
                     "may_decide",
                     "may_edit",
+                    "name_columns",
                     "source",
                     "uploaded_by"
                 ]
@@ -3476,14 +3836,6 @@
                     "remove"
                 ]
             },
-            "LanguageEnum": {
-                "enum": [
-                    "en",
-                    "mr"
-                ],
-                "type": "string",
-                "description": "* `en` - English\n* `mr` - Marathi"
-            },
             "LayerEnum": {
                 "enum": [
                     "places",
@@ -3513,19 +3865,22 @@
                         "maxLength": 20,
                         "pattern": "^[-a-zA-Z0-9_]+$"
                     },
-                    "name_en": {
+                    "name": {
                         "type": "string",
-                        "maxLength": 60
+                        "readOnly": true
                     },
-                    "name_mr": {
-                        "type": "string",
-                        "maxLength": 60
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
                     }
                 },
                 "required": [
                     "code",
-                    "name_en",
-                    "name_mr"
+                    "name",
+                    "names"
                 ]
             },
             "Lock": {
@@ -3813,6 +4168,132 @@
                     "mr"
                 ]
             },
+            "NameChange": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "keys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
+                    "label": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "What it was called, for the list."
+                    },
+                    "language": {
+                        "type": "string",
+                        "maxLength": 12
+                    },
+                    "before": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "text": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/NameChangeStatusEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "comment": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Why it was rejected."
+                    },
+                    "made_by": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "made_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "decided_by": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "decided_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "may_decide": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "may_withdraw": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "before",
+                    "comment",
+                    "decided_at",
+                    "decided_by",
+                    "id",
+                    "keys",
+                    "label",
+                    "language",
+                    "made_at",
+                    "made_by",
+                    "may_decide",
+                    "may_withdraw",
+                    "status",
+                    "text"
+                ]
+            },
+            "NameChangeRequest": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 30
+                    },
+                    "language": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 12
+                    },
+                    "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "key",
+                    "language",
+                    "text"
+                ]
+            },
+            "NameChangeStatusEnum": {
+                "enum": [
+                    "waiting",
+                    "accepted",
+                    "rejected",
+                    "withdrawn"
+                ],
+                "type": "string",
+                "description": "* `waiting` - Waiting for approval\n* `accepted` - Accepted\n* `rejected` - Rejected\n* `withdrawn` - Withdrawn"
+            },
             "Nearby": {
                 "type": "object",
                 "properties": {
@@ -3830,10 +4311,7 @@
                         "type": "integer",
                         "nullable": true
                     },
-                    "name_en": {
-                        "type": "string"
-                    },
-                    "name_mr": {
+                    "name": {
                         "type": "string"
                     },
                     "lines": {
@@ -3854,8 +4332,7 @@
                     "layer",
                     "level",
                     "lines",
-                    "name_en",
-                    "name_mr",
+                    "name",
                     "type",
                     "uid"
                 ]
@@ -4088,6 +4565,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Import"
+                        }
+                    }
+                }
+            },
+            "PaginatedNameChangeList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NameChange"
                         }
                     }
                 }
@@ -4362,13 +4870,56 @@
                         },
                         "description": "Only the colours that change. null goes back to the style."
                     },
-                    "fonts": {
+                    "languages": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "size": {
+                                            "type": "number"
+                                        },
+                                        "font": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "code"
+                                    ]
+                                }
+                            },
+                            "streets": {
+                                "type": "integer"
+                            },
+                            "digits": {
+                                "type": "string",
+                                "enum": [
+                                    "own"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "list"
+                        ],
+                        "description": "All languages of the project, in their order."
+                    },
+                    "words": {
                         "type": "object",
                         "additionalProperties": {
-                            "type": "string",
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string",
+                                "nullable": true
+                            },
                             "nullable": true
                         },
-                        "description": "Only the fonts that change. null goes back to the style."
+                        "description": "Only the words that change. null goes back to the register."
                     },
                     "style": {
                         "type": "object",
@@ -4561,7 +5112,8 @@
                 "type": "object",
                 "properties": {
                     "language": {
-                        "$ref": "#/components/schemas/LanguageEnum"
+                        "type": "string",
+                        "maxLength": 12
                     },
                     "text": {
                         "type": "string",
@@ -4650,10 +5202,51 @@
                             "type": "string"
                         }
                     },
-                    "fonts": {
+                    "languages": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "list": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "size": {
+                                            "type": "number"
+                                        },
+                                        "font": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "code"
+                                    ]
+                                }
+                            },
+                            "streets": {
+                                "type": "integer"
+                            },
+                            "digits": {
+                                "type": "string",
+                                "enum": [
+                                    "own"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "list"
+                        ]
+                    },
+                    "words": {
                         "type": "object",
                         "additionalProperties": {
-                            "type": "string"
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     },
                     "style": {
@@ -4686,10 +5279,11 @@
                     "colors",
                     "created_at",
                     "created_by",
-                    "fonts",
+                    "languages",
                     "name",
                     "style",
-                    "uid"
+                    "uid",
+                    "words"
                 ]
             },
             "ProjectRequest": {
@@ -4779,6 +5373,19 @@
                 ],
                 "type": "string",
                 "description": "* `waiting` - Waiting\n* `making` - Being made\n* `ready` - Ready\n* `failed` - Failed"
+            },
+            "RefuseRequest": {
+                "type": "object",
+                "properties": {
+                    "comment": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "comment"
+                ]
             },
             "Refused": {
                 "type": "object",
@@ -5291,6 +5898,82 @@
                     "saved_by",
                     "scene"
                 ]
+            },
+            "WordRow": {
+                "type": "object",
+                "description": "One name or word, with everything that is known about it in each language.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/WordRowKindEnum"
+                    },
+                    "keys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "What the register says."
+                    },
+                    "unapproved": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "changed": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "What this project says instead."
+                    },
+                    "waiting": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Proposed for everyone."
+                    },
+                    "canvases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CanvasWords"
+                        }
+                    }
+                },
+                "required": [
+                    "canvases",
+                    "changed",
+                    "keys",
+                    "kind",
+                    "label",
+                    "names",
+                    "note",
+                    "unapproved",
+                    "waiting"
+                ]
+            },
+            "WordRowKindEnum": {
+                "enum": [
+                    "word",
+                    "type",
+                    "place",
+                    "street",
+                    "text"
+                ],
+                "type": "string",
+                "description": "* `word` - word\n* `type` - type\n* `place` - place\n* `street` - street\n* `text` - text"
             }
         },
         "securitySchemes": {

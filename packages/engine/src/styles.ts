@@ -1,6 +1,29 @@
 import type { Scene, Style } from './types.ts';
 
-export const FONTS: Scene['fonts'] = { latin: 'Noto Sans', deva: 'Noto Sans Devanagari' };
+/** The fonts that come with Darsh, by script. The files are in packages/print/fonts. */
+export const FONTS: Scene['fonts'] = {
+  latin: 'Noto Sans',
+  cyrl: 'Noto Sans',
+  grek: 'Noto Sans',
+  deva: 'Noto Sans Devanagari',
+  beng: 'Noto Sans Bengali',
+  guru: 'Noto Sans Gurmukhi',
+  gujr: 'Noto Sans Gujarati',
+  orya: 'Noto Sans Oriya',
+  taml: 'Noto Sans Tamil',
+  telu: 'Noto Sans Telugu',
+  knda: 'Noto Sans Kannada',
+  mlym: 'Noto Sans Malayalam',
+  arab: 'Noto Sans Arabic',
+  olck: 'Noto Sans Ol Chiki',
+  mtei: 'Noto Sans Meetei Mayek',
+};
+/** Languages that are read more easily in another form of their script. */
+export const FONT_FOR: Record<string, string> = {
+  ur: 'Noto Nastaliq Urdu',
+  ks: 'Noto Nastaliq Urdu',
+  'pa-Arab': 'Noto Nastaliq Urdu',
+};
 
 /** The two styles the library begins with. A version never changes once a canvas uses it. */
 export const STARTER_STYLES: Style[] = [

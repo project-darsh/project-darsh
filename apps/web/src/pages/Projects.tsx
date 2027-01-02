@@ -12,7 +12,7 @@ export function Projects() {
   const cities = useApi<City[]>('cities');
   const [adding, setAdding] = useState(false);
   const user = useUser();
-  const city = (code: string) => cities.data?.find((c) => c.code === code)?.name_en ?? code;
+  const city = (code: string) => cities.data?.find((c) => c.code === code)?.name ?? code;
   return (
     <>
       <div className="head">
@@ -98,7 +98,7 @@ function NewProject({ cities, close }: { cities: City[]; close: () => void }) {
           <select name="city">
             {cities.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.name_en}
+                {c.name}
               </option>
             ))}
           </select>

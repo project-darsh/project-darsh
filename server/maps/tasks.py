@@ -54,8 +54,8 @@ def _make(proof: Proof) -> None:
     job = {
         "name": proof.name,
         "canvas": proof.scene,
-        "project": {"colors": project.colors, "fonts": project.fonts},
-        **_library(proof.scene, project.fonts),
+        "project": {"colors": project.colors, "languages": project.languages, "words": project.words},
+        **_library(proof.scene, project.languages),
         "areas": [],
         "draft": f"DRAFT {canvas.uid}, version {proof.number}, {_day(proof)}. Not for public use.",
     }
@@ -101,12 +101,13 @@ def _node(job: dict, *args: str):
     return json.loads(done.stdout)
 
 
-def _library(scene: dict, fonts: dict) -> dict:
+def _library(scene: dict, languages: dict | None) -> dict:
     """The style, drawings and font files that the canvas uses."""
     parts = read_scene(scene)
     styles = list(styles_wanted([(parts.style.id, parts.style.ver)]))
     codes: set[str] = set()
-    families = {f for f in fonts.values() if f}
+    chosen = [*(languages or {}).get("list", []), *(scene.get("languages") or {}).get("list", [])]
+    families = {c["font"] for c in chosen if c.get("font")}
     for style in styles:
         items, more = rules_parts(style.rules)
         codes |= items

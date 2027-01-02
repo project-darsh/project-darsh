@@ -52,7 +52,7 @@ export function MiniMap(p: { label: string; nearby: Nearby[]; before?: Lines; af
               <g key={n.uid} className="place" fontSize={6 * k}>
                 <circle cx={x} cy={-y} r={2.4 * k} fill={C[n.type ?? ''] ?? C.accent} stroke="#fff" strokeWidth={k} />
                 <text x={x + 4 * k} y={-y + 2 * k} strokeWidth={1.6 * k}>
-                  {n.name_mr || n.name_en}
+                  {n.name}
                 </text>
               </g>
             );

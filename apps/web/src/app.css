@@ -1390,3 +1390,54 @@ dialog .font .sample {
 .proofs {
   margin: 16px 0;
 }
+.languages {
+  display: grid;
+  gap: 12px;
+}
+.languages ol {
+  padding: 0;
+  list-style: none;
+}
+.languages ol > li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.languages li .prop {
+  display: flex;
+  gap: 8px;
+}
+.languages li .with-unit input {
+  width: 70px;
+}
+.languages > .prop {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+}
+.card.pad > h2 {
+  padding: 0 0 4px;
+}
+.words {
+  display: grid;
+  gap: 8px;
+}
+.words label:not(.prop) {
+  display: grid;
+  gap: 2px;
+}
+.words .names {
+  display: grid;
+  gap: 4px;
+}
+.translations td {
+  vertical-align: top;
+  min-width: 150px;
+}
+.translations input {
+  width: 100%;
+}
+.differences {
+  max-height: 50vh;
+}

@@ -83,7 +83,7 @@ test('one person shares a style and a pack, and another uses both on a new canva
   await page.getByLabel('Search all packs').fill(TAG);
   await page.getByRole('button', { name: 'Toilet', exact: true }).click();
   await page.getByRole('button', { name: 'Text and fonts' }).click();
-  await page.getByLabel('English font').selectOption(family);
+  await page.getByLabel('Latin font').selectOption(family);
   await page.getByRole('button', { name: 'Save and share' }).click();
   await expect(page.getByText(`Heritage ${TAG}`)).toBeVisible();
 

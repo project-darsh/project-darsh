@@ -3,6 +3,7 @@ import '@fontsource/nunito-sans/600.css';
 import '@fontsource/nunito-sans/700.css';
 import '@fontsource/hind/devanagari-400.css';
 import '@fontsource/hind/devanagari-600.css';
+import './editor/fonts';
 import './app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -11,6 +12,7 @@ import { CheckImport } from './pages/CheckImport';
 import { Data } from './pages/Data';
 import { EditorPage } from './pages/Editor';
 import { LibraryPage } from './pages/Library';
+import { Languages } from './pages/Languages';
 import { Login } from './pages/Login';
 import { NewImport } from './pages/NewImport';
 import { Places } from './pages/Places';
@@ -74,6 +76,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<Start />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:uid" element={<ProjectPage />} />
+              <Route path="/projects/:uid/languages" element={<Languages />} />
               <Route path="/data" element={<Data />} />
               <Route path="/data/new" element={<NewImport />} />
               <Route path="/data/imports/:id" element={<CheckImport />} />

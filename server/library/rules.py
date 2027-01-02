@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, TypeAdapter, ValidationError
+from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
 
 from darsh.parts import Colour, Colours, Family, Id, Part
 
@@ -28,9 +28,8 @@ class Sizes(Part):
     lines: Factor
 
 
-class FontChoice(Part):
-    latin: Family | None = None
-    deva: Family | None = None
+Script = Annotated[str, StringConstraints(pattern=r"^[a-z]{4,5}$")]
+"""latin, deva, or the code of another script."""
 
 
 class Symbol(Part):
@@ -47,7 +46,7 @@ class Rules(Part):
     colors: Colours
     sizes: Sizes
     print: dict[Id, Annotated[list[Ink], Field(min_length=4, max_length=4)]]
-    fonts: FontChoice | None = None
+    fonts: dict[Script, Family] | None = Field(None, max_length=40)
     bold: list[Literal["street", "place"]] | None = Field(None, max_length=2)
     halo: float | None = Field(None, ge=0, le=5)
     symbols: dict[Id, Symbol] | None = Field(None, max_length=100)

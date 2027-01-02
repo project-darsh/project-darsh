@@ -9,6 +9,7 @@ from library.api import FontViewSet, PackViewSet, PartsView, PictureView, StyleV
 from maps.api import CanvasViewSet, MapDataView, ProjectViewSet
 from people.api import SessionView
 from register.api import CityViewSet, LocationTypeViewSet, PlaceViewSet, SignViewSet, SourceViewSet
+from register.changes import NameChangeViewSet
 
 router = SimpleRouter(trailing_slash=False)
 router.register("cities", CityViewSet)
@@ -22,6 +23,7 @@ router.register("projects", ProjectViewSet)
 router.register("canvases", CanvasViewSet)
 router.register("styles", StyleViewSet)
 router.register("packs", PackViewSet)
+router.register("name-changes", NameChangeViewSet)
 router.register("fonts", FontViewSet)
 
 admin.site.site_header = admin.site.site_title = "Darsh lists"

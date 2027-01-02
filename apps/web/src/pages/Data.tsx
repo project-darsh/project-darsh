@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api, useApi, type ApiError, type DataImport, type Page, type Source } from '../api';
+import { NameChanges } from '../parts/NameChanges';
 import { Field, Pager, Pill, Problem } from '../parts/ui';
 import { useUser } from '../session';
 import { count, date, LAYERS, STATUS, T } from '../text';
@@ -75,6 +76,7 @@ export function Data() {
         )}
         <Pager page={page} total={imports.data?.count ?? 0} go={setPage} />
       </section>
+      <NameChanges />
       <Sources />
     </>
   );
