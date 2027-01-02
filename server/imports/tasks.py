@@ -29,7 +29,7 @@ def register_state(data_import: DataImport) -> str:
     return f"{now['count']}-{now['versions'] or 0}"
 
 
-@app.task
+@app.task(lock="imports")
 def read_import(import_id: int, message: str = "") -> None:
     data_import = DataImport.objects.select_related("city", "source").get(pk=import_id)
     if data_import.status != Status.READING:
@@ -69,7 +69,7 @@ def _finish(import_id: int, **values) -> bool:
     return bool(DataImport.objects.filter(pk=import_id, status=Status.READING).update(**values))
 
 
-@app.task
+@app.task(lock="imports")
 def apply_import(import_id: int) -> None:
     try:
         with transaction.atomic():

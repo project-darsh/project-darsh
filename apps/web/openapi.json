@@ -1391,6 +1391,7 @@
         "/api/map-data": {
             "get": {
                 "operationId": "map_data_retrieve",
+                "description": "What lies in an area. A background job collects it, so the first answers may only say that it is waiting.",
                 "parameters": [
                     {
                         "in": "query",
@@ -1433,6 +1434,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/MapData"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MapWaiting"
                                 }
                             }
                         },
@@ -4186,6 +4197,24 @@
                     "code",
                     "names"
                 ]
+            },
+            "MapWaiting": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/MapWaitingStatusEnum"
+                    }
+                },
+                "required": [
+                    "status"
+                ]
+            },
+            "MapWaitingStatusEnum": {
+                "enum": [
+                    "waiting"
+                ],
+                "type": "string",
+                "description": "* `waiting` - waiting"
             },
             "NameChange": {
                 "type": "object",

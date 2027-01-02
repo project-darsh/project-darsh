@@ -122,3 +122,27 @@ class CanvasVersion(models.Model):
 
     def __str__(self):
         return f"{self.canvas_id} version {self.number}"
+
+
+class MapFill(models.Model):
+    """What lies in one area, collected by a background job. Kept for a while, because many people ask for the same."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "Waiting"
+        READY = "ready", "Ready"
+        TOO_MUCH = "too_much", "Too much"
+        FAILED = "failed", "Failed"
+
+    key = models.CharField(
+        max_length=64, unique=True, help_text="The area, its layers and the state of the register."
+    )
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="+")
+    box = ArrayField(models.FloatField())
+    layers = ArrayField(models.CharField(max_length=20))
+    status = models.CharField(max_length=10, choices=Status, default=Status.WAITING)
+    message = models.CharField(max_length=300, blank=True)
+    data = models.BinaryField(null=True, help_text="The answer as JSON, compressed.")
+    asked_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.city_id} {self.box}"

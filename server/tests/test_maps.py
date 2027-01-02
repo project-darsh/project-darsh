@@ -6,7 +6,9 @@ from conftest import LAT, LON, geojson, place, shape
 from django.contrib.gis.geos import Point
 from django.utils import timezone
 
-from maps.models import Canvas, CanvasVersion
+from maps.mapdata import map_data
+from maps.models import Canvas, CanvasVersion, MapFill
+from maps.tasks import fill_map
 from register.models import Place
 
 MIDDLE = Point(LON, LAT, srid=4326).transform(32643, clone=True)
@@ -204,7 +206,26 @@ def test_a_scene_with_unknown_or_unsafe_parts_is_refused(as_, project, change):
     assert not Canvas.objects.exists()
 
 
-def test_map_data_in_metres(as_, town, source, osm, upload, accept):
+@pytest.fixture
+def fill(monkeypatch, django_capture_on_commit_callbacks):
+    """Asks for map data, lets the background job run, and asks again."""
+    jobs = []
+    monkeypatch.setattr("maps.api.fill_map.defer", lambda fill_id: jobs.append(fill_id))
+
+    def ask(client, query, run=True, **headers):
+        with django_capture_on_commit_callbacks(execute=True):
+            answer = client.get("/api/map-data", query, **headers)
+        if answer.status_code == 202 and run:
+            assert answer.json() == {"status": "waiting"} and len(jobs) == 1
+            fill_map(jobs.pop())
+            answer = client.get("/api/map-data", query, **headers)
+        return answer
+
+    ask.jobs = jobs
+    return ask
+
+
+def test_map_data_in_metres(fill, as_, town, source, osm, upload, accept):
     accept(upload(geojson(place("t1", "Toilet", "शौचालय", at=(50, 20)), place("t2", "Far", at=(3000, 0)))))
     streets = geojson(shape("s1", "LineString", [(-5000, 0), (5000, 0)], name_en="Long Road", level=1))
     accept(upload(streets, layer="streets", source=osm))
@@ -216,8 +237,8 @@ def test_map_data_in_metres(as_, town, source, osm, upload, accept):
     client = as_("approver")
     box = ",".join(str(v) for v in (MIDDLE.x - 200, MIDDLE.y - 200, MIDDLE.x + 200, MIDDLE.y + 200))
     ask = {"city": "TST", "box": box, "layers": "streets,buildings,places"}
-    answer = client.get("/api/map-data", ask)
-    data = answer.data
+    answer = fill(client, ask)
+    data = answer.json()
     assert [(p["names"]["en"], round(p["x"] - MIDDLE.x), round(p["y"] - MIDDLE.y)) for p in data["places"]] == [
         ("Toilet", 50, 20)
     ]
@@ -236,13 +257,40 @@ def test_map_data_in_metres(as_, town, source, osm, upload, accept):
 
     outline, inner = [[[x - MIDDLE.x, y - MIDDLE.y] for x, y in ring] for ring in data["buildings"]]
     assert len(outline) == 4 and turn(outline) != turn(inner)
-    assert client.get("/api/map-data", {**ask, "layers": "parks"}).data["streets"] == []
+    assert fill(client, {**ask, "layers": "parks"}).json()["streets"] == []
 
     # Nothing is sent again until the register changes.
     tag = {"HTTP_IF_NONE_MATCH": answer["ETag"]}
-    assert client.get("/api/map-data", ask, **tag).status_code == 304
+    assert fill(client, ask, **tag).status_code == 304
     accept(upload(geojson(place("t3", "New", at=(10, 10)))))
-    assert len(client.get("/api/map-data", ask, **tag).data["places"]) == 2
+    assert len(fill(client, ask, **tag).json()["places"]) == 2
+
+
+def test_map_data_comes_from_one_background_job(fill, as_, town, monkeypatch):
+    ask = {"city": "TST", "box": "0,0,100,100", "layers": "streets"}
+    # Two people ask for the same area, and one job does the work.
+    assert fill(as_("editor"), ask, run=False).status_code == 202
+    assert fill(as_("approver"), ask, run=False).status_code == 202
+    assert len(fill.jobs) == 1
+    # A job that got lost with its worker is asked again.
+    MapFill.objects.update(asked_at=timezone.now() - timedelta(minutes=3))
+    assert fill(as_("editor"), ask, run=False).status_code == 202
+    assert len(fill.jobs) == 2 and fill.jobs.pop() == fill.jobs[0]
+
+    def broken(*args):
+        raise RuntimeError("no such thing")
+
+    monkeypatch.setattr("maps.tasks.map_data", broken)
+    with pytest.raises(RuntimeError):
+        fill_map(fill.jobs.pop())
+    failed = fill(as_("editor"), ask)
+    assert failed.status_code == 503 and "The last map stays as it was" in failed.data["message"]
+    monkeypatch.setattr("maps.tasks.map_data", map_data)
+    assert fill(as_("editor"), ask).status_code == 200
+
+    monkeypatch.setattr("maps.mapdata.MOST", -1)
+    refused = fill(as_("editor"), ask | {"layers": "parks"})
+    assert refused.status_code == 400 and "covers too much ground" in refused.data["message"]
 
 
 @pytest.mark.parametrize("box", ["", "1,2,3", "0,0,nan,5", "5,5,1,1", "0,0,999999,5"])
