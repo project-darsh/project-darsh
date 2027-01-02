@@ -6,6 +6,10 @@ from django.contrib.gis.db import models
 from people.models import User
 from register.models import City, Layer, Source
 
+MIXED = "mixed"
+HOLDS = [(MIXED, "Several kinds"), *Layer.choices]
+"""What an uploaded file can hold."""
+
 
 class Status(models.TextChoices):
     READING = "reading", "Reading the file"
@@ -35,7 +39,7 @@ class DataImport(models.Model):
 
     city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
     source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="imports")
-    layer = models.CharField(max_length=10, choices=Layer)
+    layer = models.CharField("what it holds", max_length=10, choices=HOLDS)
     data_date = models.DateField("date of the data")
     file = models.FileField(upload_to=file_path)
     file_name = models.CharField(max_length=200)
@@ -46,6 +50,12 @@ class DataImport(models.Model):
     unchanged = models.PositiveIntegerField(default=0)
     matched_by = models.CharField(max_length=100, blank=True, help_text="The column that holds the source's own IDs.")
     name_columns = models.JSONField(default=dict, help_text="The columns with names, and the language of each.")
+    groups = models.JSONField(default=list, help_text="A mixed file only: what it holds, and how it was sorted.")
+    choices = models.JSONField(default=dict, help_text="A mixed file only: what editors decided, by group.")
+    layers = models.JSONField(default=list, help_text="The kinds of data that were compared.")
+    covered = models.PolygonField(
+        null=True, help_text="A mixed file only: the area it covers. Records elsewhere are not missing from it."
+    )
     problems = models.JSONField(default=list, help_text="Rows that were left out, and why.")
     problem_count = models.PositiveIntegerField(default=0)
 
@@ -70,6 +80,7 @@ class Difference(models.Model):
 
     data_import = models.ForeignKey(DataImport, on_delete=models.CASCADE, related_name="differences")
     kind = models.CharField(max_length=10, choices=Kind)
+    layer = models.CharField(max_length=10, choices=Layer)
     uid = models.CharField(max_length=16, blank=True, db_index=True)
     source_ref = models.CharField(max_length=200, blank=True)
     names = models.JSONField(default=dict, help_text="By language.")
@@ -80,7 +91,9 @@ class Difference(models.Model):
     values = models.JSONField(default=dict, help_text="What the file says.")
     old_geometry = models.GeometryField(null=True)
     new_geometry = models.GeometryField(null=True)
-    doubtful = models.BooleanField(default=False, help_text="Looks like a different place with the same ID.")
+    doubtful = models.BooleanField(
+        default=False, help_text="Looks like a different place with the same ID, or like the same place twice."
+    )
     include = models.BooleanField(default=True)
     applied = models.BooleanField(default=False)
 

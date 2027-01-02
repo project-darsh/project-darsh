@@ -527,6 +527,49 @@
                         "description": ""
                     }
                 }
+            },
+            "post": {
+                "operationId": "cities_create",
+                "tags": [
+                    "cities"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCityRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCityRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewCityRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/City"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
             }
         },
         "/api/fonts": {
@@ -921,6 +964,13 @@
                         }
                     },
                     {
+                        "in": "query",
+                        "name": "layer",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
                         "name": "page",
                         "required": false,
                         "in": "query",
@@ -1074,7 +1124,7 @@
         "/api/imports/{import_id}/differences/choose": {
             "post": {
                 "operationId": "imports_differences_choose_create",
-                "description": "Include or leave out every change, or every change of one kind.",
+                "description": "Include or leave out every change, or every change of one kind, of one kind of data.",
                 "parameters": [
                     {
                         "in": "path",
@@ -1297,6 +1347,58 @@
                 "tags": [
                     "imports"
                 ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Import"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/imports/{id}/sort": {
+            "post": {
+                "operationId": "imports_sort_create",
+                "description": "Changes what groups of a mixed file become, and reads the file again with that.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this data import.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SortRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SortRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "security": [
                     {
                         "cookieAuth": []
@@ -3038,6 +3140,11 @@
     },
     "components": {
         "schemas": {
+            "BlankEnum": {
+                "enum": [
+                    ""
+                ]
+            },
             "Canvas": {
                 "type": "object",
                 "properties": {
@@ -3373,6 +3480,42 @@
                     "refused"
                 ]
             },
+            "ChoiceRequest": {
+                "type": "object",
+                "description": "What a group of records becomes. An empty layer leaves it out.",
+                "properties": {
+                    "layer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LayerEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 20
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1,
+                        "nullable": true
+                    },
+                    "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 400
+                    }
+                },
+                "required": [
+                    "key",
+                    "layer"
+                ]
+            },
             "ChooseKindEnum": {
                 "enum": [
                     "new",
@@ -3391,6 +3534,9 @@
                     },
                     "kind": {
                         "$ref": "#/components/schemas/ChooseKindEnum"
+                    },
+                    "layer": {
+                        "$ref": "#/components/schemas/LayerEnum"
                     }
                 },
                 "required": [
@@ -3455,10 +3601,14 @@
                     },
                     "included": {
                         "type": "integer"
+                    },
+                    "doubtful": {
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "changed",
+                    "doubtful",
                     "included",
                     "missing",
                     "new",
@@ -3476,6 +3626,14 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/ChangeKindEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "layer": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LayerEnum"
                             }
                         ],
                         "readOnly": true
@@ -3509,7 +3667,7 @@
                     "doubtful": {
                         "type": "boolean",
                         "readOnly": true,
-                        "description": "Looks like a different place with the same ID."
+                        "description": "Looks like a different place with the same ID, or like the same place twice."
                     },
                     "include": {
                         "type": "boolean"
@@ -3525,6 +3683,7 @@
                     "doubtful",
                     "id",
                     "kind",
+                    "layer",
                     "names",
                     "source_ref",
                     "type",
@@ -3636,6 +3795,16 @@
                     "uid"
                 ]
             },
+            "FormEnum": {
+                "enum": [
+                    "points",
+                    "lines",
+                    "areas",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `points` - points\n* `lines` - lines\n* `areas` - areas\n* `other` - other"
+            },
             "GoogleFont": {
                 "type": "object",
                 "properties": {
@@ -3672,6 +3841,98 @@
                     "family"
                 ]
             },
+            "Group": {
+                "type": "object",
+                "description": "Records of a mixed file that the file describes alike.",
+                "properties": {
+                    "layer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LayerEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 20
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1,
+                        "nullable": true
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "part": {
+                        "type": "string",
+                        "description": "The layer of the file, when it has several."
+                    },
+                    "word": {
+                        "type": "string",
+                        "description": "How the file describes them, such as highway: residential."
+                    },
+                    "form": {
+                        "$ref": "#/components/schemas/FormEnum"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "samples": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "guessed": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Target"
+                            }
+                        ],
+                        "description": "What Darsh made of it."
+                    },
+                    "chosen": {
+                        "type": "boolean",
+                        "description": "An editor decided this, now or for an earlier file."
+                    },
+                    "complete": {
+                        "type": "boolean",
+                        "description": "Its records take part in the import."
+                    }
+                },
+                "required": [
+                    "chosen",
+                    "complete",
+                    "count",
+                    "form",
+                    "guessed",
+                    "key",
+                    "layer",
+                    "part",
+                    "samples",
+                    "word"
+                ]
+            },
+            "HoldsEnum": {
+                "enum": [
+                    "mixed",
+                    "places",
+                    "stops",
+                    "streets",
+                    "buildings",
+                    "parks",
+                    "water",
+                    "metro"
+                ],
+                "type": "string",
+                "description": "* `mixed` - Several kinds\n* `places` - Places\n* `stops` - Bus stops\n* `streets` - Streets\n* `buildings` - Buildings\n* `parks` - Parks\n* `water` - Water\n* `metro` - Metro line"
+            },
             "Import": {
                 "type": "object",
                 "properties": {
@@ -3686,7 +3947,12 @@
                         "$ref": "#/components/schemas/Source"
                     },
                     "layer": {
-                        "$ref": "#/components/schemas/LayerEnum"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/HoldsEnum"
+                            }
+                        ],
+                        "title": "What it holds"
                     },
                     "data_date": {
                         "type": "string",
@@ -3726,6 +3992,18 @@
                             "items": {
                                 "type": "string"
                             }
+                        }
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "layers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LayerEnum"
                         }
                     },
                     "problems": {
@@ -3776,8 +4054,10 @@
                     "created_at",
                     "data_date",
                     "file_name",
+                    "groups",
                     "id",
                     "layer",
+                    "layers",
                     "may_decide",
                     "may_edit",
                     "name_columns",
@@ -4401,6 +4681,69 @@
                 "required": [
                     "name",
                     "scene"
+                ]
+            },
+            "NewCityRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Part of every permanent ID in this city, so it can never change.",
+                        "pattern": "^[A-Z]{3}$"
+                    },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 12
+                        },
+                        "description": "Its usual languages, the main one first.",
+                        "maxItems": 10,
+                        "minItems": 1
+                    },
+                    "names": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                        }
+                    },
+                    "west": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "south": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 80,
+                        "minimum": -80
+                    },
+                    "east": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "north": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 80,
+                        "minimum": -80
+                    }
+                },
+                "required": [
+                    "code",
+                    "east",
+                    "languages",
+                    "names",
+                    "north",
+                    "south",
+                    "west"
                 ]
             },
             "NewFontRequest": {
@@ -5653,6 +5996,20 @@
                     "name"
                 ]
             },
+            "SortRequest": {
+                "type": "object",
+                "properties": {
+                    "choices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChoiceRequest"
+                        }
+                    }
+                },
+                "required": [
+                    "choices"
+                ]
+            },
             "Source": {
                 "type": "object",
                 "properties": {
@@ -5849,6 +6206,36 @@
                     "shared"
                 ]
             },
+            "Target": {
+                "type": "object",
+                "description": "What a group of records becomes. An empty layer leaves it out.",
+                "properties": {
+                    "layer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LayerEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 20
+                    },
+                    "level": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "layer"
+                ]
+            },
             "UploadRequest": {
                 "type": "object",
                 "properties": {
@@ -5864,7 +6251,12 @@
                         "type": "integer"
                     },
                     "layer": {
-                        "$ref": "#/components/schemas/LayerEnum"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/HoldsEnum"
+                            }
+                        ],
+                        "title": "What it holds"
                     },
                     "data_date": {
                         "type": "string",
