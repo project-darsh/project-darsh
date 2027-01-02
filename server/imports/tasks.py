@@ -109,7 +109,7 @@ def _apply(data_import: DataImport) -> int:
 
     new = [d for d in chosen if d.kind == Kind.NEW]
     for letter, group in _by_letter(data_import.layer, new).items():
-        for d, uid in zip(group, new_ids(data_import.city, letter, len(group)), strict=True):
+        for d, uid in zip(group, new_ids(data_import.city_id, letter, len(group)), strict=True):
             d.uid = uid
     added = []
     for d in new:

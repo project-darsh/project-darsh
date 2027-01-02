@@ -6,23 +6,20 @@ The engine writes numbers and colours straight into SVG, so nothing unknown may 
 from collections.abc import Iterator
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import Field, StringConstraints, TypeAdapter, ValidationError
+
+from darsh.parts import Colour, Colours, Family, Id, Part
+from library.use import PLAIN, Missing, check_fonts, check_items, check_style
 
 FORMAT = 1
 MOST_LAYERS = 300
 
-Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,60}$")]
-Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 # Control characters would make the exported SVG unreadable.
 Name = Annotated[str, StringConstraints(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f\x7f]*$")]
 Millimetres = Annotated[float, Field(ge=-20_000, le=20_000)]
 Size = Annotated[float, Field(gt=0, le=10_000)]
 Metres = Annotated[float, Field(ge=-1e8, le=1e8)]
 Points = Annotated[float, Field(gt=0, le=2000)]
-
-
-class Part(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
 
 
 class LayerPart(Part):
@@ -75,6 +72,7 @@ class Text(LayerPart):
     y: Metres
     size: Points
     bold: bool | None = None
+    font: Family | None = None
 
 
 class Sheet(LayerPart):
@@ -116,9 +114,6 @@ class Adjustment(Part):
     hidden: bool | None = None
 
 
-Colours = Annotated[dict[Id, Colour], Field(max_length=200)]
-
-
 class Scene(Part):
     w: float = Field(ge=20, le=5000)
     h: float = Field(ge=20, le=5000)
@@ -153,6 +148,8 @@ def _check(adapter: TypeAdapter, data: Any) -> Any:
 
 
 SCENE = TypeAdapter(Scene)
+STYLE_CHOICE = TypeAdapter(StyleChoice)
+FONT_CHANGES = TypeAdapter(Annotated[dict[Literal["latin", "deva"], Family | None], Field(max_length=2)])
 COLOUR_CHANGES = TypeAdapter(Annotated[dict[Id, Colour | None], Field(max_length=200)])
 
 
@@ -176,6 +173,37 @@ def read_scene(data: Any) -> Scene:
 
 def read_colour_changes(data: Any) -> dict[str, str | None]:
     return _check(COLOUR_CHANGES, data)
+
+
+def read_font_changes(data: Any) -> dict[str, str | None]:
+    return _check(FONT_CHANGES, data)
+
+
+def read_style_choice(data: Any) -> dict[str, Any]:
+    return _check(STYLE_CHOICE, data).model_dump()
+
+
+def items_used(scene: Scene) -> set[str]:
+    """The pack items that a canvas names itself, and not through its style."""
+    found = set()
+    for layer, _ in walk(scene.layers):
+        if isinstance(layer, Elements):
+            found |= {i.item for i in layer.items}
+        elif isinstance(layer, Locations) and layer.symbol and layer.symbol != PLAIN:
+            found.add(layer.symbol)
+    return found
+
+
+def parts_used(scene: Scene) -> list[str]:
+    """Checks that everything the canvas takes from the library is there, and lists it."""
+    items = items_used(scene)
+    try:
+        check_style(scene.style.id, scene.style.ver)
+        check_items(items)
+        check_fonts({layer.font for layer, _ in walk(scene.layers) if isinstance(layer, Text) and layer.font})
+    except Missing as e:
+        raise SceneError(str(e)) from None
+    return sorted({scene.style.id, *items})
 
 
 def frames(scene: Scene) -> list[Frame]:

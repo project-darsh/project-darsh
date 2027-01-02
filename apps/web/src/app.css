@@ -501,17 +501,6 @@ dialog .field > select {
   padding: 16px;
   background: #d3dadf;
 }
-.picture-box img {
-  max-width: 100%;
-  max-height: 228px;
-  min-height: 0;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
-}
-.picture-box img.bleed {
-  outline: 1px solid #c8102e;
-  outline-offset: 3px;
-}
 .setup {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -527,9 +516,6 @@ dialog .field > select {
 }
 .preview .picture-box {
   height: 440px;
-}
-.preview .picture-box img {
-  max-height: 408px;
 }
 .presets {
   display: grid;
@@ -1007,5 +993,323 @@ dialog .field > select {
   .editor .tools,
   .editor .panel {
     display: none;
+  }
+}
+
+.print {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+.print.bleed {
+  outline: 1px solid #c8102e;
+  outline-offset: 3px;
+}
+.print > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.subtabs {
+  display: flex;
+  gap: 20px;
+}
+.subtabs a,
+.subtabs button {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--quiet);
+  font-weight: 600;
+  text-decoration: none;
+}
+.subtabs .active,
+.subtabs [aria-current='true'] {
+  color: var(--action);
+  border-color: var(--action);
+}
+.style-picture {
+  height: 250px;
+  overflow: hidden;
+  background: #d3dadf;
+}
+.style-picture .print {
+  /* Over the size that the drawing gives itself, to fill the card. */
+  width: 100% !important;
+  height: auto !important;
+  max-height: none;
+  box-shadow: none;
+}
+.card.pick button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  background: none;
+}
+.card.pick.on {
+  outline: 3px solid var(--action);
+}
+.item {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.packs {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.packs h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
+}
+.items button {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-color: var(--line);
+  font-weight: 400;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.items.named {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  margin-top: 12px;
+}
+.items.named .item {
+  width: 52px;
+  height: 52px;
+}
+.items button[aria-pressed='true'],
+.shelf li > button[aria-pressed='true'],
+.choose button[aria-pressed='true'] {
+  color: inherit;
+  background: var(--tint);
+  border-color: var(--action);
+}
+.shelf .card > h2 {
+  padding: 0;
+}
+h1 + .subtabs {
+  margin-left: 12px;
+}
+.item-large {
+  display: grid;
+  place-items: center;
+  margin: 12px 0;
+  padding: 24px;
+  background: #f0ece1;
+  border-radius: 8px;
+}
+.item-large .item {
+  width: 110px;
+  height: 110px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+.shelf ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.shelf li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.drop {
+  display: block;
+  margin-bottom: 12px;
+  padding: 20px;
+  border: 2px dashed var(--edge);
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+.drop.over,
+.drop:hover {
+  background: var(--tint);
+}
+.drop:focus-within {
+  outline: 3px solid var(--action);
+}
+dialog .note {
+  margin-bottom: 12px;
+}
+.choose {
+  margin-bottom: 12px;
+}
+.font {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.font:first-child {
+  border-top: 0;
+}
+.font .sample {
+  font-size: 24px;
+  line-height: 1.5;
+}
+dialog .fonts {
+  max-height: 50vh;
+  margin-top: 12px;
+  overflow: auto;
+}
+dialog .font {
+  padding: 10px 0;
+}
+dialog .font .sample {
+  max-width: 250px;
+  font-size: 19px;
+}
+.maker {
+  display: grid;
+  grid-template-columns: 200px minmax(340px, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+.maker nav {
+  padding: 8px;
+}
+.maker nav > button {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 10px 12px;
+  text-align: left;
+  background: none;
+}
+.maker nav > button[aria-current] {
+  background: var(--tint);
+  color: var(--action);
+}
+.maker nav .field {
+  margin: 16px 8px 8px;
+}
+.rules {
+  display: grid;
+  gap: 8px;
+}
+.rules .prop > span:first-child {
+  flex: 1 1 150px;
+}
+.rules .prop > :nth-child(2) {
+  flex: 0 1 auto;
+}
+.rules .with-unit input {
+  width: 80px;
+}
+.rules input,
+.rules select {
+  padding: 5px 8px;
+}
+.rules input[type='checkbox'] {
+  padding: 0;
+}
+.rules h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.rules .note {
+  display: grid;
+  gap: 8px;
+}
+.symbol,
+.ink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.symbol .prop > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ink input {
+  width: 58px;
+}
+.view {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 16px;
+}
+.table {
+  padding: 12px;
+  background: #c5ced5;
+}
+.table-sheet {
+  display: grid;
+  place-items: center;
+  height: min(60vh, 560px);
+  margin-top: 12px;
+}
+.findings {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.shelf-panel {
+  position: absolute;
+  z-index: 8;
+  inset: 8px auto 8px 8px;
+  width: min(420px, calc(100% - 16px));
+  height: fit-content;
+  max-height: calc(100% - 16px);
+  padding: 14px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 25%);
+}
+.shelf-panel p {
+  margin: 8px 0;
+}
+.shelf-panel .head button {
+  padding: 4px 10px;
+}
+.props select {
+  max-width: 100%;
+}
+@media (max-width: 1100px) {
+  .shelf,
+  .maker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .view {
+    position: static;
   }
 }

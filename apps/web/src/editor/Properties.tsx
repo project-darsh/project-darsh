@@ -1,5 +1,22 @@
 import { useState } from 'react';
-import { color, contrast, recolourBase, STARTER_STYLES, type Canvas, type Layer, type Scene } from '@darsh/engine';
+import { Link } from 'react-router';
+import {
+  color,
+  contrast,
+  PLAIN,
+  recolourBase,
+  styleOf,
+  symbolOf,
+  type Canvas,
+  type ElementLayer,
+  type Layer,
+  type LocationLayer,
+  type Scene,
+} from '@darsh/engine';
+import { FontSelect } from '../library/Fonts';
+import { ItemPicture } from '../library/Packs';
+import { keepStyle, type KnownItem, type KnownStyle, type Parts } from '../library/parts';
+import { StyleDialog } from '../library/Styles';
 import { PlacePicker } from '../parts/PlacePicker';
 import { ownColour, parts, resetColour, setColour, source, type Part, type Scope } from './colours';
 import { ColourInput, NumberField, Row } from './fields';
@@ -28,6 +45,9 @@ interface Props {
   canEdit: boolean;
   city: string;
   canvasCount: number;
+  parts: Parts;
+  /** Opens the library to choose a symbol for the layer. */
+  chooseSymbol: () => void;
 }
 
 export function Properties(p: Props) {
@@ -52,6 +72,16 @@ export function Properties(p: Props) {
       <Colours key={l?.id ?? 'sheet'} {...p} />
       {l?.kind === 'text' && (
         <>
+          <div className="prop">
+            <span>Font</span>
+            <FontSelect
+              label="Font"
+              none="As in the project"
+              value={l.font ?? ''}
+              disabled={fixed}
+              set={(font) => set('Change font', { font: font || undefined })}
+            />
+          </div>
           <Row label="Text">
             <textarea
               rows={3}
@@ -81,8 +111,10 @@ export function Properties(p: Props) {
           </label>
         </>
       )}
+      {l?.kind === 'element' && <Element {...p} layer={l} set={set} fixed={fixed} />}
       {l?.kind === 'loc' && (
         <>
+          <Symbol {...p} layer={l} set={set} fixed={fixed} />
           <NumberField
             label="Symbol size"
             unit="%"
@@ -239,8 +271,136 @@ export function Properties(p: Props) {
   );
 }
 
-const styleSizes = (p: Props) =>
-  STARTER_STYLES.find((s) => s.id === p.canvas.style.id)?.sizes ?? STARTER_STYLES[0].sizes;
+/** Says when an item has a newer version, or no licence. */
+function ItemNews(p: { item: KnownItem; fixed: boolean; update: (id: string) => void }) {
+  return (
+    <>
+      {p.item.newer && (
+        <p className="note blue">
+          New version available.{' '}
+          {!p.fixed && (
+            <button className="link" onClick={() => p.update(p.item.newer!)}>
+              Use it here
+            </button>
+          )}
+        </p>
+      )}
+      {!p.item.licence && (
+        <p className="note amber">The pack “{p.item.pack}” has no licence yet, so this is for drafts only.</p>
+      )}
+    </>
+  );
+}
+
+type Set = (label: string, changes: object, key?: string) => void;
+function Symbol(p: Props & { layer: LocationLayer; set: Set; fixed: boolean }) {
+  const { layer, set, fixed } = p;
+  const item = symbolOf(p.scene, p.canvas, layer) as KnownItem | undefined;
+  return (
+    <>
+      <div className="prop">
+        <span>Symbol</span>
+        <span className="row tight">
+          {item ? <ItemPicture item={item} /> : null}
+          <span>{item ? item.name : 'Plain shape'}</span>
+          {!fixed && (
+            <button className="link" aria-label="Change symbol" onClick={p.chooseSymbol}>
+              Change
+            </button>
+          )}
+          {!fixed && item && (
+            <button className="link" onClick={() => set('Plain symbol', { symbol: PLAIN }, '')}>
+              Plain
+            </button>
+          )}
+          {!fixed && layer.symbol && (
+            <button
+              className="link"
+              title="This symbol was chosen on this canvas"
+              onClick={() => set('Reset symbol', { symbol: undefined }, '')}
+            >
+              Reset
+            </button>
+          )}
+        </span>
+      </div>
+      {item && layer.symbol && (
+        <ItemNews item={item} fixed={fixed} update={(symbol) => set('Update symbol', { symbol }, '')} />
+      )}
+    </>
+  );
+}
+
+function Element(p: Props & { layer: ElementLayer; set: Set; fixed: boolean }) {
+  const { layer, set, fixed } = p;
+  const items = layer.items.map((i) => p.parts.items.find((k) => k.id === i.item));
+  const first = items[0];
+  if (!first) return null;
+  const size = layer.items[0].size;
+  const change = (label: string, changes: object, key?: string) =>
+    set(label, { items: layer.items.map((i) => ({ ...i, ...changes })) }, key);
+  const most = (Math.max(first.vb[2], first.vb[3]) / 300) * 25.4;
+  return (
+    <>
+      <div className="prop">
+        <span>From</span>
+        <span className="row tight">
+          <ItemPicture item={first} />
+          {first.pack}
+        </span>
+      </div>
+      <ItemNews item={first} fixed={fixed} update={(item) => change('Update element', { item }, '')} />
+      {items.every((i) => i && !i.own) && (
+        <div className="prop">
+          <span>Colour</span>
+          <span className="row tight">
+            <ColourInput
+              label="Colour"
+              value={layer.color ?? first.svg.match(/"(#(?!ffffff)[0-9a-f]{6})"/)?.[1] ?? '#000000'}
+              disabled={!p.canEdit}
+              set={(color) => set('Set colour', { color })}
+            />
+            {layer.color && p.canEdit && (
+              <button className="link" onClick={() => set('Reset colour', { color: undefined }, '')}>
+                Reset
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      <NumberField
+        label="Size"
+        unit="mm"
+        min={0.5}
+        max={5000}
+        value={size}
+        disabled={fixed}
+        set={(v) => change('Size', { size: v })}
+      />
+      {first.png && size > most && (
+        <p className="note amber">This picture is only sharp up to {Math.floor(most)} mm in print.</p>
+      )}
+      {layer.items.length === 1 && inSheet(p, layer.id) && (
+        <div className="pair">
+          {(['x', 'y'] as const).map((k) => (
+            <NumberField
+              key={k}
+              label={k === 'x' ? 'Middle, from left' : 'Middle, from top'}
+              unit="mm"
+              min={-5000}
+              max={5000}
+              value={layer.items[0][k]}
+              disabled={fixed}
+              set={(v) => change('Move', { [k]: v })}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+const styleSizes = (p: Props) => styleOf(p.scene, p.canvas).sizes;
 const nameSize = (p: Props, type: string) => (type === 'metro' ? styleSizes(p).station : styleSizes(p).place);
 const inSheet = (p: Props, id: string) => !find(p.canvas.layers, id)?.frame;
 
@@ -331,12 +491,14 @@ function warning({ scene, canvas, layer }: Props, part: Part): string[] {
 
 function Sheet(p: Props) {
   const [outside, setOutside] = useState<string[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const size = (w: number, h: number) => {
     let left: string[] = [];
     p.store.change('Canvas size', (doc) => (left = resizeSheet(doc.scene, w, h)));
     setOutside(left);
   };
   const c = p.canvas;
+  const style = styleOf(p.scene, c) as KnownStyle;
   const set = (label: string, changes: object) =>
     p.store.change(label, (doc) => Object.assign(doc.scene, changes), label);
   return (
@@ -380,22 +542,47 @@ function Sheet(p: Props) {
         />
       </div>
       {outside.length > 0 && <p className="note amber">No longer fits on the sheet: {outside.join(', ')}.</p>}
-      <Row label="Style">
-        <select
+      <div className="prop">
+        <span>Style</span>
+        <span className="row tight">
+          <b>{style.name}</b>
+          {p.canEdit && (
+            <button className="link" aria-label="Change style" onClick={() => setChoosing(true)}>
+              Change
+            </button>
+          )}
+          {p.canEdit && (
+            <Link to={`/library/styles/new?canvas=${p.store.state.canvas.uid}`} title="Make a style from this canvas">
+              Save as a style
+            </Link>
+          )}
+        </span>
+      </div>
+      {style.newest > style.ver && (
+        <p className="note blue">
+          Version {style.newest} of this style is available. This canvas has version {style.ver}.{' '}
+          {p.canEdit && (
+            <button
+              className="link"
+              onClick={() => set('Update style', { style: { id: style.id, ver: style.newest } })}
+            >
+              Use version {style.newest}
+            </button>
+          )}
+        </p>
+      )}
+      {choosing && (
+        <StyleDialog
+          title="Choose a style"
           value={c.style.id}
-          disabled={!p.canEdit}
-          onChange={(e) => {
-            const style = STARTER_STYLES.find((s) => s.id === e.target.value)!;
-            set('Change style', { style: { id: style.id, ver: style.ver } });
+          close={() => setChoosing(false)}
+          pick={(chosen) => {
+            keepStyle(chosen);
+            set('Change style', { style: { id: chosen.id, ver: chosen.ver } });
+            setChoosing(false);
           }}
-        >
-          {STARTER_STYLES.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </Row>
+        />
+      )}
     </>
   );
 }

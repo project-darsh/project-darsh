@@ -23,6 +23,14 @@ export type VersionScene = S['VersionScene'];
 export type Lock = S['Lock'];
 export type Saved = S['Saved'];
 export type MapAnswer = S['MapData'];
+export type LibraryStyle = S['Style'];
+export type StyleVersion = S['StyleVersion'];
+export type Pack = S['Pack'];
+export type Item = S['Item'];
+export type CheckedPack = S['CheckedPack'];
+export type Font = S['Font'];
+export type GoogleFont = S['GoogleFont'];
+export type Parts = S['Parts'];
 export type Page<T> = { count: number; next?: string | null; previous?: string | null; results: T[] };
 
 export class ApiError extends Error {

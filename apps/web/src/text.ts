@@ -25,6 +25,33 @@ export const STATUS: Record<Status, { text: string; tone: Tone }> = {
 };
 export type Tone = 'green' | 'amber' | 'red' | 'blue' | 'grey' | 'purple';
 
+/** What each colour is for. Location types that are not here use their own name. */
+export const COLOURS: Record<string, string> = {
+  paper: 'Paper',
+  ground: 'Ground',
+  ink: 'Text',
+  halo: 'Edge around names',
+  here: 'You are here',
+  walk: 'Walk range',
+  streetnames: 'Street names',
+  metroline: 'Metro line',
+  mainroad: 'Main roads',
+  midroad: 'Middle roads',
+  streets: 'Small streets',
+  paths: 'Footpaths',
+  buildings: 'Buildings',
+  parks: 'Parks',
+  water: 'Water',
+  accent: 'Strong colour',
+  streetedge: 'Street edges',
+  metro: 'Metro stations',
+  stop: 'Bus stops',
+  toilet: 'Toilets',
+  hospital: 'Hospitals',
+  school: 'Schools and libraries',
+  garden: 'Gardens',
+};
+
 const FIELDS: Record<string, string> = {
   type: 'Type',
   level: 'Street level',
@@ -39,6 +66,7 @@ export const T = {
   projects: 'Projects',
   places: 'Places',
   data: 'Data',
+  library: 'Library',
   lists: 'Accounts and lists',
   signOut: 'Sign out',
   signIn: 'Sign in',

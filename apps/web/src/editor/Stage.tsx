@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import { project, unproject, walk, type FrameLayer, type NewCanvas, type Point } from '@darsh/engine';
+import { DRAG } from '../library/Packs';
 import { canDrag, find, topmost } from './layers';
 
 export type Tool = 'select' | 'pan' | 'ground' | 'frame' | 'text';
@@ -29,6 +30,9 @@ interface Props {
   resizeFrame: (frame: string, box: Box) => void;
   drawFrame: (box: Box) => void;
   addText: (at: Point) => void;
+  /** Something from the library was dropped on the sheet. */
+  drop: (data: DataTransfer, at: Point) => void;
+  resizeElement: (layer: string, size: number) => void;
   pointer: (at: { metres: number } | null) => void;
 }
 /** True size on a screen with 96 pixels to the inch. */
@@ -191,6 +195,28 @@ export function Stage(p: Props) {
     });
   };
 
+  /** An element grows from its middle. */
+  const startSize = (e: Press, id: string, mark: Box, size: number) => {
+    e.stopPropagation();
+    const middle: Point = [mark.x + mark.w / 2, mark.y + mark.h / 2];
+    const g = group(id);
+    const by = (to: Point) =>
+      Math.max(0.05, Math.hypot(to[0] - middle[0], to[1] - middle[1]) / (Math.hypot(mark.w, mark.h) / 2));
+    const show = (k: number) => {
+      if (!g) return;
+      g.style.transformOrigin = `${middle[0]}px ${middle[1]}px`;
+      g.style.transform = k === 1 ? '' : `scale(${k})`;
+    };
+    begin(e, {
+      update: (to) => show(by(to)),
+      done: (to) => {
+        show(1);
+        p.resizeElement(id, Math.min(5000, Math.max(0.5, size * by(to))));
+      },
+      undo: () => show(1),
+    });
+  };
+
   const down = (e: Press) => {
     if (e.button === 1 || (e.button === 0 && (p.tool === 'pan' || space))) return startPan(e);
     if (e.button !== 0) return;
@@ -249,6 +275,7 @@ export function Stage(p: Props) {
   const only = selection.length === 1 ? find(canvas.layers, selection[0])?.layer : undefined;
   const px = 1 / view.zoom;
   const handles = p.canEdit && p.tool === 'select' && only?.kind === 'frame' && !only.locked && !only.hidden;
+  const element = p.canEdit && p.tool === 'select' && only?.kind === 'element' && only.items.length === 1 && !only.locked ? only : undefined; // prettier-ignore
   const { w, h, bleed, margin = 0 } = canvas;
   return (
     <div
@@ -259,6 +286,16 @@ export function Stage(p: Props) {
       onPointerUp={up}
       onPointerCancel={cancel}
       onPointerLeave={() => p.pointer(null)}
+      onDragOver={(e) => {
+        if (!p.canEdit || !e.dataTransfer.types.includes(DRAG)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(e) => {
+        if (!p.canEdit) return;
+        e.preventDefault();
+        p.drop(e.dataTransfer, toSheet(e));
+      }}
       role="application"
       aria-label="Canvas"
     >
@@ -293,6 +330,19 @@ export function Stage(p: Props) {
                 width={10 * px}
                 height={10 * px}
                 onPointerDown={(e) => startCorner(e, only, c)}
+              />
+            ))}
+          {element &&
+            marks.length === 1 &&
+            CORNERS.map((c) => (
+              <rect
+                key={c}
+                className={`handle ${c}`}
+                x={marks[0].x + (c.endsWith('e') ? marks[0].w : 0) - 5 * px}
+                y={marks[0].y + (c.startsWith('s') ? marks[0].h : 0) - 5 * px}
+                width={10 * px}
+                height={10 * px}
+                onPointerDown={(e) => startSize(e, element.id, marks[0], element.items[0].size)}
               />
             ))}
         </svg>

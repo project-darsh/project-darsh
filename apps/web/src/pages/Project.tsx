@@ -4,10 +4,14 @@ import type { NewCanvas } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasCard, type ProjectDetail } from '../api';
 import { NewCanvasDialog } from '../editor/NewCanvasDialog';
 import { Picture } from '../editor/Picture';
+import { FontSelect } from '../library/Fonts';
+import { SCRIPTS, type Script } from '../library/fonts';
+import { keepStyle, useKnownParts } from '../library/parts';
+import { StyleDialog } from '../library/Styles';
 import { Dialog } from '../parts/Dialog';
 import { Field, Problem } from '../parts/ui';
 import { useUser } from '../session';
-import { count, moment, T } from '../text';
+import { COLOURS, count, moment, T } from '../text';
 
 export function ProjectPage() {
   const { uid } = useParams();
@@ -35,7 +39,7 @@ export function ProjectPage() {
         </span>
         {user.can_edit && (
           <>
-            <button onClick={() => setOpen('settings')}>Name and colours</button>
+            <button onClick={() => setOpen('settings')}>Name, style and fonts</button>
             <button className="main" onClick={() => setOpen('canvas')}>
               New canvas
             </button>
@@ -52,7 +56,7 @@ export function ProjectPage() {
           return (
             <li key={c.uid} className="card">
               <Link to={`/canvas/${c.uid}`} aria-label={`Open ${c.name}`}>
-                <Picture city={p.city} name={c.name} scene={scene} colors={p.colors} />
+                <Picture city={p.city} name={c.name} scene={scene} look={p} />
               </Link>
               <div className="pad">
                 <Link to={`/canvas/${c.uid}`}>{c.name}</Link>
@@ -112,8 +116,12 @@ export function ProjectPage() {
 function Settings(p: { project: ProjectDetail; close: () => void; save: (body: object) => Promise<void> }) {
   const [name, setName] = useState(p.project.name);
   const colors = Object.entries(p.project.colors);
+  const [choosing, setChoosing] = useState(false);
+  const { styles } = useKnownParts();
+  const style = p.project.style;
+  const fonts = p.project.fonts as Partial<Record<Script, string>>;
   return (
-    <Dialog label="Name and colours" close={p.close}>
+    <Dialog label="Name, style and fonts" close={p.close}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -121,10 +129,33 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
           p.close();
         }}
       >
-        <h1>Name and colours</h1>
+        <h1>Name, style and fonts</h1>
         <Field label="Project name">
           <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
+        <div className="row">
+          <span className="grow">
+            <b>Style of new canvases: </b>
+            {style ? (styles.find((s) => s.id === style.id)?.name ?? style.id) : 'Light'}
+          </span>
+          <button type="button" aria-label="Choose the style of new canvases" onClick={() => setChoosing(true)}>
+            Choose
+          </button>
+        </div>
+        <div className="grid">
+          {(Object.keys(SCRIPTS) as Script[]).map((script) => (
+            <div className="field" key={script}>
+              <span>{SCRIPTS[script].name} font</span>
+              <FontSelect
+                label={`${SCRIPTS[script].name} font`}
+                script={script}
+                none="As in the style"
+                value={fonts[script] ?? ''}
+                set={(family) => void p.save({ fonts: { [script]: family || null } })}
+              />
+            </div>
+          ))}
+        </div>
         <p>
           {colors.length
             ? 'These colours apply to every canvas in this project.'
@@ -134,7 +165,7 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
           {colors.map(([key, value]) => (
             <li key={key} className="row">
               <i className="swatch" style={{ background: value }} />
-              <span className="grow">{NAMES[key] ?? key}</span>
+              <span className="grow">{COLOURS[key] ?? key}</span>
               <button type="button" className="link" onClick={() => void p.save({ colors: { [key]: null } })}>
                 Back to the style
               </button>
@@ -145,30 +176,18 @@ function Settings(p: { project: ProjectDetail; close: () => void; save: (body: o
           <button className="main">Done</button>
         </div>
       </form>
+      {choosing && (
+        <StyleDialog
+          title="Style of new canvases"
+          value={style?.id ?? 'light'}
+          close={() => setChoosing(false)}
+          pick={(chosen) => {
+            keepStyle(chosen);
+            setChoosing(false);
+            void p.save({ style: { id: chosen.id, ver: chosen.ver } });
+          }}
+        />
+      )}
     </Dialog>
   );
 }
-
-const NAMES: Record<string, string> = {
-  paper: 'Paper',
-  ground: 'Ground',
-  ink: 'Text',
-  halo: 'Edge around names',
-  here: 'You are here',
-  walk: 'Walk range',
-  streetnames: 'Street names',
-  metroline: 'Metro line',
-  mainroad: 'Main roads',
-  midroad: 'Middle roads',
-  streets: 'Small streets',
-  paths: 'Footpaths',
-  buildings: 'Buildings',
-  parks: 'Parks',
-  water: 'Water',
-  metro: 'Metro stations',
-  stop: 'Bus stops',
-  toilet: 'Toilets',
-  hospital: 'Hospitals',
-  school: 'Schools and libraries',
-  garden: 'Gardens',
-};

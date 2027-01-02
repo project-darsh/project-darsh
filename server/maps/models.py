@@ -15,12 +15,14 @@ ONE_VERSION = timedelta(minutes=10)
 
 
 class Project(models.Model):
-    """A set of canvases that share colours."""
+    """A set of canvases that share colours and fonts."""
 
     uid = models.CharField("permanent ID", max_length=16, unique=True, editable=False)
     name = models.CharField(max_length=120)
     city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
     colors = models.JSONField(default=dict, blank=True)
+    fonts = models.JSONField(default=dict, blank=True, help_text="A font family for each language, over the style's.")
+    style = models.JSONField(null=True, blank=True, help_text="The style that new canvases start with.")
     created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -44,6 +46,9 @@ class Canvas(models.Model):
     # Buildings are left out: there are thousands, and nobody corrects them one by one.
     uses = ArrayField(models.CharField(max_length=16), default=list)
 
+    # The style and the pack items that the canvas takes from the library.
+    parts = ArrayField(models.CharField(max_length=20), default=list)
+
     lock_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
     lock_token = models.CharField(max_length=40, blank=True)
     lock_until = models.DateTimeField(null=True)
@@ -56,7 +61,7 @@ class Canvas(models.Model):
     class Meta:
         ordering = ["id"]
         verbose_name_plural = "canvases"
-        indexes = [GinIndex(fields=["uses"], name="canvas_uses")]
+        indexes = [GinIndex(fields=["uses"], name="canvas_uses"), GinIndex(fields=["parts"], name="canvas_parts")]
 
     def __str__(self):
         return f"{self.name} ({self.uid})"

@@ -9,25 +9,29 @@ places, stops and streets come from one shared database.
   fonts. The files still have to be checked in Illustrator and on paper.
 - **Accounts** for three roles: editor, approver and admin.
 - **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
-  and street keeps its permanent ID. Nobody can approve an import they worked on.
+  and street keeps its permanent ID. Nobody can approve an import they worked on,
+  except when an admin has marked its source as CDSA's own data.
 - **Places.** Search the register in Marathi or English.
-
 - **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
   itself from the register.
 - **Map editor.** Layers can be reordered, locked, hidden, grouped and recoloured, for one canvas or a whole project.
   Work saves by itself, one person edits a canvas at a time, and earlier versions can be brought back.
 
-Style making, element packs and font uploads come next, then moving labels and print export from the editor.
+- **Library.** Styles, element packs and fonts that everyone shares. A style is made from another style, a canvas or
+  three colours, and is checked before it can be shared. Uploaded drawings are cleaned first. Fonts come from Google
+  Fonts or a file, and Darsh keeps its own copy. Canvases keep the version they use until someone updates them.
+
+Moving labels, more map tools and print export from the editor come next.
 
 ## Parts
 
-| Folder            | What it is                                                           |
-| ----------------- | -------------------------------------------------------------------- |
-| `packages/engine` | Draws a canvas as SVG. Used by both the screen and the print export  |
-| `packages/print`  | Turns the engine's drawing into print files, and holds the fonts     |
-| `apps/web`        | The web app (React)                                                  |
-| `server`          | The server (Django), with `people`, `register`, `imports` and `maps` |
-| `deploy`          | Containers                                                           |
+| Folder            | What it is                                                                      |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `packages/engine` | Draws a canvas as SVG. Used by both the screen and the print export             |
+| `packages/print`  | Turns the engine's drawing into print files, and holds the fonts                |
+| `apps/web`        | The web app (React)                                                             |
+| `server`          | The server (Django), with `people`, `register`, `imports`, `library` and `maps` |
+| `deploy`          | Containers                                                                      |
 
 ## Trying it
 

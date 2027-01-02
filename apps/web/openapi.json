@@ -391,6 +391,291 @@
                 }
             }
         },
+        "/api/fonts": {
+            "get": {
+                "operationId": "fonts_list",
+                "description": "Retired fonts are in the list too, because canvases may still use them.",
+                "tags": [
+                    "fonts"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Font"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "fonts_create",
+                "description": "Adds a font that is not on Google Fonts.",
+                "tags": [
+                    "fonts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewFontRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewFontRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Font"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fonts/{uid}/{weight}": {
+            "get": {
+                "operationId": "fonts_retrieve",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "weight",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "bold",
+                                "regular"
+                            ]
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "font/ttf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fonts/{uid}/retire": {
+            "post": {
+                "operationId": "fonts_retire_create",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/fonts/google": {
+            "get": {
+                "operationId": "fonts_google_list",
+                "description": "Searches the Google Fonts list, or copies one family to this server.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "script",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "latin or deva"
+                    },
+                    {
+                        "in": "query",
+                        "name": "search",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GoogleFont"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "fonts_google_create",
+                "description": "Searches the Google Fonts list, or copies one family to this server.",
+                "tags": [
+                    "fonts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoogleFontRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoogleFontRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Font"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fonts/sample": {
+            "get": {
+                "operationId": "fonts_sample_retrieve",
+                "description": "A few letters of a Google font, to see it before adding it. The browser never talks to Google itself.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "family",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "fonts"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "font/ttf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/imports": {
             "get": {
                 "operationId": "imports_list",
@@ -885,6 +1170,50 @@
                 }
             }
         },
+        "/api/library-parts": {
+            "get": {
+                "operationId": "library_parts_retrieve",
+                "description": "The styles and pack items that canvases name, with the items that the styles use. Also retired ones.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "items",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Such as i12,i40"
+                    },
+                    {
+                        "in": "query",
+                        "name": "styles",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Such as LIB-T-00001.2,LIB-T-00004.1"
+                    }
+                ],
+                "tags": [
+                    "library-parts"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Parts"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/location-types": {
             "get": {
                 "operationId": "location_types_list",
@@ -958,6 +1287,361 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/MapData"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/packs": {
+            "get": {
+                "operationId": "packs_list",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "retired",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "1 lists what was retired too. Admins only."
+                    }
+                ],
+                "tags": [
+                    "packs"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Pack"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "packs_create",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewPackRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NewPackRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pack"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/packs/{uid}": {
+            "patch": {
+                "operationId": "packs_partial_update",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPackDetailsRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPackDetailsRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pack"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/packs/{uid}/remove-items": {
+            "post": {
+                "operationId": "packs_remove_items_create",
+                "description": "Takes items out of the newest version. They stay on the canvases that use them.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ItemsRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ItemsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pack"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/packs/{uid}/retire": {
+            "post": {
+                "operationId": "packs_retire_create",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/packs/{uid}/versions": {
+            "post": {
+                "operationId": "packs_versions_create",
+                "description": "Adds files to a pack. A file with the name of an item takes its place.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FilesRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FilesRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pack"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/packs/check": {
+            "post": {
+                "operationId": "packs_check_create",
+                "description": "Opens the files and says what would be kept. Nothing is stored.",
+                "tags": [
+                    "packs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FilesRequest"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FilesRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CheckedPack"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/pictures/{id}": {
+            "get": {
+                "operationId": "pictures_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "pictures"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "image/png": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
                                 }
                             }
                         },
@@ -1553,6 +2237,231 @@
                     }
                 }
             }
+        },
+        "/api/styles": {
+            "get": {
+                "operationId": "styles_list",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "retired",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "1 lists what was retired too. Admins only."
+                    }
+                ],
+                "tags": [
+                    "styles"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Style"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "styles_create",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "tags": [
+                    "styles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Style"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/styles/{uid}": {
+            "get": {
+                "operationId": "styles_retrieve",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "styles"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Style"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "styles_update",
+                "description": "Saves a draft, or shares a new version. Versions that were shared stay as they are.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "styles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveStyleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Style"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/styles/{uid}/retire": {
+            "post": {
+                "operationId": "styles_retire_create",
+                "description": "An admin takes something out of the lists, or puts it back.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "styles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetireRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1681,6 +2590,28 @@
                             "type": "string"
                         }
                     },
+                    "fonts": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "style": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "ver": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "ver"
+                        ]
+                    },
                     "canvases": {
                         "type": "array",
                         "items": {
@@ -1693,7 +2624,9 @@
                     "canvases",
                     "city",
                     "colors",
+                    "fonts",
                     "name",
+                    "style",
                     "uid"
                 ]
             },
@@ -1747,6 +2680,45 @@
                 },
                 "required": [
                     "field"
+                ]
+            },
+            "CheckedItem": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "notes"
+                ]
+            },
+            "CheckedPack": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CheckedItem"
+                        }
+                    },
+                    "refused": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Refused"
+                        }
+                    }
+                },
+                "required": [
+                    "items",
+                    "refused"
                 ]
             },
             "ChooseKindEnum": {
@@ -1941,6 +2913,105 @@
                     "nearby"
                 ]
             },
+            "FilesRequest": {
+                "type": "object",
+                "properties": {
+                    "files": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "binary"
+                        },
+                        "maxItems": 300
+                    }
+                },
+                "required": [
+                    "files"
+                ]
+            },
+            "Font": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "family": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "scripts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "from_google": {
+                        "type": "boolean"
+                    },
+                    "licence": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "has_bold": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "added_by": {
+                        "type": "string"
+                    },
+                    "retired": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "added_by",
+                    "family",
+                    "has_bold",
+                    "licence",
+                    "retired",
+                    "scripts",
+                    "uid"
+                ]
+            },
+            "GoogleFont": {
+                "type": "object",
+                "properties": {
+                    "family": {
+                        "type": "string"
+                    },
+                    "scripts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
+                    "licence": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "family",
+                    "licence",
+                    "scripts"
+                ]
+            },
+            "GoogleFontRequest": {
+                "type": "object",
+                "properties": {
+                    "family": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "family"
+                ]
+            },
             "Import": {
                 "type": "object",
                 "properties": {
@@ -2057,6 +3128,62 @@
                 ],
                 "type": "string",
                 "description": "* `reading` - Reading the file\n* `failed` - Could not be read\n* `ready` - Ready to check\n* `sent` - Waiting for approval\n* `applying` - Updating the register\n* `accepted` - Accepted\n* `rejected` - Rejected\n* `cancelled` - Cancelled"
+            },
+            "Item": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "vb": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "format": "double"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4
+                    },
+                    "svg": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "one_colour": {
+                        "type": "boolean"
+                    },
+                    "png": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "It is a picture made of dots, sharp up to a certain size."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "one_colour",
+                    "png",
+                    "svg",
+                    "vb"
+                ]
+            },
+            "ItemsRequest": {
+                "type": "object",
+                "properties": {
+                    "remove": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "maxItems": 300
+                    }
+                },
+                "required": [
+                    "remove"
+                ]
             },
             "LanguageEnum": {
                 "enum": [
@@ -2409,6 +3536,127 @@
                     "scene"
                 ]
             },
+            "NewFontRequest": {
+                "type": "object",
+                "properties": {
+                    "regular": {
+                        "type": "string",
+                        "format": "binary"
+                    },
+                    "bold": {
+                        "type": "string",
+                        "format": "binary"
+                    },
+                    "licence": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "proof": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "The licence itself, or the letter that gives permission."
+                    }
+                },
+                "required": [
+                    "licence",
+                    "proof",
+                    "regular"
+                ]
+            },
+            "NewPackRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "source": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "licence": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 120
+                    },
+                    "files": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "binary"
+                        },
+                        "maxItems": 300
+                    }
+                },
+                "required": [
+                    "files",
+                    "name",
+                    "owner"
+                ]
+            },
+            "Pack": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "owner": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "licence": {
+                        "type": "string"
+                    },
+                    "added_by": {
+                        "type": "string"
+                    },
+                    "may_change": {
+                        "type": "boolean"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "uses": {
+                        "type": "integer",
+                        "description": "How many canvases use one of its items."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Item"
+                        }
+                    }
+                },
+                "required": [
+                    "added_by",
+                    "items",
+                    "licence",
+                    "may_change",
+                    "name",
+                    "owner",
+                    "retired",
+                    "source",
+                    "uid",
+                    "uses",
+                    "version"
+                ]
+            },
             "PaginatedCanvasLinkList": {
                 "type": "object",
                 "required": [
@@ -2564,11 +3812,164 @@
                     }
                 }
             },
+            "PartItem": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "vb": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "format": "double"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4
+                    },
+                    "svg": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "one_colour": {
+                        "type": "boolean"
+                    },
+                    "png": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "It is a picture made of dots, sharp up to a certain size."
+                    },
+                    "pack": {
+                        "type": "string"
+                    },
+                    "licence": {
+                        "type": "string"
+                    },
+                    "newer": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "The item that took its place in the pack."
+                    }
+                },
+                "required": [
+                    "id",
+                    "licence",
+                    "name",
+                    "newer",
+                    "one_colour",
+                    "pack",
+                    "png",
+                    "svg",
+                    "vb"
+                ]
+            },
+            "PartStyle": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "When to use this style.",
+                        "maxLength": 200
+                    },
+                    "rules": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "shared": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "newest": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "The number of the newest shared version."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "newest",
+                    "number",
+                    "rules",
+                    "saved_at",
+                    "saved_by",
+                    "shared"
+                ]
+            },
+            "Parts": {
+                "type": "object",
+                "properties": {
+                    "styles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PartStyle"
+                        }
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PartItem"
+                        }
+                    }
+                },
+                "required": [
+                    "items",
+                    "styles"
+                ]
+            },
             "PatchedDifferenceRequest": {
                 "type": "object",
                 "properties": {
                     "include": {
                         "type": "boolean"
+                    }
+                }
+            },
+            "PatchedPackDetailsRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "source": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "licence": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 120
                     }
                 }
             },
@@ -2587,6 +3988,31 @@
                             "nullable": true
                         },
                         "description": "Only the colours that change. null goes back to the style."
+                    },
+                    "fonts": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "nullable": true
+                        },
+                        "description": "Only the fonts that change. null goes back to the style."
+                    },
+                    "style": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "ver": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "ver"
+                        ],
+                        "description": "For new canvases. null means Light."
                     }
                 }
             },
@@ -2851,6 +4277,28 @@
                             "type": "string"
                         }
                     },
+                    "fonts": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "style": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "ver": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "ver"
+                        ]
+                    },
                     "canvases": {
                         "type": "array",
                         "items": {
@@ -2865,7 +4313,9 @@
                     "colors",
                     "created_at",
                     "created_by",
+                    "fonts",
                     "name",
+                    "style",
                     "uid"
                 ]
             },
@@ -2887,6 +4337,21 @@
                     "name"
                 ]
             },
+            "Refused": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "file",
+                    "reason"
+                ]
+            },
             "RejectRequest": {
                 "type": "object",
                 "properties": {
@@ -2898,6 +4363,17 @@
                 },
                 "required": [
                     "comment"
+                ]
+            },
+            "RetireRequest": {
+                "type": "object",
+                "properties": {
+                    "retired": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "retired"
                 ]
             },
             "RoleEnum": {
@@ -2941,6 +4417,33 @@
                     "scene",
                     "token",
                     "version"
+                ]
+            },
+            "SaveStyleRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "rules": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "share": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "name",
+                    "rules"
                 ]
             },
             "Saved": {
@@ -3035,9 +4538,16 @@
                         "type": "boolean",
                         "title": "From OpenStreetMap",
                         "description": "Kept in separate tables, because its licence has share-alike duties."
+                    },
+                    "from_cdsa": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "CDSA's own data",
+                        "description": "An approver or admin may then accept an import of it that they worked on. Only an admin sets this."
                     }
                 },
                 "required": [
+                    "from_cdsa",
                     "id",
                     "name"
                 ]
@@ -3085,6 +4595,101 @@
                 },
                 "required": [
                     "name"
+                ]
+            },
+            "Style": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string"
+                    },
+                    "made_by": {
+                        "type": "string"
+                    },
+                    "may_change": {
+                        "type": "boolean"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "uses": {
+                        "type": "integer",
+                        "description": "How many canvases use it."
+                    },
+                    "shared": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StyleVersion"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "What everyone can use."
+                    },
+                    "draft": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StyleVersion"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Your own changes that are not shared yet."
+                    }
+                },
+                "required": [
+                    "draft",
+                    "made_by",
+                    "may_change",
+                    "retired",
+                    "shared",
+                    "uid",
+                    "uses"
+                ]
+            },
+            "StyleVersion": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "When to use this style.",
+                        "maxLength": 200
+                    },
+                    "rules": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "shared": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "saved_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "number",
+                    "rules",
+                    "saved_at",
+                    "saved_by",
+                    "shared"
                 ]
             },
             "UploadRequest": {

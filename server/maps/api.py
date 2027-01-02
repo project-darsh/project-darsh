@@ -16,13 +16,22 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from darsh.errors import Conflict
+from library.use import Missing, check_fonts, check_style
 from people.models import log
 from people.permissions import EditorsWrite
 from register.models import City, new_ids
 
 from .mapdata import BASE_LAYERS, WIDEST, TooMuch, map_data, records_used, stamp, what_it_shows
 from .models import LOCK_TIME, ONE_VERSION, Canvas, CanvasVersion, Project
-from .scene import FORMAT, SceneError, read_colour_changes, read_scene
+from .scene import (
+    FORMAT,
+    SceneError,
+    parts_used,
+    read_colour_changes,
+    read_font_changes,
+    read_scene,
+    read_style_choice,
+)
 
 MOST_SCENE_BYTES = 2_000_000
 
@@ -52,6 +61,42 @@ class ColoursField(serializers.JSONField):
             raise ValidationError(str(e)) from None
 
 
+@extend_schema_field({"type": "object", "additionalProperties": {"type": "string", "nullable": True}})
+class FontsField(serializers.JSONField):
+    def to_internal_value(self, data):
+        try:
+            fonts = read_font_changes(data)
+            check_fonts({f for f in fonts.values() if f})
+        except (SceneError, Missing) as e:
+            raise ValidationError(str(e)) from None
+        return fonts
+
+
+@extend_schema_field(
+    {
+        "type": "object",
+        "nullable": True,
+        "properties": {"id": {"type": "string"}, "ver": {"type": "integer"}},
+        "required": ["id", "ver"],
+    }
+)
+class StyleChoiceField(serializers.JSONField):
+    def to_internal_value(self, data):
+        try:
+            choice = read_style_choice(data)
+            check_style(choice["id"], choice["ver"])
+        except (SceneError, Missing) as e:
+            raise ValidationError(str(e)) from None
+        return choice
+
+
+def _parts(scene) -> list[str]:
+    try:
+        return parts_used(scene)
+    except SceneError as e:
+        raise ValidationError({"scene": str(e)}) from None
+
+
 class CanvasCardSerializer(serializers.ModelSerializer):
     saved_by = serializers.CharField(source="saved_by.name")
     scene = SceneField()
@@ -73,15 +118,19 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class ProjectDetailSerializer(ProjectSerializer):
     colors = serializers.DictField(child=serializers.CharField())
+    fonts = serializers.DictField(child=serializers.CharField())
+    style = StyleChoiceField()
     canvases = CanvasCardSerializer(many=True, source="kept")
 
     class Meta(ProjectSerializer.Meta):
-        fields = [*ProjectSerializer.Meta.fields, "colors", "canvases"]
+        fields = [*ProjectSerializer.Meta.fields, "colors", "fonts", "style", "canvases"]
 
 
 class ProjectChangeSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120, required=False)
     colors = ColoursField(required=False, help_text="Only the colours that change. null goes back to the style.")
+    fonts = FontsField(required=False, help_text="Only the fonts that change. null goes back to the style.")
+    style = StyleChoiceField(required=False, allow_null=True, help_text="For new canvases. null means Light.")
 
 
 class NewCanvasSerializer(serializers.Serializer):
@@ -91,11 +140,13 @@ class NewCanvasSerializer(serializers.Serializer):
 
 class CanvasProjectSerializer(serializers.ModelSerializer):
     colors = serializers.DictField(child=serializers.CharField())
+    fonts = serializers.DictField(child=serializers.CharField())
+    style = StyleChoiceField()
     canvases = serializers.SerializerMethodField()
 
     class Meta:
         model = Project
-        fields = ["uid", "name", "city", "colors", "canvases"]
+        fields = ["uid", "name", "city", "colors", "fonts", "style", "canvases"]
 
     @extend_schema_field({"type": "array", "items": {"$ref": "#/components/schemas/CanvasLink"}})
     def get_canvases(self, project):
@@ -187,7 +238,7 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         data.is_valid(raise_exception=True)
         with transaction.atomic():
             city = data.validated_data["city"]
-            project = data.save(uid=new_ids(city, "J", 1)[0], created_by=request.user)
+            project = data.save(uid=new_ids(city.code, "J", 1)[0], created_by=request.user)
             log(request.user, "added project", project)
         return Response(ProjectSerializer(project).data, status=status.HTTP_201_CREATED)
 
@@ -197,15 +248,24 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         data.is_valid(raise_exception=True)
         with transaction.atomic():
             project = get_object_or_404(Project.objects.select_for_update(), uid=uid)
-            before = {"name": project.name, "colors": dict(project.colors)}
-            project.name = data.validated_data.get("name", project.name)
-            # Only the named colours change, so that two people can each change one.
-            for key, colour in data.validated_data.get("colors", {}).items():
-                project.colors.pop(key, None)
-                if colour:
-                    project.colors[key] = colour
+            wanted = data.validated_data
+
+            def now():
+                return {"name": project.name, "colors": {**project.colors}, "fonts": {**project.fonts},
+                        "style": project.style}  # fmt: skip
+
+            before = now()
+            project.name = wanted.get("name", project.name)
+            project.style = wanted.get("style", project.style)
+            # Only the named colours and fonts change, so that two people can each change one.
+            for field in ("colors", "fonts"):
+                values = getattr(project, field)
+                for key, value in wanted.get(field, {}).items():
+                    values.pop(key, None)
+                    if value:
+                        values[key] = value
             project.save()
-            if before != {"name": project.name, "colors": project.colors}:
+            if before != now():
                 log(request.user, "changed project", project, before)
         return Response(ProjectSerializer(project).data)
 
@@ -218,9 +278,9 @@ class ProjectViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         scene = data.validated_data["scene"]
         with transaction.atomic():
             canvas = Canvas.objects.create(
-                uid=new_ids(project.city, "M", 1)[0], project=project, name=data.validated_data["name"],
+                uid=new_ids(project.city_id, "M", 1)[0], project=project, name=data.validated_data["name"],
                 format=FORMAT, scene=scene.model_dump(exclude_none=True), uses=records_used(project.city, scene),
-                saved_by=request.user,
+                parts=_parts(scene), saved_by=request.user,
             )  # fmt: skip
             _keep_version(canvas, separate=True)
             log(request.user, "added canvas", canvas)
@@ -308,6 +368,7 @@ class CanvasViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.G
                 if what_it_shows(scene) != what_it_shows(read_scene(canvas.scene)):
                     canvas.uses = records_used(canvas.project.city, scene)
                 canvas.name, canvas.scene, canvas.format = wanted["name"], content, FORMAT
+                canvas.parts = _parts(scene)
                 canvas.version += 1
                 canvas.saved_by, canvas.saved_at = request.user, timezone.now()
                 _keep_version(canvas, wanted["separate"])

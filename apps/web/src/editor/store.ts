@@ -1,6 +1,6 @@
 // The open canvas: what it holds, undo, the edit lock and saving. It knows nothing about React or the screen.
 import { useSyncExternalStore } from 'react';
-import type { Colours, NewCanvas } from '@darsh/engine';
+import type { Colours, Fonts, NewCanvas } from '@darsh/engine';
 import { api, ApiError, sendLast, type CanvasDetail, type Lock, type Saved } from '../api';
 
 /** Everything that an edit can change. Undo and saving treat it as one. */
@@ -8,6 +8,7 @@ export interface Doc {
   name: string;
   scene: NewCanvas;
   projectColors: Colours;
+  projectFonts: Partial<Fonts>;
 }
 interface Step {
   label: string;
@@ -46,7 +47,16 @@ const docOf = (c: CanvasDetail): Doc => ({
   name: c.name,
   scene: c.scene as unknown as NewCanvas,
   projectColors: c.project.colors,
+  projectFonts: c.project.fonts,
 });
+
+/** Only what differs, so that two people can each change something. null means "back to the style". */
+const changes = (now: Record<string, string>, before: Record<string, string>) =>
+  Object.fromEntries(
+    [...new Set([...Object.keys(now), ...Object.keys(before)])]
+      .filter((k) => now[k] !== before[k])
+      .map((k) => [k, now[k] ?? null]),
+  );
 
 /** The last window on this canvas may still be giving its lock back. */
 let closing: Promise<unknown> = Promise.resolve();
@@ -234,15 +244,12 @@ export class CanvasStore {
     const { doc, canvas } = this.state;
     this.set({ status: 'saving' });
     try {
-      const keys = new Set([...Object.keys(doc.projectColors), ...Object.keys(this.saved.projectColors)]);
-      const colors = Object.fromEntries(
-        [...keys]
-          .filter((k) => doc.projectColors[k] !== this.saved.projectColors[k])
-          .map((k) => [k, doc.projectColors[k] ?? null]),
-      );
-      if (Object.keys(colors).length) {
-        await api(`projects/${canvas.project.uid}`, 'PATCH', { colors });
-        this.saved = { ...this.saved, projectColors: doc.projectColors };
+      const { projectColors, projectFonts } = doc;
+      const colors = changes(projectColors, this.saved.projectColors);
+      const fonts = changes(projectFonts, this.saved.projectFonts);
+      if (Object.keys(colors).length || Object.keys(fonts).length) {
+        await api(`projects/${canvas.project.uid}`, 'PATCH', { colors, fonts });
+        this.saved = { ...this.saved, projectColors, projectFonts };
       }
       if (doc.name !== this.saved.name || !same(doc.scene, this.saved.scene)) {
         const done = await api<Saved>(`canvases/${canvas.uid}`, 'PUT', {

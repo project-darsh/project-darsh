@@ -118,7 +118,13 @@ function Sources() {
                   <tr key={s.id}>
                     <td>
                       {s.name}
-                      <small>{s.open_map_data ? 'OpenStreetMap, kept in separate tables' : s.publisher}</small>
+                      <small>
+                        {s.open_map_data
+                          ? 'OpenStreetMap, kept in separate tables'
+                          : s.from_cdsa
+                            ? 'CDSA’s own data'
+                            : s.publisher}
+                      </small>
                     </td>
                     <td>{s.licence || <Pill tone="amber">Missing, drafts only</Pill>}</td>
                     <td>{s.credit || <span className="quiet">None</span>}</td>

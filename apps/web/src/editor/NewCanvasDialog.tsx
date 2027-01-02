@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { areaMap, blankCanvas, LOCATION_TYPES, STARTER_STYLES, type NewCanvas } from '@darsh/engine';
+import { areaMap, blankCanvas, LOCATION_TYPES, type Fonts, type NewCanvas } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasLink, type City, type LocationType } from '../api';
 import { Dialog } from '../parts/Dialog';
 import { PlacePicker } from '../parts/PlacePicker';
 import { Field, Problem } from '../parts/ui';
 import { T } from '../text';
+import { keepStyle, useParts } from '../library/parts';
+import { StyleDialog } from '../library/Styles';
 import { Picture } from './Picture';
 
 const SIZES = [
@@ -22,7 +24,13 @@ const limit = (n: number, low: number, high: number) => Math.min(high, Math.max(
 
 /** Everything a canvas starts with. It can all be changed later. */
 export function NewCanvasDialog(p: {
-  project: { uid: string; city: string; colors: Record<string, string> };
+  project: {
+    uid: string;
+    city: string;
+    colors: Record<string, string>;
+    fonts: Partial<Fonts>;
+    style: NewCanvas['style'] | null;
+  };
   close: () => void;
   made: (uid: string) => void;
 }) {
@@ -30,10 +38,11 @@ export function NewCanvasDialog(p: {
   const types = useApi<LocationType[]>('location-types');
   const city = cities.data?.find((c) => c.code === p.project.city);
   const [v, setV] = useState({
-    name: '', w: 594, h: 841, unit: 'mm' as Unit, bleed: 3, margin: 15, style: 'light', from: 'area', scale: 2500, facing: 0,
+    name: '', w: 594, h: 841, unit: 'mm' as Unit, bleed: 3, margin: 15, style: p.project.style ?? { id: 'light', ver: 1 }, from: 'area', scale: 2500, facing: 0,
   }); // prettier-ignore
   const [centre, setCentre] = useState<{ at: [number, number]; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const set = (changes: Partial<typeof v>) => setV((old) => ({ ...old, ...changes }));
   const show = (mm: number) => Math.round((mm / UNITS[v.unit]) * 100) / 100;
@@ -41,13 +50,12 @@ export function NewCanvasDialog(p: {
   const scene = useMemo((): NewCanvas | null => {
     if (!city || !types.data) return null;
     const at = centre?.at ?? (city.centre as [number, number]);
-    const style = STARTER_STYLES.find((s) => s.id === v.style)!;
     return (v.from === 'area' ? areaMap : blankCanvas)({
       w: limit(v.w, 20, 5000),
       h: limit(v.h, 20, 5000),
       bleed: limit(v.bleed, 0, 100),
       margin: limit(v.margin, 0, 500),
-      style: { id: style.id, ver: style.ver },
+      style: v.style,
       cx: at[0],
       cy: at[1],
       scale: limit(v.scale, 100, 500_000),
@@ -56,6 +64,13 @@ export function NewCanvasDialog(p: {
       types: types.data.map((t) => ({ code: t.code, name: LOCATION_TYPES[t.code] ?? t.name_en })),
     });
   }, [v, centre, city, types.data]);
+
+  const { parts } = useParts([scene]);
+  const styleName = parts.styles.find((s) => s.id === v.style.id && s.ver === v.style.ver)?.name;
+  const look = useMemo(
+    () => ({ colors: p.project.colors, fonts: p.project.fonts }),
+    [p.project.colors, p.project.fonts],
+  );
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -138,15 +153,12 @@ export function NewCanvasDialog(p: {
             </Field>
             {number('Bleed, mm', 'bleed', 0, 100)}
             {number('Safe margin, mm', 'margin', 0, 500)}
-            <Field label="Style">
-              <select value={v.style} onChange={(e) => set({ style: e.target.value })}>
-                {STARTER_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div className="field">
+              <span>Style</span>
+              <button type="button" aria-label="Choose a style" onClick={() => setChoosing(true)}>
+                {styleName ?? '…'}
+              </button>
+            </div>
             <Field label="Start from">
               <select value={v.from} onChange={(e) => set({ from: e.target.value })}>
                 <option value="area">Area map</option>
@@ -195,14 +207,22 @@ export function NewCanvasDialog(p: {
           </div>
         </form>
         <div className="preview">
-          {scene ? (
-            <Picture city={p.project.city} name={v.name} scene={scene} colors={p.project.colors} bleed />
-          ) : (
-            T.loading
-          )}
+          {scene ? <Picture city={p.project.city} name={v.name} scene={scene} look={look} bleed /> : T.loading}
           <p className="quiet">Preview, with the bleed line in red</p>
         </div>
       </div>
+      {choosing && (
+        <StyleDialog
+          title="Choose a style"
+          value={v.style.id}
+          close={() => setChoosing(false)}
+          pick={(style) => {
+            keepStyle(style);
+            set({ style: { id: style.id, ver: style.ver } });
+            setChoosing(false);
+          }}
+        />
+      )}
     </Dialog>
   );
 }
