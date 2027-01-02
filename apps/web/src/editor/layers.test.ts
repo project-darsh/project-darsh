@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { areaMap, project, type FrameLayer, type Layer, type NewCanvas } from '@darsh/engine';
 import { resetColour, setColour, source } from './colours';
-import { duplicate, find, group, mayPlace, place, remove, resizeSheet, shift, step, ungroup } from './layers';
+import { adjust, duplicate, find, group, mayPlace, place, remove, resizeSheet, shift, step, ungroup } from './layers';
 import { sceneOf } from './scene';
+import { along } from './Stage';
 
 const canvas = (): NewCanvas =>
   areaMap({
@@ -112,5 +113,31 @@ describe('colours', () => {
     expect(from(d)).toBe('project');
     resetColour(d, 'area-toilet', 'toilet');
     expect(from(d)).toBe('style');
+  });
+});
+
+describe('names and “You are here”', () => {
+  it('keeps hand changes, and nothing of what was taken back', () => {
+    const c = canvas();
+    adjust(c, 'area-toilet', 'P1', { dx: 4, dy: -2, at: [1, 2] });
+    adjust(c, 'area-toilet', 'P1', { leader: true });
+    expect(c.adjust).toEqual({ 'area-toilet': { P1: { dx: 4, dy: -2, at: [1, 2], leader: true } } });
+    adjust(c, 'area-toilet', 'P1', { dx: undefined, dy: undefined, at: undefined, leader: undefined });
+    expect(c.adjust).toEqual({});
+  });
+
+  it('moves “You are here” over the ground, also inside a group', () => {
+    const c = canvas();
+    const here = () => find(c.layers, 'here')!.layer as { spot?: [number, number] };
+    shift(c, ['here'], 40, 0);
+    // The map is turned by 30 degrees, and 40 mm are 100 m at 1:2,500.
+    expect(here().spot!.map(Math.round)).toEqual([1087, 1950]);
+    const g = group(c, ['here', 'north'])!;
+    shift(c, [g], -40, 0);
+    expect(here().spot!.map(Math.round)).toEqual([1000, 2000]);
+  });
+
+  it('finds how far along a street the pointer is', () => {
+    expect(along([[0, 0], [10, 0], [10, 10]], [12, 4])).toBe(14); // prettier-ignore
   });
 });

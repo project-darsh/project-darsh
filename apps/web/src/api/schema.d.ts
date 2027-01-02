@@ -54,6 +54,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/canvases/{uid}/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
+        get: operations["canvases_proofs_list"];
+        put?: never;
+        /** @description The print files that were made, newest first. POST makes new ones of the canvas as it was last saved. */
+        post: operations["canvases_proofs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/canvases/{uid}/proofs/{proof}/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["canvases_proofs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/canvases/{uid}/unlock": {
         parameters: {
             query?: never;
@@ -647,6 +681,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/signs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["signs_list"];
+        put?: never;
+        post: operations["signs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signs/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["signs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources": {
         parameters: {
             query?: never;
@@ -809,6 +875,10 @@ export interface components {
             metres?: number;
             direction?: string;
         };
+        Check: {
+            level: components["schemas"]["LevelEnum"];
+            text: string;
+        };
         CheckedItem: {
             name: string;
             notes: string[];
@@ -955,6 +1025,12 @@ export interface components {
          * @enum {string}
          */
         LayerEnum: "places" | "stops" | "streets" | "buildings" | "parks" | "water" | "metro";
+        /**
+         * @description * `stop` - stop
+         *     * `advice` - advice
+         * @enum {string}
+         */
+        LevelEnum: "stop" | "advice";
         LocationType: {
             code: string;
             name_en: string;
@@ -985,6 +1061,12 @@ export interface components {
             waterAreas: number[][][];
             metroLines: number[][][];
             places: components["schemas"]["MapPlace"][];
+            /** @description What each location type is called in the key. */
+            types: components["schemas"]["MapType"][];
+            /** @description Places with a name to approve. */
+            unapproved: string[];
+            /** @description Sources without a licence. */
+            unlicensed: string[];
             credits: string[];
             /** Format: date */
             data_date: string | null;
@@ -1009,6 +1091,11 @@ export interface components {
             en: string;
             mr: string;
             pts: number[][];
+        };
+        MapType: {
+            code: string;
+            en: string;
+            mr: string;
         };
         Nearby: {
             uid: string;
@@ -1134,6 +1221,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Project"][];
+        };
+        PaginatedSignList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Sign"][];
         };
         PartItem: {
             id: string;
@@ -1286,6 +1388,29 @@ export interface components {
             name: string;
             city: string;
         };
+        Proof: {
+            readonly id: number;
+            /** @description The canvas version that it shows. */
+            number: number;
+            name: string;
+            status?: components["schemas"]["ProofStatusEnum"];
+            step?: string;
+            /** @description Why it failed. */
+            message?: string;
+            checks: components["schemas"]["Check"][];
+            warnings: string[];
+            made_by: string;
+            /** Format: date-time */
+            readonly made_at: string;
+        };
+        /**
+         * @description * `waiting` - Waiting
+         *     * `making` - Being made
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ProofStatusEnum: "waiting" | "making" | "ready" | "failed";
         Refused: {
             file: string;
             reason: string;
@@ -1335,10 +1460,26 @@ export interface components {
         Session: {
             user: components["schemas"]["Person"] | null;
         };
+        Sign: {
+            /** Permanent ID */
+            readonly uid: string;
+            city: string;
+            /** @description Where it stands, such as Exit 1, street level. */
+            name: string;
+            /** Format: date-time */
+            readonly added_at: string;
+        };
         SignInRequest: {
             /** Format: email */
             email: string;
             password: string;
+        };
+        SignRequest: {
+            city: string;
+            /** @description Where it stands, such as Exit 1, street level. */
+            name: string;
+            /** @description East and north, in the metres that map frames use. */
+            metres?: number[];
         };
         Source: {
             readonly id: number;
@@ -1356,7 +1497,7 @@ export interface components {
             open_map_data?: boolean;
             /**
              * CDSA's own data
-             * @description An approver or admin may then accept an import of it that they worked on. Only an admin sets this.
+             * @description Editors may then accept imports of it too, and people their own. Only an admin sets this.
              */
             readonly from_cdsa: boolean;
         };
@@ -1558,6 +1699,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Lock"];
+                };
+            };
+        };
+    };
+    canvases_proofs_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proof"][];
+                };
+            };
+        };
+    };
+    canvases_proofs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proof"];
+                };
+            };
+        };
+    };
+    canvases_proofs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "pdf" | "svg";
+                proof: number;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/svg+xml": string;
                 };
             };
         };
@@ -2590,6 +2797,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    signs_list: {
+        parameters: {
+            query?: {
+                city?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                search?: string;
+                /** @description Number of results to return per page. */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSignList"];
+                };
+            };
+        };
+    };
+    signs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SignRequest"];
+                "multipart/form-data": components["schemas"]["SignRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sign"];
+                };
+            };
+        };
+    };
+    signs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sign"];
+                };
             };
         };
     };

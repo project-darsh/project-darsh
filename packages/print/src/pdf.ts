@@ -465,6 +465,8 @@ export async function toPdf(svg: string, o: Options): Promise<{ pdf: Buffer; war
       return v;
     }
     const v = toInk(...rgb(c));
+    // Pure black and white are the same in every ink.
+    if (/^(#000000|#ffffff|black|white)$/.test(c)) return v;
     warnings.add(
       `${c} has no CMYK value of its own, so it was converted automatically to ${v.map(Math.round).join(', ')}.`,
     );

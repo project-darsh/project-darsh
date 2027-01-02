@@ -39,7 +39,7 @@ export function mapLayers(prefix: string, types: StartOptions['types'], detail: 
         ...(detail ? {} : { labels: false, scale: 0.55 }),
       }),
     ),
-    ...(detail ? [layer(`${prefix}-names`, 'Street names', { kind: 'names' }, true)] : []),
+    ...(detail ? [layer(`${prefix}-names`, 'Street names', { kind: 'names' })] : []),
     ...BASE.filter(([src]) => detail || src !== 'buildings').map(([src, name]) =>
       layer(`${prefix}-${src}`, name, { kind: 'base', src }, true),
     ),
@@ -66,6 +66,7 @@ export function areaMap(o: StartOptions): NewCanvas {
   const inset = strip - 12 * u;
   const left = tall ? m + inset + 14 * u : m;
   const size = (pt: number) => Math.max(6, Math.round(pt * u));
+  const code = Math.round(Math.min(50, Math.max(20, 40 * u)));
   const sheet = (src: SheetSource, name: string, x: number, y: number) =>
     layer(src, name, { kind: 'sheet', src, x: round(x), y: round(y) });
   return {
@@ -97,8 +98,18 @@ export function areaMap(o: StartOptions): NewCanvas {
           ]
         : []),
       sheet('north', 'North arrow', tall ? o.w - m - 8 : o.w - m - 36, bottom + 20 * u + 6),
-      sheet('scale', 'Scale bar', left, bottom + 20 * u),
-      sheet('qr', 'QR code', o.w - m - 24, o.h - m - 24),
+      sheet('scale', 'Scale bar', left, bottom + (tall ? 20 : 14) * u),
+      { ...sheet('qr', 'QR code', o.w - m - code, o.h - m - code - 4), size: code } as Layer,
+      // A very small sheet has no room for the key.
+      ...(u < 0.7
+        ? []
+        : [
+            {
+              ...sheet('key', 'Key', tall ? left : m + 110 * u, bottom + (tall ? 36 : 8) * u),
+              size: Math.max(9, size(10)),
+              cols: tall ? 2 : 3,
+            } as Layer,
+          ]),
       sheet('credit', 'Data credit', left, o.h - m - 6),
       sheet('version', 'Version line', left, o.h - m - 1),
     ],

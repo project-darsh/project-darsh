@@ -111,7 +111,7 @@ test('one person shares a style and a pack, and another uses both on a new canva
   expect(await drawing.innerHTML()).not.toContain('<script');
 
   // An item of the pack, dragged onto the sheet, and then another symbol for the hospitals.
-  await other.keyboard.press('3');
+  await other.keyboard.press('e');
   await other.getByLabel('Search all packs').fill(TAG);
   const logo = other.getByRole('button', { name: 'Our logo', exact: true });
   const stage = (await other.locator('.stage').boundingBox())!;

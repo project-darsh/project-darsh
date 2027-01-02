@@ -17,7 +17,7 @@ export function Drawing(p: {
   // Drawings on one page must not share the ids of their clips and lines.
   const id = 'd' + useId().replace(/\W/g, '');
   const svg = useMemo(
-    () => drawCanvas(sceneOf(p.name, p.scene, p.look, p.parts, id), p.data),
+    () => drawCanvas(sceneOf(p.name, p.scene, p.look, p.parts, id), p.data).svg,
     [p.name, p.scene, p.look, p.parts, p.data, id],
   );
   const { w, h } = p.scene;

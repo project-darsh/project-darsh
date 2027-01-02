@@ -5,23 +5,27 @@ places, stops and streets come from one shared database.
 
 ## What works today
 
-- **Drawing engine and print export.** A canvas becomes SVG, and a CMYK PDF with bleed, named layers and embedded
-  fonts. The files still have to be checked in Illustrator and on paper.
+- **One drawing engine** for the screen and for print. The print files still have to be checked in Illustrator and on
+  paper.
 - **Accounts** for three roles: editor, approver and admin.
 - **GIS imports.** Upload a file, see what differs from the register, and send it for approval. Each place, stop
   and street keeps its permanent ID. Nobody can approve an import they worked on,
-  except when an admin has marked its source as CDSA's own data.
+  except for data that an admin has marked as CDSA's own. Editors can accept that data too.
 - **Places.** Search the register in Marathi or English.
 - **Projects and canvases.** Set the size, bleed, style, map scale and facing direction of a sheet. Its map fills
   itself from the register.
 - **Map editor.** Layers can be reordered, locked, hidden, grouped and recoloured, for one canvas or a whole project.
   Work saves by itself, one person edits a canvas at a time, and earlier versions can be brought back.
-
+- **Names and map tools.** Names are placed by importance. Any of them can be moved, slid along its street, given a
+  line or hidden. “You are here”, the walk range, the key, the scale bar, the north arrow and the QR code of a sign
+  follow the map.
+- **Checks and proofs.** The editor lists what goes against the map design rules. “Proof” makes a CMYK PDF with bleed
+  and an SVG for Illustrator, and reads the PDF back to check its size, colours, fonts and layers.
 - **Library.** Styles, element packs and fonts that everyone shares. A style is made from another style, a canvas or
   three colours, and is checked before it can be shared. Uploaded drawings are cleaned first. Fonts come from Google
   Fonts or a file, and Darsh keeps its own copy. Canvases keep the version they use until someone updates them.
 
-Moving labels, more map tools and print export from the editor come next.
+Approval of finished maps comes next. Until then, every print file is marked as a draft.
 
 ## Parts
 
@@ -51,7 +55,7 @@ Do not run `sampledata` on a server that other people can reach. To add the firs
 
 ## Working on it
 
-You need Node 22.18 or later, [pnpm](https://pnpm.io), [uv](https://docs.astral.sh/uv/), the GDAL library, and a
+You need Node 22.18 or later (the server uses it too, for print files), [pnpm](https://pnpm.io), [uv](https://docs.astral.sh/uv/), the GDAL library, and a
 PostgreSQL database with PostGIS:
 
 ```sh
@@ -61,7 +65,7 @@ cd server
 uv run python manage.py migrate && uv run python manage.py createcachetable
 uv run python manage.py sampledata
 uv run python manage.py runserver            # and in two more terminals:
-uv run python manage.py procrastinate worker # reads and applies imports
+uv run python manage.py procrastinate worker # reads imports, makes print files
 pnpm install && pnpm dev                     # from the top folder, opens http://localhost:5173
 ```
 
@@ -83,9 +87,14 @@ separate schema, leave it unpublished, and name it in `DARSH_DB_SCHEMA`.
 
 - A permanent ID never changes and is never used twice. Records are retired, not deleted. The database enforces this.
 - OpenStreetMap streets, buildings, parks and water stay in their own table, because of their licence.
+- A sign is never deleted, because its printed QR code holds its ID.
 - A save never overwrites a newer version of a canvas.
 - The server checks every part of a canvas before storing it, because the engine draws it as SVG.
 - No passwords, keys or real map data go into this repository.
+
+## Rights
+
+© 2027 Centre for Development Studies and Activities (CDSA) and Sarg Design Studio. All rights reserved.
 
 ## Fonts
 

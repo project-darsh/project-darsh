@@ -64,8 +64,15 @@ def test_cdsa_accepts_its_own_import(as_, town, source):
     assert as_("admin").post(f"/api/imports/{made}/accept").status_code == 409
     sent = as_("admin").post(f"/api/imports/{made}/send")
     assert sent.data["may_decide"] is True
-    assert as_("editor").post(f"/api/imports/{made}/accept").status_code == 403
     assert as_("admin").post(f"/api/imports/{made}/accept").status_code == 200
+
+
+def test_an_editor_accepts_cdsas_own_data(as_, waiting, source):
+    assert as_("editor").get(f"/api/imports/{waiting}").data["may_decide"] is False
+    source.from_cdsa = True
+    source.save()
+    assert as_("editor").get(f"/api/imports/{waiting}").data["may_decide"] is True
+    assert as_("editor").post(f"/api/imports/{waiting}/accept").data["status"] == "applying"
 
 
 def test_only_the_lists_page_marks_a_source_as_cdsas(as_, source):

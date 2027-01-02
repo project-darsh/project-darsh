@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  checkCanvas,
+  COPYRIGHT,
   firstFrame,
+  hereOf,
   LOCATION_TYPES,
   mapLayers,
   unproject,
+  type Adjustment,
+  type Drawing,
   type FrameLayer,
   type Layer,
   type MapData,
+  type NameNote,
   type NewCanvas,
+  type Problem as Check,
 } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasDetail, type LocationType, type Person } from '../api';
 import { AddMenu } from '../editor/AddMenu';
+import { Checks } from '../editor/Checks';
 import { Icon, LayerPanel } from '../editor/LayerPanel';
 import * as edit from '../editor/layers';
 import { useMapData } from '../editor/mapdata';
+import { lockedName, nameKey, NamesPanel, offset } from '../editor/NamesPanel';
 import { NewCanvasDialog } from '../editor/NewCanvasDialog';
+import { ProofDialog } from '../editor/ProofDialog';
 import { Properties } from '../editor/Properties';
+import { SeeAsFilters, VIEWS, type SeenAs } from '../editor/SeeAs';
 import { drawCanvas, fontsReady, sceneOf } from '../editor/scene';
 import { countPlaces, fitView, Stage, TRUE_SIZE, zoomAt, type Tool, type View } from '../editor/Stage';
 import { CanvasStore, useStore, type Doc, type State } from '../editor/store';
@@ -35,6 +46,7 @@ const TOOLS: { tool: Tool; key: string; name: string; icon: Parameters<typeof Ic
   { tool: 'pan', key: 'h', name: 'Pan', icon: 'pan', changes: false },
   { tool: 'frame', key: '1', name: 'Map frame', icon: 'frame', changes: true },
   { tool: 'ground', key: 'm', name: 'Move map', icon: 'ground', changes: true },
+  { tool: 'names', key: '3', name: 'Names', icon: 'names', changes: false },
   { tool: 'text', key: 't', name: 'Text', icon: 'text', changes: true },
 ];
 const STATUS = {
@@ -98,8 +110,12 @@ function Editor({ store }: { store: CanvasStore }) {
   const canEdit = mode.kind === 'edit';
   const [tool, setTool] = useState<Tool>('select');
   const [view, setView] = useState<View | null>(null);
+  const [nameChosen, setNameChosen] = useState('');
+  const [seenAs, setSeenAs] = useState<SeenAs>('normal');
   const [pointer, setPointer] = useState<{ metres: number } | null>(null);
-  const [open, setOpen] = useState<'add' | 'versions' | 'new' | 'elements' | 'symbol' | null>(null);
+  const [open, setOpen] = useState<'add' | 'versions' | 'new' | 'elements' | 'symbol' | 'checks' | 'proof' | null>(
+    null,
+  );
   const area = useRef<HTMLDivElement>(null);
   const types = useApi<LocationType[]>('location-types');
   const map = useMapData(canvas.project.city, doc.scene);
@@ -112,11 +128,16 @@ function Editor({ store }: { store: CanvasStore }) {
     [doc, library.parts],
   );
   // The name is not part of the drawing, and a style must not show in the colours of another one while it loads.
-  const last = useRef('');
-  const svg = useMemo(
+  const last = useRef<Drawing>({ svg: '', names: [] });
+  const { svg, names } = useMemo(
     () => (library.ready || library.error ? (last.current = drawCanvas(scene, data, true)) : last.current),
     [doc.scene, doc.projectColors, doc.projectFonts, library.parts, library.ready, library.error, data],
   );
+  const problems = useMemo(
+    () => (map.data && library.ready ? checkCanvas(scene, scene.canvases[0], map.data, names) : []),
+    [scene, map.data, library.ready, names],
+  );
+  const chosenName = names.find((n) => nameKey(n) === nameChosen);
   const counts = useMemo(() => {
     const found: Record<string, Map<string, number>> = {};
     const visit = (layers: Layer[], inside?: Map<string, number>) => {
@@ -148,6 +169,38 @@ function Editor({ store }: { store: CanvasStore }) {
       edit.add(s, layer, selection, inFrame ? edit.targetFrame(s, selection) : undefined),
     );
     store.select([layer.id]);
+  };
+  const setName = (n: NameNote, label: string, changes: Partial<Adjustment>, key?: string) => {
+    if (lockedName(doc.scene, n.layer)) return;
+    change(label, (s) => edit.adjust(s, n.layer, n.id, changes), key);
+  };
+  const moveName = (n: NameNote, { dx, dy, along }: Partial<Adjustment>, key?: string) => {
+    const tidy = (v: number, by = 100) => Math.round(v * by) / by;
+    if (along !== undefined) return setName(n, 'Move name', { along: tidy(along, 10000) }, key);
+    const place = data.places.find((q) => q.id === n.id);
+    // The position is kept too, to notice later that the place itself has moved.
+    const at: [number, number] | undefined = place && [place.x, place.y];
+    setName(n, 'Move name', { dx: tidy(dx ?? 0), dy: tidy(dy ?? 0), at }, key);
+  };
+  const jump = ([x, y]: [number, number]) => {
+    const r = area.current!.getBoundingClientRect();
+    setView((v) => v && { ...v, x: r.width / 2 - x * v.zoom, y: r.height / 2 - y * v.zoom });
+  };
+  const chooseName = (n: NameNote) => {
+    setTool('names');
+    setNameChosen(nameKey(n));
+    jump(n.at);
+  };
+  const showProblem = (x: Check) => {
+    if (x.names || x.name) {
+      setTool('names');
+      const n = names.find((q) => q.layer === x.layer && q.id === x.name);
+      if (n) chooseName(n);
+      return;
+    }
+    setTool('select');
+    if (x.layer) store.select([x.layer]);
+    if (x.at) jump(x.at);
   };
   /** Puts a library item on the sheet, or on the ground when a map frame is being worked on. */
   const placeItem = (item: KnownItem, at?: [number, number]) => {
@@ -215,7 +268,8 @@ function Editor({ store }: { store: CanvasStore }) {
   const latest = useRef<(e: KeyboardEvent) => void>(() => {});
   latest.current = (e) => {
     const el = e.target as HTMLElement;
-    if (el.closest('input, select, textarea, dialog') || open === 'new' || open === 'versions') return;
+    if (el.closest('input, select, textarea, dialog') || open === 'new' || open === 'versions' || open === 'proof')
+      return;
     const ctrl = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
@@ -232,7 +286,20 @@ function Editor({ store }: { store: CanvasStore }) {
         const found = TOOLS.find((t) => t.key === key && (canEdit || !t.changes));
         if (found) return () => setTool(found.tool);
         if (key === '2' && canEdit) return () => setOpen('add');
-        if (key === '3' && canEdit) return () => setOpen(open === 'elements' ? null : 'elements');
+        if (key === '4') return () => setTool('names');
+        if (key === 'e' && canEdit) return () => setOpen(open === 'elements' ? null : 'elements');
+      }
+      if (canEdit && tool === 'names') {
+        if (!chosenName || !nudge || el.closest('[role=tree]')) return undefined;
+        const by = e.shiftKey ? 5 : 1;
+        const key = `nudge ${nameChosen}`;
+        if (chosenName.kind === 'street') {
+          const now = ((chosenName.start ?? 3) - 3) / (chosenName.room || 1);
+          const to = now + ((nudge[0] - nudge[1]) * by) / (chosenName.room || 1);
+          return () => moveName(chosenName, { along: Math.min(1, Math.max(0, to)) }, key);
+        }
+        const [dx, dy] = offset(chosenName);
+        return () => moveName(chosenName, { dx: dx + nudge[0] * by, dy: dy + nudge[1] * by }, key);
       }
       if (!canEdit || !selection.length) return undefined;
       if (ctrl && key === '[') return actions.down;
@@ -295,6 +362,8 @@ function Editor({ store }: { store: CanvasStore }) {
   };
 
   const layer = selection.length === 1 ? edit.find(doc.scene.layers, selection[0])?.layer : undefined;
+  const main = firstFrame(scene.canvases[0]);
+  const reader = hereOf(scene.canvases[0])?.spot ?? (main && ([main.cx, main.cy] as [number, number]));
   const count = canvas.project.canvases.length;
   return (
     <div className="editor">
@@ -326,6 +395,10 @@ function Editor({ store }: { store: CanvasStore }) {
           </>
         )}
         <button onClick={() => setOpen('versions')}>Versions</button>
+        <button aria-expanded={open === 'checks'} onClick={() => setOpen(open === 'checks' ? null : 'checks')}>
+          Checks {problems.length > 0 && <b className="badge">{problems.length}</b>}
+        </button>
+        <button onClick={() => setOpen('proof')}>Proof</button>
       </header>
       <Banner
         state={state}
@@ -359,7 +432,7 @@ function Editor({ store }: { store: CanvasStore }) {
         {canEdit && (
           <button
             aria-expanded={open === 'elements'}
-            title="Element (3)"
+            title="Element (E)"
             onClick={() => setOpen(open === 'elements' ? null : 'elements')}
           >
             <Icon name="star" />
@@ -371,6 +444,11 @@ function Editor({ store }: { store: CanvasStore }) {
         {view && (
           <Stage
             svg={svg}
+            names={names}
+            chosenName={chosenName}
+            chooseName={(n) => setNameChosen(n ? nameKey(n) : '')}
+            moveName={moveName}
+            filter={seenAs === 'normal' ? undefined : `url(#see-${seenAs})`}
             canvas={doc.scene}
             tool={tool}
             selection={selection}
@@ -442,6 +520,8 @@ function Editor({ store }: { store: CanvasStore }) {
             close={() => setOpen(null)}
           />
         )}
+        {open === 'checks' && <Checks problems={problems} show={showProblem} close={() => setOpen(null)} />}
+        <SeeAsFilters />
         {map.loading && <span className="updating">Updating the map…</span>}
       </div>
       <aside className="panel">
@@ -507,19 +587,35 @@ function Editor({ store }: { store: CanvasStore }) {
           </div>
         )}
         <section className="props" aria-label="Properties">
-          <Properties
-            store={store}
-            doc={doc}
-            scene={scene}
-            canvas={scene.canvases[0]}
-            layer={layer}
-            chosen={selection.length}
-            canEdit={canEdit}
-            city={canvas.project.city}
-            canvasCount={count}
-            parts={library.parts}
-            chooseSymbol={() => setOpen('symbol')}
-          />
+          {tool === 'names' ? (
+            <NamesPanel
+              canvas={doc.scene}
+              names={names}
+              chosen={chosenName}
+              canEdit={canEdit}
+              choose={chooseName}
+              set={setName}
+              unlock={(id) =>
+                change('Unlock layer', (s) => void Object.assign(edit.find(s.layers, id)!.layer, { locked: false }))
+              }
+            />
+          ) : (
+            <Properties
+              store={store}
+              doc={doc}
+              scene={scene}
+              canvas={scene.canvases[0]}
+              layer={layer}
+              chosen={selection.length}
+              canEdit={canEdit}
+              city={canvas.project.city}
+              canvasCount={count}
+              parts={library.parts}
+              chooseSymbol={() => setOpen('symbol')}
+              reader={reader}
+              moveNames={() => setTool('names')}
+            />
+          )}
         </section>
       </aside>
       <nav className="tabs" aria-label="Canvases">
@@ -543,13 +639,37 @@ function Editor({ store }: { store: CanvasStore }) {
           +
         </button>
         <button onClick={fit}>Fit</button>
+        <button onClick={() => view && zoom(TRUE_SIZE / view.zoom)} title="About as large as in print, on most screens">
+          True size
+        </button>
+        <label>
+          See as{' '}
+          <select value={seenAs} onChange={(e) => setSeenAs(e.target.value as SeenAs)}>
+            {Object.entries(VIEWS).map(([k, name]) => (
+              <option key={k} value={k}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="grow">
           {pointer &&
             `Pointer: ${Math.round(pointer.metres)} m from the middle of the map, ${Math.ceil(pointer.metres / 80)} min walk`}
         </span>
         <span>{data.versionLine}</span>
+        <span>{COPYRIGHT}</span>
       </footer>
       {open === 'versions' && <Versions store={store} uid={canvas.uid} close={() => setOpen(null)} />}
+      {open === 'proof' && (
+        <ProofDialog
+          store={store}
+          uid={canvas.uid}
+          canEdit={canEdit}
+          problems={problems}
+          showChecks={() => setOpen('checks')}
+          close={() => setOpen(null)}
+        />
+      )}
       {open === 'new' && (
         <NewCanvasDialog
           project={{ ...canvas.project, colors: doc.projectColors, fonts: doc.projectFonts }}

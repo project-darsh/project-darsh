@@ -35,6 +35,7 @@ class Base(LayerPart):
     kind: Literal["base"]
     src: Literal["streets", "buildings", "parks", "water", "walk", "metroline"]
     radius: float | None = Field(None, gt=0, le=20_000)
+    look: Literal["area", "circle", "both"] | None = None
 
 
 class Names(LayerPart):
@@ -77,9 +78,12 @@ class Text(LayerPart):
 
 class Sheet(LayerPart):
     kind: Literal["sheet"]
-    src: Literal["here", "north", "scale", "credit", "version", "qr"]
+    src: Literal["here", "north", "scale", "credit", "version", "qr", "key"]
     x: Millimetres | None = None
     y: Millimetres | None = None
+    size: float | None = Field(None, ge=4, le=500)
+    cols: int | None = Field(None, ge=1, le=12)
+    spot: Annotated[list[Metres], Field(min_length=2, max_length=2)] | None = None
 
 
 class Group(LayerPart):
@@ -111,7 +115,11 @@ class StyleChoice(Part):
 class Adjustment(Part):
     dx: Millimetres | None = None
     dy: Millimetres | None = None
+    along: float | None = Field(None, ge=0, le=1)
+    leader: bool | None = None
+    label: Literal[False] | None = None
     hidden: bool | None = None
+    at: Annotated[list[Metres], Field(min_length=2, max_length=2)] | None = None
 
 
 class Scene(Part):
@@ -119,6 +127,7 @@ class Scene(Part):
     h: float = Field(ge=20, le=5000)
     bleed: float = Field(ge=0, le=100)
     margin: float | None = Field(None, ge=0, le=500)
+    sign: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}-S-[0-9]{5,9}$")] | None = None
     style: StyleChoice
     adjust: dict[Id, dict[Id, Adjustment]]
     colors: Colours

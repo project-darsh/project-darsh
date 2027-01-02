@@ -56,6 +56,7 @@ WSGI_APPLICATION = "darsh.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -118,6 +119,7 @@ SPECTACULAR_SETTINGS = {
         "LayerEnum": "register.models.Layer",
         "RoleEnum": "people.models.Role",
         "ImportStatusEnum": "imports.models.Status",
+        "ProofStatusEnum": "maps.models.Proof.Status",
         "ChangeKindEnum": "imports.models.Kind",
     },
 }
@@ -134,6 +136,12 @@ MEDIA_ROOT = Path(os.environ.get("DARSH_FILES", BASE_DIR / "media"))
 IMPORT_MAX_BYTES = 50 * 1024 * 1024
 IMPORT_MAX_UNZIPPED = 200 * 1024 * 1024
 IMPORT_MAX_ROWS = 100_000
+
+# The print export is the same code as the editor, so it runs in Node.
+NODE = os.environ.get("DARSH_NODE", "node")
+PRINT_JOB = Path(os.environ.get("DARSH_PRINT", BASE_DIR.parent / "packages" / "print")) / "src" / "export.ts"
+PRINT_SECONDS = 180
+PROOFS_KEPT = 10  # for each canvas
 
 # A pack can come as many single files.
 DATA_UPLOAD_MAX_NUMBER_FILES = 300

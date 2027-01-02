@@ -11,7 +11,9 @@ export type Cmyk = [number, number, number, number];
 /** A code from the server's list of location types, such as "toilet". Admins can add more. */
 export type LocationType = string;
 export type BaseSource = 'streets' | 'buildings' | 'parks' | 'water' | 'walk' | 'metroline';
-export type SheetSource = 'here' | 'north' | 'scale' | 'credit' | 'version' | 'qr';
+export type SheetSource = 'here' | 'north' | 'scale' | 'credit' | 'version' | 'qr' | 'key';
+
+export type WalkLook = 'area' | 'circle' | 'both';
 
 interface LayerCommon {
   id: string;
@@ -25,6 +27,8 @@ export interface BaseLayer extends LayerCommon {
   kind: 'base';
   src: BaseSource;
   radius?: number;
+  /** How the walk range looks on this layer, in place of the style's way. */
+  look?: WalkLook;
 }
 export interface NamesLayer extends LayerCommon {
   kind: 'names';
@@ -61,6 +65,12 @@ export interface SheetLayer extends LayerCommon {
   src: SheetSource;
   x?: number;
   y?: number;
+  /** Width of the QR code in millimetres, or text size of the key in points. */
+  size?: number;
+  /** Columns of the key. */
+  cols?: number;
+  /** Map position of "You are here". Without it, that is the middle of the first map frame. */
+  spot?: Point;
 }
 export interface GroupLayer extends LayerCommon {
   kind: 'group';
@@ -84,8 +94,24 @@ export interface FrameLayer extends LayerCommon {
 export type Layer =
   BaseLayer | NamesLayer | LocationLayer | ElementLayer | TextLayer | SheetLayer | GroupLayer | FrameLayer;
 
-/** Hand changes, by layer id and then by permanent place id. */
-export type Adjustments = Record<string, Record<string, { dx?: number; dy?: number; hidden?: boolean }>>;
+/** What a person changed by hand on one place or street of a layer. */
+export interface Adjustment {
+  /** Where the name is, in millimetres from its usual spot to the right of the symbol. */
+  dx?: number;
+  dy?: number;
+  /** Where a street name starts, from 0 to 1 along the part of the street inside the frame. */
+  along?: number;
+  /** A line from the symbol to a name that lies further away. */
+  leader?: boolean;
+  /** false leaves out the name and keeps the symbol. */
+  label?: false;
+  /** Leaves out the place with its symbol. */
+  hidden?: boolean;
+  /** Map position of the place when its name was moved, to notice that the place itself has moved since. */
+  at?: Point;
+}
+/** Hand changes, by layer id and then by permanent id. A further piece of the same street has its number behind the id. */
+export type Adjustments = Record<string, Record<string, Adjustment>>;
 export type Colours = Record<string, Colour>;
 
 export interface Canvas {
@@ -96,6 +122,8 @@ export interface Canvas {
   bleed: number;
   /** Space to keep free along the edges. Shown while editing, never drawn. */
   margin?: number;
+  /** Permanent ID of the sign that shows this canvas. The QR code is made from it. */
+  sign?: string;
   style: { id: string; ver: number };
   adjust: Adjustments;
   colors: Colours;
@@ -129,7 +157,7 @@ export interface StyleRules {
   /** Width of the metro line, where 1 is the usual one. */
   metroline?: number;
   /** The walk range as a coloured area, a dashed circle, or both. */
-  walk?: 'area' | 'circle' | 'both';
+  walk?: WalkLook;
   /** The smallest map scale that still shows a part: 5000 hides it on 1:10,000. */
   visible?: Record<string, number>;
 }
@@ -147,6 +175,10 @@ export interface PackItem {
   svg: string;
   /** A logo or a picture, which always keeps its own colours. */
   own?: boolean;
+  /** Empty when nobody has given one yet. */
+  licence?: string;
+  /** A picture made of dots, which is only sharp up to a certain size. */
+  png?: boolean;
 }
 export interface Pack {
   id: string;
@@ -196,4 +228,10 @@ export interface MapData {
   waterLines: Point[][];
   waterAreas: Point[][];
   places: Place[];
+  /** What each location type is called in the key. */
+  types?: Record<LocationType, { en: string; mr: string }>;
+  /** Names of the sources that have no licence yet. */
+  unlicensed?: string[];
+  /** Places with a name that nobody has approved yet. */
+  unapproved?: string[];
 }

@@ -62,6 +62,10 @@ const FIELDS: Record<string, string> = {
   source_ref: 'ID in the source',
 };
 
+/** The rights to Darsh belong to both. */
+export const COPYRIGHT =
+  '© 2027 Centre for Development Studies and Activities (CDSA) and Sarg Design Studio. All rights reserved.';
+
 export const T = {
   projects: 'Projects',
   places: 'Places',

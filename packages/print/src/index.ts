@@ -20,12 +20,13 @@ export async function printCanvas(
   scene: Scene,
   canvasId: string,
   data: MapData,
-  options: { fonts?: Fonts; outlines?: boolean } = {},
+  options: { fonts?: Fonts; outlines?: boolean; draft?: string } = {},
 ): Promise<PrintFiles> {
-  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' + render(scene, canvasId, data, { bleed: true });
+  const { draft } = options;
+  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' + render(scene, canvasId, data, { bleed: true, draft });
   const canvas = scene.canvases.find((c) => c.id === canvasId)!;
   const { print } = styleOf(scene, canvas);
-  const { pdf, warnings } = await toPdf(render(scene, canvasId, data, { bleed: true, print: true }), {
+  const { pdf, warnings } = await toPdf(render(scene, canvasId, data, { bleed: true, print: true, draft }), {
     bleed: canvas.bleed,
     title: canvas.name,
     print,

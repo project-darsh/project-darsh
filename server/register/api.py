@@ -1,3 +1,5 @@
+from django.contrib.gis.geos import Point
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
@@ -8,7 +10,7 @@ from rest_framework.response import Response
 from people.models import log
 from people.permissions import EditorsWrite
 
-from .models import City, LocationType, Place, PlaceName, Record, Source
+from .models import City, LocationType, Place, PlaceName, Record, Sign, Source, new_ids
 from .nearby import metric, surroundings
 
 METRES = {"type": "array", "items": {"type": "number"}}
@@ -98,6 +100,27 @@ class PlaceSerializer(serializers.ModelSerializer):
         return place.retired_at is not None
 
 
+class SignSerializer(serializers.ModelSerializer):
+    metres = serializers.ListField(
+        child=serializers.FloatField(), min_length=2, max_length=2, write_only=True, required=False,
+        help_text="East and north, in the metres that map frames use.",
+    )  # fmt: skip
+
+    class Meta:
+        model = Sign
+        fields = ["uid", "city", "name", "metres", "added_at"]
+        read_only_fields = ["uid", "added_at"]
+
+    def validate(self, data):
+        if metres := data.pop("metres", None):
+            city = data["city"]
+            spot = Point(*metres, srid=city.srid).transform(4326, clone=True)
+            if not city.bounds.contains(spot):
+                raise serializers.ValidationError({"metres": f"This position lies outside {city.name_en}."})
+            data["position"] = spot
+        return data
+
+
 class CityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     queryset = City.objects.all()
     serializer_class = CitySerializer
@@ -160,3 +183,32 @@ class PlaceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     def nearby(self, request, uid=None):
         place = self.get_object()
         return Response(surroundings(place.city, place.position, skip=place.uid)[1])
+
+
+class SignViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+    queryset = Sign.objects.all()
+    serializer_class = SignSerializer
+    permission_classes = [EditorsWrite]
+    lookup_field = "uid"
+
+    def get_queryset(self):
+        signs = super().get_queryset()
+        if self.action != "list":
+            return signs
+        query = self.request.query_params
+        if city := query.get("city"):
+            signs = signs.filter(city=city)
+        for word in query.get("search", "").split():
+            signs = signs.filter(Q(name__icontains=word) | Q(uid__icontains=word))
+        return signs
+
+    @extend_schema(
+        parameters=[OpenApiParameter("search", OpenApiTypes.STR), OpenApiParameter("city", OpenApiTypes.STR)]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            uid = new_ids(serializer.validated_data["city"].code, "S", 1)[0]
+            log(self.request.user, "added sign", serializer.save(uid=uid, added_by=self.request.user))

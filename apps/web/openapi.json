@@ -232,6 +232,144 @@
                 }
             }
         },
+        "/api/canvases/{uid}/proofs": {
+            "get": {
+                "operationId": "canvases_proofs_list",
+                "description": "The print files that were made, newest first. POST makes new ones of the canvas as it was last saved.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Proof"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "canvases_proofs_create",
+                "description": "The print files that were made, newest first. POST makes new ones of the canvas as it was last saved.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Proof"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/canvases/{uid}/proofs/{proof}/{kind}": {
+            "get": {
+                "operationId": "canvases_proofs_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "kind",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pdf",
+                                "svg"
+                            ]
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "proof",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "canvases"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "image/svg+xml": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/canvases/{uid}/unlock": {
             "post": {
                 "operationId": "canvases_unlock_create",
@@ -2112,6 +2250,144 @@
                 }
             }
         },
+        "/api/signs": {
+            "get": {
+                "operationId": "signs_list",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "city",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "search",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "signs"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedSignList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "signs_create",
+                "tags": [
+                    "signs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Sign"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/signs/{uid}": {
+            "get": {
+                "operationId": "signs_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string",
+                            "title": "Permanent ID"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "signs"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Sign"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/sources": {
             "get": {
                 "operationId": "sources_list",
@@ -2682,6 +2958,21 @@
                     "field"
                 ]
             },
+            "Check": {
+                "type": "object",
+                "properties": {
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    },
+                    "text": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "level",
+                    "text"
+                ]
+            },
             "CheckedItem": {
                 "type": "object",
                 "properties": {
@@ -3206,6 +3497,14 @@
                 "type": "string",
                 "description": "* `places` - Places\n* `stops` - Bus stops\n* `streets` - Streets\n* `buildings` - Buildings\n* `parks` - Parks\n* `water` - Water\n* `metro` - Metro line"
             },
+            "LevelEnum": {
+                "enum": [
+                    "stop",
+                    "advice"
+                ],
+                "type": "string",
+                "description": "* `stop` - stop\n* `advice` - advice"
+            },
             "LocationType": {
                 "type": "object",
                 "properties": {
@@ -3351,6 +3650,27 @@
                             "$ref": "#/components/schemas/MapPlace"
                         }
                     },
+                    "types": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MapType"
+                        },
+                        "description": "What each location type is called in the key."
+                    },
+                    "unapproved": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Places with a name to approve."
+                    },
+                    "unlicensed": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Sources without a licence."
+                    },
                     "credits": {
                         "type": "array",
                         "items": {
@@ -3371,6 +3691,9 @@
                     "parks",
                     "places",
                     "streets",
+                    "types",
+                    "unapproved",
+                    "unlicensed",
                     "waterAreas",
                     "waterLines"
                 ]
@@ -3469,6 +3792,25 @@
                     "lvl",
                     "mr",
                     "pts"
+                ]
+            },
+            "MapType": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "en": {
+                        "type": "string"
+                    },
+                    "mr": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "en",
+                    "mr"
                 ]
             },
             "Nearby": {
@@ -3808,6 +4150,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Project"
+                        }
+                    }
+                }
+            },
+            "PaginatedSignList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Sign"
                         }
                     }
                 }
@@ -4337,6 +4710,76 @@
                     "name"
                 ]
             },
+            "Proof": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "description": "The canvas version that it shows."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ProofStatusEnum"
+                    },
+                    "step": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "Why it failed.",
+                        "maxLength": 500
+                    },
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Check"
+                        }
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "made_by": {
+                        "type": "string"
+                    },
+                    "made_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "checks",
+                    "id",
+                    "made_at",
+                    "made_by",
+                    "name",
+                    "number",
+                    "warnings"
+                ]
+            },
+            "ProofStatusEnum": {
+                "enum": [
+                    "waiting",
+                    "making",
+                    "ready",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `waiting` - Waiting\n* `making` - Being made\n* `ready` - Ready\n* `failed` - Failed"
+            },
             "Refused": {
                 "type": "object",
                 "properties": {
@@ -4478,6 +4921,35 @@
                     "user"
                 ]
             },
+            "Sign": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true,
+                        "title": "Permanent ID"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Where it stands, such as Exit 1, street level.",
+                        "maxLength": 120
+                    },
+                    "added_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "added_at",
+                    "city",
+                    "name",
+                    "uid"
+                ]
+            },
             "SignInRequest": {
                 "type": "object",
                 "properties": {
@@ -4494,6 +4966,36 @@
                 "required": [
                     "email",
                     "password"
+                ]
+            },
+            "SignRequest": {
+                "type": "object",
+                "properties": {
+                    "city": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Where it stands, such as Exit 1, street level.",
+                        "maxLength": 120
+                    },
+                    "metres": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "format": "double"
+                        },
+                        "writeOnly": true,
+                        "description": "East and north, in the metres that map frames use.",
+                        "maxItems": 2,
+                        "minItems": 2
+                    }
+                },
+                "required": [
+                    "city",
+                    "name"
                 ]
             },
             "Source": {
@@ -4543,7 +5045,7 @@
                         "type": "boolean",
                         "readOnly": true,
                         "title": "CDSA's own data",
-                        "description": "An approver or admin may then accept an import of it that they worked on. Only an admin sets this."
+                        "description": "Editors may then accept imports of it too, and people their own. Only an admin sets this."
                     }
                 },
                 "required": [

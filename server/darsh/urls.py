@@ -8,13 +8,14 @@ from imports.api import DifferenceViewSet, ImportViewSet
 from library.api import FontViewSet, PackViewSet, PartsView, PictureView, StyleViewSet
 from maps.api import CanvasViewSet, MapDataView, ProjectViewSet
 from people.api import SessionView
-from register.api import CityViewSet, LocationTypeViewSet, PlaceViewSet, SourceViewSet
+from register.api import CityViewSet, LocationTypeViewSet, PlaceViewSet, SignViewSet, SourceViewSet
 
 router = SimpleRouter(trailing_slash=False)
 router.register("cities", CityViewSet)
 router.register("location-types", LocationTypeViewSet)
 router.register("sources", SourceViewSet)
 router.register("places", PlaceViewSet)
+router.register("signs", SignViewSet)
 router.register("imports", ImportViewSet)
 router.register(r"imports/(?P<import_id>\d+)/differences", DifferenceViewSet, basename="difference")
 router.register("projects", ProjectViewSet)

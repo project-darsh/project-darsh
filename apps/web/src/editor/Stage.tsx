@@ -1,9 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
-import { project, unproject, walk, type FrameLayer, type NewCanvas, type Point } from '@darsh/engine';
+import {
+  project,
+  unproject,
+  walk,
+  type Adjustment,
+  type FrameLayer,
+  type NameNote,
+  type NewCanvas,
+  type Point,
+} from '@darsh/engine';
 import { DRAG } from '../library/Packs';
 import { canDrag, find, topmost } from './layers';
+import { lockedName, nameKey, offset } from './NamesPanel';
 
-export type Tool = 'select' | 'pan' | 'ground' | 'frame' | 'text';
+export type Tool = 'select' | 'pan' | 'ground' | 'frame' | 'text' | 'names';
 export interface View {
   /** Screen pixels for one millimetre. */
   zoom: number;
@@ -18,6 +28,12 @@ interface Box {
 }
 interface Props {
   svg: string;
+  names: NameNote[];
+  chosenName?: NameNote;
+  chooseName: (name: NameNote | undefined) => void;
+  moveName: (name: NameNote, changes: Partial<Adjustment>) => void;
+  /** A filter over the drawing, to see it as others do. */
+  filter?: string;
   canvas: NewCanvas;
   tool: Tool;
   selection: string[];
@@ -217,10 +233,52 @@ export function Stage(p: Props) {
     });
   };
 
+  /** A place name goes anywhere. A street name slides along its street. */
+  const startName = (e: Press, n: NameNote) => {
+    if (!p.canEdit || lockedName(canvas, n.layer)) return begin(e, {});
+    const layer = group(n.layer);
+    if (n.kind === 'place') {
+      const g = layer?.querySelector<SVGGElement>(`[data-label="${n.id}"]`);
+      const [dx, dy] = (g?.getAttribute('transform')?.match(/-?[\d.]+/g) ?? ['0', '0']).map(Number);
+      const from = offset(n);
+      const by = (to: Point): Point => [to[0] - drag.current!.from[0], to[1] - drag.current!.from[1]];
+      return begin(e, {
+        update: (to) => {
+          const [x, y] = by(to);
+          shifted([g ?? null], dx + x || 0.001, dy + y);
+        },
+        done: (to) => {
+          const [x, y] = by(to);
+          p.moveName(n, { dx: from[0] + x, dy: from[1] + y });
+        },
+        undo: () => shifted([g ?? null], 0, 0),
+      });
+    }
+    const text = layer?.querySelector(`[data-name="${n.id}"] textPath`);
+    const grab = along(n.path!, toSheet(e)) - n.start!;
+    const slide = (to: Point) => Math.min(n.room!, Math.max(0, along(n.path!, to) - grab - 3));
+    begin(e, {
+      update: (to) => text?.setAttribute('startOffset', String(3 + slide(to))),
+      done: (to) => p.moveName(n, { along: n.room ? slide(to) / n.room : 0 }),
+      undo: () => text?.setAttribute('startOffset', String(n.start)),
+    });
+  };
+  const nameAt = ([x, y]: Point): NameNote | undefined => {
+    const near = 3 / view.zoom;
+    return p.names.find((n) =>
+      n.boxes.some((b) => x > b[0] - near && x < b[2] + near && y > b[1] - near && y < b[3] + near),
+    );
+  };
+
   const down = (e: Press) => {
     if (e.button === 1 || (e.button === 0 && (p.tool === 'pan' || space))) return startPan(e);
     if (e.button !== 0) return;
     const at = toSheet(e);
+    if (p.tool === 'names') {
+      const n = nameAt(at);
+      p.chooseName(n);
+      return n && startName(e, n);
+    }
     if (p.tool === 'text' && p.canEdit) {
       e.preventDefault();
       return p.addText(at);
@@ -303,7 +361,7 @@ export function Stage(p: Props) {
         className="sheet"
         style={{ width: w * view.zoom, height: h * view.zoom, transform: `translate(${view.x}px, ${view.y}px)` }}
       >
-        <div ref={sheet} className="drawing" />
+        <div ref={sheet} className="drawing" style={{ filter: p.filter }} />
         <svg className="marks" viewBox={`0 0 ${w} ${h}`} strokeWidth={1.5 * px} fill="none">
           <rect className="bleed" x={-bleed} y={-bleed} width={w + 2 * bleed} height={h + 2 * bleed} />
           {margin > 0 && p.canEdit && (
@@ -316,7 +374,23 @@ export function Stage(p: Props) {
               strokeDasharray={`${4 * px} ${4 * px}`}
             />
           )}
-          {marks.map((m, i) => (
+          {p.tool === 'names' &&
+            p.names.map((n) =>
+              n.kind === 'street'
+                ? null
+                : n.boxes.map((b) => (
+                    <rect
+                      key={nameKey(n)}
+                      className="name"
+                      x={b[0]}
+                      y={b[1]}
+                      width={b[2] - b[0]}
+                      height={b[3] - b[1]}
+                    />
+                  )),
+            )}
+          {p.tool === 'names' && p.chosenName && <Chosen n={p.chosenName} px={px} />}
+          {(p.tool === 'names' ? [] : marks).map((m, i) => (
             <rect key={i} className="mark" x={m.x} y={m.y} width={m.w} height={m.h} />
           ))}
           {rubber && <rect className="rubber" x={rubber.x} y={rubber.y} width={rubber.w} height={rubber.h} />}
@@ -349,6 +423,29 @@ export function Stage(p: Props) {
       </div>
     </div>
   );
+}
+
+/** The chosen name, or the place or street that has none. */
+function Chosen({ n, px }: { n: NameNote; px: number }) {
+  if (n.kind === 'street')
+    return <polyline className="chosen-street" points={n.path?.map((q) => q.join()).join(' ')} strokeWidth={3 * px} />;
+  const [l, t, r, b] = n.boxes[0] ?? [n.at[0] - 4, n.at[1] - 4, n.at[0] + 4, n.at[1] + 4];
+  return <rect className="mark" x={l} y={t} width={r - l} height={b - t} />;
+}
+
+/** How far along a line the nearest spot to a point lies. */
+export function along(path: Point[], [x, y]: Point): number {
+  let [best, at, gone] = [Infinity, 0, 0];
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = path[i - 1];
+    const [dx, dy] = [path[i][0] - ax, path[i][1] - ay];
+    const length = Math.hypot(dx, dy);
+    const k = length ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / length ** 2)) : 0;
+    const off = Math.hypot(ax + dx * k - x, ay + dy * k - y);
+    if (off < best) [best, at] = [off, gone + k * length];
+    gone += length;
+  }
+  return at;
 }
 
 const inside = (canvas: NewCanvas, outer: string, id: string) => {

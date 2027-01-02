@@ -63,6 +63,35 @@ def test_a_saved_canvas_comes_back_unchanged(as_, project, canvas):
     assert cards["canvas_count"] == 1 and cards["canvases"][0]["scene"] == scene
 
 
+def test_names_signs_and_sheet_items_keep_their_settings(as_, canvas):
+    editor = as_("editor")
+    token = lock(editor, canvas)["token"]
+    scene = sheet()
+    scene["sign"] = "TST-S-00001"
+    scene["layers"] += [
+        layer("qr", "sheet", src="qr", x=10, y=10, size=40), layer("key", "sheet", src="key", x=10, y=60, cols=2),
+        layer("here", "sheet", src="here", spot=[MIDDLE.x, MIDDLE.y]),
+    ]  # fmt: skip
+    scene["adjust"] = {
+        "toilets": {"TST-P-00001": {"dx": 4.5, "dy": -2, "leader": True, "at": [MIDDLE.x, MIDDLE.y]},
+                    "TST-P-00002": {"label": False}},
+        "streets": {"TST-F-00001-2": {"along": 0.25}},
+    }  # fmt: skip
+    refused = save(editor, canvas, token, 1, scene)
+    assert refused.status_code == 400 and "no sign TST-S-00001" in str(refused.data)
+
+    outside = editor.post("/api/signs", {"city": "TST", "name": "Exit 1", "metres": [0, 0]}, format="json")
+    assert outside.status_code == 400 and "outside Test town" in str(outside.data)
+    spot = {"city": "TST", "name": "Exit 1", "metres": [MIDDLE.x, MIDDLE.y]}
+    assert as_("approver").post("/api/signs", spot, format="json").status_code == 403
+    assert editor.post("/api/signs", spot, format="json").data["uid"] == "TST-S-00001"
+    found = editor.get("/api/signs", {"city": "TST", "search": "exit"}).data["results"]
+    assert [s["name"] for s in found] == ["Exit 1"]
+
+    assert save(editor, canvas, token, 1, scene).status_code == 200
+    assert editor.get(f"/api/canvases/{canvas}").data["scene"] == scene
+
+
 def test_an_old_version_is_never_saved_over_a_newer_one(as_, canvas):
     editor = as_("editor")
     token = lock(editor, canvas)["token"]
@@ -194,7 +223,9 @@ def test_map_data_in_metres(as_, town, source, osm, upload, accept):
     ]
     assert data["streets"][0]["en"] == "Long Road" and data["streets"][0]["id"] == "TST-F-00001"
     assert len(data["streets"][0]["pts"]) == 2
-    assert data["credits"] == ["Survey", "OpenStreetMap"]
+    assert data["credits"] == ["Survey", "© OpenStreetMap contributors, openstreetmap.org/copyright"]
+    assert data["types"] == [{"code": "toilet", "en": "Toilet", "mr": "शौचालय"}]
+    assert data["unapproved"] == ["TST-P-00001"] and data["unlicensed"] == []
 
     def turn(ring):
         return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True)) > 0

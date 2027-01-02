@@ -1,6 +1,6 @@
 from django.contrib.gis import admin
 
-from .models import City, LocationType, Source
+from .models import City, LocationType, Sign, Source
 
 
 class NoDelete:
@@ -30,3 +30,14 @@ class SourceAdmin(NoDelete, admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return ["open_map_data"] if obj else []
+
+
+@admin.register(Sign)
+class SignAdmin(NoDelete, admin.ModelAdmin):
+    list_display = ["uid", "name", "city", "added_by", "added_at"]
+    search_fields = ["uid", "name"]
+    fields = ["uid", "name"]
+    readonly_fields = ["uid"]
+
+    def has_add_permission(self, request):
+        return False

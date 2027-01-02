@@ -1,5 +1,7 @@
-import { color, findItem, firstFrame, fontsOf, project, styleOf, symbolOf, walk } from './scene.ts';
+import { qrCode } from './qr.ts';
+import { color, findItem, firstFrame, fontsOf, hereOf, project, styleOf, symbolOf } from './scene.ts';
 import type {
+  Adjustment,
   BaseLayer,
   ElementLayer,
   FrameLayer,
@@ -9,9 +11,11 @@ import type {
   MapData,
   NamesLayer,
   PackItem,
+  Place,
   Point,
   Scene,
   SheetLayer,
+  Street,
   Style,
   TextLayer,
 } from './types.ts';
@@ -23,8 +27,62 @@ export interface RenderOptions {
   print?: boolean;
   /** Use layer ids in place of names, and let clicks pass through locked layers. */
   edit?: boolean;
+  /** A line along the top edge that says the sheet is not finished. */
+  draft?: string;
 }
-type Box = [number, number, number, number];
+/** Left, top, right and bottom. */
+export type Box = [number, number, number, number];
+
+/** What became of one name, for the editor and the checks. Positions are millimetres on the sheet. */
+export interface NameNote {
+  layer: string;
+  /** The permanent id, with the number of the piece for a further piece of the same street. */
+  id: string;
+  kind: 'place' | 'street';
+  en: string;
+  mr: string;
+  /** "full": other names or symbols are in the way. "short": the street is too short. "off": hidden by hand. */
+  state: 'shown' | 'full' | 'short' | 'off';
+  /** Placed by hand. */
+  hand: boolean;
+  /** The place has moved on the map since its name was moved by hand. */
+  moved: boolean;
+  /** Placed by hand over a symbol or another name. */
+  over?: boolean;
+  /** The symbol, or the middle of the street. */
+  at: Point;
+  /** What the name covers. */
+  boxes: Box[];
+  /** For a place: the top left corner of the usual spot, from which a hand position is measured. */
+  usual?: Point;
+  /** For a street: the line that the name follows, and where the name starts on it. */
+  path?: Point[];
+  start?: number;
+  /** For a street: how far the start can slide. */
+  room?: number;
+}
+export interface Drawing {
+  svg: string;
+  names: NameNote[];
+}
+
+type Anchor = 'start' | 'end' | 'middle';
+interface PlaceSpot {
+  left: number;
+  top: number;
+  w: number;
+  h: number;
+  anchor: Anchor;
+  dx: number;
+  dy: number;
+}
+interface StreetSpot {
+  street: string;
+  text: string;
+  path: Point[];
+  start: number;
+  size: number;
+}
 
 /** Millimetres in one point. */
 const PT = 25.4 / 72;
@@ -44,9 +102,27 @@ const MARK_SIZE: Record<LocationType, number> = {
   school: 1.8,
   garden: 1.9,
 };
+/** Which names get a spot first. Main roads come right after stations, and small streets last (rule M18). */
+const RANK: Record<LocationType, number> = { metro: 0, stop: 2, landmark: 3, toilet: 4, hospital: 4 };
+const ROAD_RANK = { 1: 1, 2: 6, 3: 7 } as const;
+const OTHER_RANK = 5;
 /** For types that have no symbol yet. */
 const markOf = (type: LocationType) => MARK[type] ?? MARK.stop;
 const markSize = (type: LocationType) => MARK_SIZE[type] ?? MARK_SIZE.stop;
+/** The names in the key for the types that come with Darsh. The server sends those of its own list. */
+const TYPE_NAMES: Record<LocationType, { en: string; mr: string }> = {
+  metro: { en: 'Metro station', mr: 'मेट्रो स्थानक' },
+  stop: { en: 'Bus stop', mr: 'बस थांबा' },
+  toilet: { en: 'Toilet', mr: 'शौचालय' },
+};
+/** Permanent address of a sign's map, with the sign's ID behind it. Printed codes depend on it, so it never changes. */
+export const SIGN_ADDRESS = 'https://projectdarsh.in/s/';
+/** Printed above the data credit of every map. The credit itself belongs to whoever made the data. */
+export const COPYRIGHT = '© 2027 CDSA and Sarg Design Studio';
+/** Metres in a minute. */
+export const WALK_SPEED = 80;
+export const QR_SIZE = 24;
+export const KEY_SIZE = 9;
 const ROAD_COLOUR = { 1: 'mainroad', 2: 'midroad', 3: 'streets', 4: 'paths' } as const;
 const ROAD_WIDTH = { 1: 4.4, 2: 3, 3: 1.9, 4: 0.8 } as const;
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -92,7 +168,11 @@ function layerNamer(): (name: string) => string {
  * Draws one canvas as SVG. The editor and the print export both call this, which is what keeps them the same.
  * It needs no browser, and the same scene and data always give the same text.
  */
-export function render(scene: Scene, canvasId: string, data: MapData, options: RenderOptions = {}): string {
+export const render = (scene: Scene, canvasId: string, data: MapData, options: RenderOptions = {}): string =>
+  draw(scene, canvasId, data, options).svg;
+
+/** The same drawing, with what became of each name. */
+export function draw(scene: Scene, canvasId: string, data: MapData, options: RenderOptions = {}): Drawing {
   const canvas = scene.canvases.find((c) => c.id === canvasId);
   if (!canvas) throw new Error(`There is no canvas ${canvasId} in this project.`);
   const style = options.print ? withPrintNames(styleOf(scene, canvas)) : styleOf(scene, canvas);
@@ -111,31 +191,162 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   const bold = (kind: 'street' | 'place') => (style.bold?.includes(kind) ? ' font-weight="700"' : '');
   const sizeOf = (type: LocationType) => markSize(type) * (style.symbols?.[type]?.size ?? 1);
 
-  // Space already used by symbols and names, so that names avoid each other.
-  const taken: Box[] = [];
-  const clashes = (a: Box) => taken.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
+  const main = firstFrame(canvas);
+  const here = hereOf(canvas);
+  /** The map position of the reader. */
+  const reader = (frame: FrameLayer): Point => here?.spot ?? (main ? [main.cx, main.cy] : [frame.cx, frame.cy]);
 
-  function reserve(): void {
-    const frame = firstFrame(canvas!);
-    let here = false;
-    walk(canvas!.layers, (l) => {
-      if (l.kind === 'sheet' && l.src === 'here' && !l.hidden) here = true;
-    });
-    if (frame && here) {
-      const x = frame.x + frame.w / 2;
-      const y = frame.y + frame.h / 2;
+  // Names are placed before anything is drawn, so that an important name does not lose its spot to a small one
+  // that happens to lie higher in the layer list.
+  const names: NameNote[] = [];
+  const placed = new Map<string, PlaceSpot | StreetSpot>();
+  const spotKey = (l: Layer, id: string) => `${l.id} ${id}`;
+  const taken: Box[] = [];
+  const clashes = (a: Box, except = '') =>
+    taken.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1] && b.join() !== except);
+
+  function placeNames(): void {
+    if (main && here) {
+      const [x, y] = project(main)(...reader(main));
       taken.push([x - 5, y - 11, x + 36, y + 6]);
     }
-    walk(canvas!.layers, (l, fr) => {
-      if (!fr || l.kind !== 'loc' || fr.hidden || l.hidden || !shows(l.src, fr)) return;
-      const at = project(fr);
+    const waiting: { rank: number; hand: boolean; place: () => void }[] = [];
+    const visit = (layers: Layer[], frame?: FrameLayer) => {
+      for (const l of layers) {
+        if (l.hidden) continue;
+        if (l.kind === 'frame') visit(l.layers, l);
+        else if (l.kind === 'group') visit(l.layers, frame);
+        else if (frame && l.kind === 'loc' && shows(l.src, frame)) placesOf(l, frame);
+        else if (frame && l.kind === 'names' && shows('streetnames', frame)) streetsOf(l, frame);
+      }
+    };
+    const placesOf = (l: LocationLayer, frame: FrameLayer) => {
+      const at = project(frame);
       const z = sizeOf(l.src);
       for (const p of data.places) {
         if (p.type !== l.src) continue;
+        const own = canvas!.adjust[l.id]?.[p.id] ?? {};
         const [x, y] = at(p.x, p.y);
+        if (own.hidden) {
+          if (inside(frame, [x, y], 0)) note(l, p, 'place', p.id, own, { state: 'off', at: [x, y] });
+          continue;
+        }
         taken.push([x - z, y - z, x + z, y + z]);
+        if (!inside(frame, [x, y], 0) || l.labels === false || !shows('names', frame)) continue;
+        const hand = own.dx !== undefined || own.dy !== undefined;
+        waiting.push({ rank: RANK[l.src] ?? OTHER_RANK, hand, place: () => placeName(l, frame, p, [x, y], own) });
       }
-    });
+    };
+    const streetsOf = (l: NamesLayer, frame: FrameLayer) => {
+      const pieces = new Map<string, number>();
+      for (const street of data.streets) {
+        if (street.lvl >= 4) continue;
+        const piece = (pieces.get(street.id) ?? 0) + 1;
+        pieces.set(street.id, piece);
+        const id = piece > 1 ? `${street.id}-${piece}` : street.id;
+        const own = canvas!.adjust[l.id]?.[id] ?? {};
+        const rank = ROAD_RANK[street.lvl as 1 | 2 | 3];
+        waiting.push({ rank, hand: own.along !== undefined, place: () => placeStreet(l, frame, street, id, own) });
+      }
+    };
+    visit(canvas!.layers);
+    // What a person placed stays where it is, so the rest has to make room for it.
+    waiting.sort((a, b) => +b.hand - +a.hand || a.rank - b.rank);
+    waiting.forEach((w) => w.place());
+  }
+
+  function note(
+    l: Layer,
+    named: { en: string; mr: string },
+    kind: NameNote['kind'],
+    id: string,
+    own: Adjustment,
+    rest: Pick<NameNote, 'state' | 'at'> & Partial<NameNote>,
+  ): void {
+    const hand = own.along !== undefined || own.dx !== undefined || own.dy !== undefined;
+    names.push({ layer: l.id, id, kind, en: named.en, mr: named.mr, hand, moved: false, boxes: [], ...rest });
+  }
+
+  function placeName(l: LocationLayer, frame: FrameLayer, p: Place, [x, y]: Point, own: Adjustment): void {
+    const size = (l.size || (l.src === 'metro' ? style.sizes.station : style.sizes.place)) * PT;
+    const mark = sizeOf(l.src) * (l.scale || 1);
+    const w = Math.max(textWidth(p.en, size), textWidth(p.mr, size));
+    const h = size * 2.35;
+    const gap = (symbolOf(scene, canvas!, l) ? mark * 1.3 : mark) + 1;
+    const choices: [number, number, Anchor][] = [
+      [x + gap, y - h / 2, 'start'],
+      [x - gap - w, y - h / 2, 'end'],
+      [x - w / 2, y - gap - h, 'middle'],
+      [x - w / 2, y + gap, 'middle'],
+      // Further away, for a place right under “You are here”.
+      [x - gap - w - 2, y - h / 2, 'end'],
+      [x - w / 2, y + gap + 3, 'middle'],
+    ];
+    const usual: Point = [choices[0][0], choices[0][1]];
+    const rest = { at: [x, y] as Point, usual };
+    if (own.label === false) return note(l, p, 'place', p.id, own, { ...rest, state: 'off' });
+    let spot: PlaceSpot | undefined;
+    if (own.dx !== undefined || own.dy !== undefined) {
+      const [dx, dy] = [own.dx ?? 0, own.dy ?? 0];
+      const left = usual[0] + dx;
+      // The lines of the name line up on the side of the symbol.
+      const anchor = left + w < x ? 'end' : left > x ? 'start' : 'middle';
+      spot = { left: usual[0], top: usual[1], w, h, anchor, dx, dy };
+    } else {
+      const free = choices.find(
+        ([a, b]) =>
+          a > frame.x + 1 &&
+          a + w < frame.x + frame.w - 1 &&
+          b > frame.y + 1 &&
+          b + h < frame.y + frame.h - 1 &&
+          !clashes([a, b, a + w, b + h]),
+      );
+      if (free) spot = { left: free[0], top: free[1], w, h, anchor: free[2], dx: 0, dy: 0 };
+    }
+    if (!spot) return note(l, p, 'place', p.id, own, { ...rest, state: 'full' });
+    const box: Box = [spot.left + spot.dx, spot.top + spot.dy, spot.left + w + spot.dx, spot.top + h + spot.dy];
+    const z = sizeOf(l.src);
+    const symbolBox = [x - z, y - z, x + z, y + z].join();
+    const over = clashes(box, symbolBox);
+    taken.push(box);
+    placed.set(spotKey(l, p.id), spot);
+    const moved = !!own.at && Math.hypot(own.at[0] - p.x, own.at[1] - p.y) > 0.5;
+    note(l, p, 'place', p.id, own, { ...rest, state: 'shown', boxes: [box], moved, over });
+  }
+
+  function placeStreet(l: NamesLayer, frame: FrameLayer, street: Street, id: string, own: Adjustment): void {
+    const at = project(frame);
+    const size = (l.size || style.sizes.street) * PT;
+    const run = longestRun(closer(street.pts.map((p) => at(...p))), (p) => inside(frame, p, -6));
+    if (run.length < 2) return;
+    const path = run[0][0] > run.at(-1)![0] ? run.slice().reverse() : run;
+    const text = street.en + '\u2002' + street.mr;
+    const need = textWidth(text, size);
+    const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+    const room = length - need - 6;
+    const rest = { at: pointAlong(path, length / 2), path, room };
+    if (own.label === false || own.hidden) return note(l, street, 'street', id, own, { ...rest, state: 'off' });
+    if (room < 0) return note(l, street, 'street', id, own, { ...rest, state: 'short' });
+    const boxes = (from: number): Box[] => {
+      const list: Box[] = [];
+      for (let d = from; d < from + need; d += size * 1.5) {
+        const [x, y] = pointAlong(path, d);
+        list.push([x - size * 0.7, y - size * 0.7, x + size * 0.7, y + size * 0.7]);
+      }
+      return list;
+    };
+    // Try the middle first, then further and further along the street.
+    const start =
+      own.along !== undefined
+        ? 3 + room * Math.min(1, Math.max(0, own.along))
+        : [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]
+            .map((q) => 3 + room * q)
+            .find((from) => !boxes(from).some((b) => clashes(b)));
+    if (start === undefined) return note(l, street, 'street', id, own, { ...rest, state: 'full' });
+    const over = boxes(start).some((b) => clashes(b));
+    taken.push(...boxes(start));
+    placed.set(spotKey(l, id), { street: street.id, text, path, start, size });
+    note(l, street, 'street', id, own, { ...rest, state: 'shown', boxes: boxes(start), start, over });
   }
 
   function art(item: PackItem, x: number, y: number, size: number, tint?: string): string {
@@ -166,10 +377,10 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     const zoom = Math.min(1.4, 2500 / frame.scale);
     switch (l.src) {
       case 'walk': {
-        const [x, y] = at(...(data.station ?? [frame.cx, frame.cy]));
+        const [x, y] = at(...(data.station ?? reader(frame)));
         const r = ((l.radius || 400) * 1000) / frame.scale;
         const circle = (look: string) => `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" ${look}/>`;
-        const look = style.walk ?? 'area';
+        const look = l.look ?? style.walk ?? 'area';
         return (
           (look === 'circle' ? '' : circle(`fill="${colorOf(l)}"`)) +
           (look === 'area'
@@ -239,89 +450,139 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     ].join('');
   }
 
-  function drawStreetNames(l: NamesLayer, frame: FrameLayer): string {
-    const at = project(frame);
+  function drawStreetNames(l: NamesLayer): string {
     const size = (l.size || style.sizes.street) * PT;
-    const named = new Map<string, number>();
     let out = '';
-    for (const street of data.streets) {
-      if (street.lvl >= 4) continue;
-      const run = longestRun(closer(street.pts.map((p) => at(...p))), (p) => inside(frame, p, -6));
-      if (run.length < 2) continue;
-      const pts = run[0][0] > run.at(-1)![0] ? run.slice().reverse() : run;
-      const text = street.en + '\u2002' + street.mr;
-      const need = textWidth(text, size);
-      const length = pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-      if (length < need + 6) continue;
-
-      const boxes = (from: number): Box[] => {
-        const list: Box[] = [];
-        for (let d = from; d < from + need; d += size * 1.5) {
-          const [x, y] = pointAlong(pts, d);
-          list.push([x - size * 0.7, y - size * 0.7, x + size * 0.7, y + size * 0.7]);
-        }
-        return list;
-      };
-      // Try the middle first, then further and further along the street.
-      const start = [0.5, 0.35, 0.65, 0.2, 0.8, 0.08, 0.92]
-        .map((q) => 3 + (length - need - 6) * q)
-        .find((from) => !boxes(from).some(clashes));
-      if (start === undefined) continue;
-      taken.push(...boxes(start));
-      const pieces = (named.get(street.id) ?? 0) + 1;
-      named.set(street.id, pieces);
-      const id = esc(`${canvasId}-${l.id}-${street.id}${pieces > 1 ? `-${pieces}` : ''}`);
-      defs.push(`<path id="${id}" d="${line(pts)}"/>`);
-      out += `<text data-id="${esc(street.id)}" font-size="${num(size)}" dy="${num(size * 0.34)}"><textPath href="#${id}" startOffset="${num(start)}">${esc(text)}</textPath></text>`;
+    for (const n of names) {
+      const spot = n.layer === l.id && n.kind === 'street' && placed.get(spotKey(l, n.id));
+      if (!spot || !('path' in spot)) continue;
+      const id = esc(`${canvasId}-${l.id}-${n.id}`);
+      defs.push(`<path id="${id}" d="${line(spot.path)}"/>`);
+      out += `<text data-id="${esc(spot.street)}" data-name="${esc(n.id)}" font-size="${num(size)}" dy="${num(size * 0.34)}"><textPath href="#${id}" startOffset="${num(spot.start)}">${esc(spot.text)}</textPath></text>`;
     }
     return `<g ${family} fill="${colorOf(l)}" stroke="${esc(colors.halo)}" stroke-width="${num(size * edge)}" stroke-linejoin="round" paint-order="stroke"${bold('street')}>${out}</g>`;
+  }
+
+  function symbol(l: LocationLayer, x: number, y: number, mark: number): string {
+    const item = symbolOf(scene, canvas!, l);
+    return item
+      ? art(item, x, y, mark * 2.6, l.keep ? undefined : color(scene, canvas!, l, undefined, style))
+      : `<path d="${markOf(l.src)}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" stroke="${esc(colors.halo)}" stroke-width="${num(0.5 / mark)}"/>`;
   }
 
   function drawLocations(l: LocationLayer, frame: FrameLayer): string {
     const at = project(frame);
     const size = (l.size || (l.src === 'metro' ? style.sizes.station : style.sizes.place)) * PT;
     const mark = sizeOf(l.src) * (l.scale || 1);
-    const item = symbolOf(scene, canvas!, l);
     const halo = `stroke="${esc(colors.halo)}"`;
     let out = '';
     for (const p of data.places) {
       if (p.type !== l.src) continue;
       const [x, y] = at(p.x, p.y);
-      if (!inside(frame, [x, y], 0)) continue;
-      const moved = canvas!.adjust[l.id]?.[p.id] ?? {};
-      if (moved.hidden) continue;
-      const symbol = item
-        ? art(item, x, y, mark * 2.6, l.keep ? undefined : color(scene, canvas!, l, undefined, style))
-        : `<path d="${markOf(l.src)}" transform="translate(${num(x)} ${num(y)}) scale(${num(mark)})" fill="${colorOf(l)}" ${halo} stroke-width="${num(0.5 / mark)}"/>`;
+      const own = canvas!.adjust[l.id]?.[p.id];
+      if (!inside(frame, [x, y], 0) || own?.hidden) continue;
       let label = '';
-      if (l.labels !== false && shows('names', frame)) {
-        const w = Math.max(textWidth(p.en, size), textWidth(p.mr, size));
-        const h = size * 2.35;
-        const gap = (item ? mark * 1.3 : mark) + 1;
-        const choices: [number, number, 'start' | 'end' | 'middle'][] = [
-          [x + gap, y - h / 2, 'start'],
-          [x - gap - w, y - h / 2, 'end'],
-          [x - w / 2, y - gap - h, 'middle'],
-          [x - w / 2, y + gap, 'middle'],
-          // Further away, for a place right under “You are here”.
-          [x - gap - w - 2, y - h / 2, 'end'],
-          [x - w / 2, y + gap + 3, 'middle'],
-        ];
-        const [left, top, anchor] =
-          choices.find(
-            ([a, b]) => a > frame.x + 1 && a + w < frame.x + frame.w - 1 && !clashes([a, b, a + w, b + h]),
-          ) ?? choices[0];
+      let leader = '';
+      const spot = placed.get(spotKey(l, p.id));
+      if (spot && 'anchor' in spot) {
+        const { left, top, w, h, anchor, dx, dy } = spot;
         const tx = anchor === 'start' ? left : anchor === 'end' ? left + w : left + w / 2;
-        const dx = moved.dx || 0;
-        const dy = moved.dy || 0;
-        taken.push([left + dx, top + dy, left + w + dx, top + h + dy]);
         const row = (text: string, ty: number) =>
           `<text ${halo} stroke-width="${num(size * edge)}" paint-order="stroke" x="${num(tx)}" y="${num(ty)}">${esc(text)}</text>`;
         label = `<g data-label="${esc(p.id)}" transform="translate(${num(dx)} ${num(dy)})" text-anchor="${anchor}" font-size="${num(size)}"${l.src === 'metro' ? ' font-weight="700"' : bold('place')}>${row(p.en, top + size)}${row(p.mr, top + size * 2.15)}</g>`;
+        if (own?.leader) {
+          const to: Point = [
+            Math.min(left + dx + w, Math.max(left + dx, x)),
+            Math.min(top + dy + h, Math.max(top + dy, y)),
+          ];
+          if (Math.hypot(to[0] - x, to[1] - y) > mark)
+            leader = `<path data-leader="1" d="${line([[x, y], to])}" fill="none" stroke="${esc(l.ink || colors.ink)}" stroke-width=".35"/>`;
+        }
       }
-      out += `<g data-id="${esc(p.id)}">${symbol}${label}</g>`;
+      out += `<g data-id="${esc(p.id)}">${leader}${symbol(l, x, y, mark)}${label}</g>`;
     }
     return `<g ${family} fill="${esc(l.ink || colors.ink)}" stroke-linejoin="round"><g class="halo">${out}</g></g>`;
+  }
+
+  /** What the key explains: everything that the first map frame really shows. */
+  function keyRows(): { mark: (x: number, y: number, size: number) => string; en: string; mr: string }[] {
+    if (!main) return [];
+    const rows: ReturnType<typeof keyRows> = [];
+    const at = project(main);
+    const last: typeof rows = [];
+    const seen = new Set<string>();
+    const visit = (layers: Layer[]) => {
+      for (const l of layers) {
+        if (l.hidden) continue;
+        if (l.kind === 'group') visit(l.layers);
+        if (!('src' in l) || seen.has(l.src) || !shows(l.src, main)) continue;
+        if (l.kind === 'loc') {
+          const own = canvas!.adjust[l.id] ?? {};
+          if (!data.places.some((p) => p.type === l.src && !own[p.id]?.hidden && inside(main, at(p.x, p.y), 0)))
+            continue;
+          seen.add(l.src);
+          const name = data.types?.[l.src] ?? TYPE_NAMES[l.src] ?? { en: l.name, mr: '' };
+          const k = symbolOf(scene, canvas!, l) ? 1 / 2.6 : 0.42;
+          rows.push({ ...name, mark: (x, y, size) => symbol(l, x, y, size * k) });
+        } else if (l.kind === 'base' && l.src === 'metroline') {
+          if (
+            !data.metroLines.some((m) =>
+              touches(
+                main,
+                m.map((p) => at(...p)),
+                false,
+                0,
+              ),
+            )
+          )
+            continue;
+          seen.add(l.src);
+          last.push({
+            en: 'Metro line',
+            mr: 'मेट्रो मार्ग',
+            mark: (x, y, size) =>
+              `<path d="M${num(x - size / 2)} ${num(y)}h${num(size)}" fill="none" stroke="${colorOf(l)}" stroke-width="${num(size * 0.28)}" stroke-dasharray="${num(size * 0.4)} ${num(size * 0.2)}"/>`,
+          });
+        } else if (l.kind === 'base' && l.src === 'walk') {
+          seen.add(l.src);
+          const minutes = Math.round((l.radius || 400) / WALK_SPEED);
+          const area = (l.look ?? style.walk ?? 'area') === 'area';
+          last.push({
+            en: `${minutes} minutes’ walk`,
+            mr: `${minutes} मिनिटे चालत`,
+            mark: (x, y, size) =>
+              `<circle cx="${num(x)}" cy="${num(y)}" r="${num(size * 0.45)}" fill="${colorOf(l)}" stroke="${esc(colors.ink)}" stroke-width=".3"${area ? '' : ' stroke-dasharray="1 .7"'}/>`,
+          });
+        }
+      }
+    };
+    visit(main.layers);
+    return [...rows, ...last];
+  }
+
+  function drawKey(l: SheetLayer): string {
+    const { x = 0, y = 0 } = l;
+    const size = (l.size || KEY_SIZE) * PT;
+    const rows = keyRows();
+    const step = size * 2;
+    const wide = Math.max(0, ...rows.map((r) => textWidth(`${r.en}  ${r.mr}`, size))) + size * 3.5;
+    const cols = Math.max(1, l.cols ?? 1);
+    const tall = Math.ceil(rows.length / cols);
+    const text = (tx: number, ty: number, s: string) => `<text x="${num(tx)}" y="${num(ty)}">${esc(s)}</text>`;
+    return (
+      `<g ${family} fill="${colorOf(l)}" font-size="${num(size)}" data-el="0"><g font-weight="700">${text(x, y + size, 'Key\u2002सूची')}</g>` +
+      rows
+        .map((r, i) => {
+          const left = x + Math.floor(i / tall) * wide;
+          const middle = y + step * (1.25 + (i % tall));
+          return (
+            r.mark(left + size * 0.7, middle, size * 1.4) +
+            text(left + size * 1.9, middle + size * 0.35, [r.en, r.mr].filter(Boolean).join('\u2002'))
+          );
+        })
+        .join('') +
+      '</g>'
+    );
   }
 
   function drawElements(l: ElementLayer, frame?: FrameLayer): string {
@@ -346,15 +607,14 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
   function drawSheetItem(l: SheetLayer): string {
     const c = colorOf(l);
     const { x = 0, y = 0 } = l;
-    const frame = firstFrame(canvas!);
+    const frame = main;
     const text = (tx: number, ty: number, size: number, s: unknown, extra = '') =>
       `<text x="${num(tx)}" y="${num(ty)}" font-size="${num(size * PT)}" ${extra}>${esc(s)}</text>`;
     const wrap = (inner: string) => `<g ${family} fill="${c}" data-el="0">${inner}</g>`;
     switch (l.src) {
       case 'here': {
         if (!frame) return wrap('');
-        const hx = frame.x + frame.w / 2;
-        const hy = frame.y + frame.h / 2;
+        const [hx, hy] = project(frame)(...reader(frame));
         const fill = esc(l.color || colors.here);
         const halo = esc(colors.halo);
         return `<g data-el="0" ${family}><circle cx="${num(hx)}" cy="${num(hy)}" r="4" fill="${fill}" stroke="${halo}" stroke-width=".8"/><path d="M${num(hx)} ${num(hy - 10)}l3 4.6h-6z" fill="${fill}" stroke="${halo}" stroke-width=".6"/><g fill="${esc(colors.ink)}" stroke="${halo}" stroke-width="1.1" paint-order="stroke" font-weight="700">${text(hx + 6, hy - 1, 12, 'You are here')}${text(hx + 6, hy + 4.6, 12, 'तुम्ही येथे आहात')}</g></g>`;
@@ -379,15 +639,25 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
         );
       }
       case 'credit':
-        return wrap(text(x, y, 8, data.credit));
+        return wrap(text(x, y - 3.6, 8, COPYRIGHT) + text(x, y, 8, data.credit));
       case 'version':
         return wrap(text(x, y, 8, data.versionLine));
-      case 'qr':
+      case 'key':
+        return drawKey(l);
+      case 'qr': {
+        const size = l.size || QR_SIZE;
+        const middle = 'text-anchor="middle"';
+        if (canvas!.sign)
+          return wrap(
+            `<g data-qr="1" fill="#000000"><rect x="${num(x)}" y="${num(y)}" width="${num(size)}" height="${num(size)}" fill="#ffffff"/>${qrCode(SIGN_ADDRESS + canvas!.sign, x, y, size)}</g>` +
+              text(x + size / 2, y + size + 8 * PT, 8, canvas!.sign, middle),
+          );
         return wrap(
-          `<rect x="${num(x)}" y="${num(y)}" width="24" height="24" fill="none" stroke="${c}" stroke-width=".4" stroke-dasharray="1.5 1"/>` +
-            text(x + 12, y + 11, 8, 'QR code', 'text-anchor="middle"') +
-            text(x + 12, y + 15, 8, 'goes here', 'text-anchor="middle"'),
+          `<rect x="${num(x)}" y="${num(y)}" width="${num(size)}" height="${num(size)}" fill="none" stroke="${c}" stroke-width=".4" stroke-dasharray="1.5 1"/>` +
+            text(x + size / 2, y + size / 2 - 1, 8, 'QR code', middle) +
+            text(x + size / 2, y + size / 2 + 3, 8, 'choose a sign', middle),
         );
+      }
     }
   }
 
@@ -407,7 +677,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       case 'base':
         return frame && shows(l.src, frame) ? drawBase(l, frame) : '';
       case 'names':
-        return frame && shows('streetnames', frame) ? drawStreetNames(l, frame) : '';
+        return frame && shows('streetnames', frame) ? drawStreetNames(l) : '';
       case 'loc':
         return frame && shows(l.src, frame) ? drawLocations(l, frame) : '';
       case 'element':
@@ -419,7 +689,7 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
     }
   }
 
-  // The top of the layer list gets first claim on space for names, but is drawn last so that it lies on top.
+  // The top of the layer list is drawn last, so that it lies on top.
   function paint(layers: Layer[], frame?: FrameLayer): string {
     return layers
       .map((l) => {
@@ -434,16 +704,20 @@ export function render(scene: Scene, canvasId: string, data: MapData, options: R
       .join('\n');
   }
 
-  reserve();
-  const body = paint(canvas.layers);
+  placeNames();
+  const draft = options.draft
+    ? `<g id="${layerName('Draft mark')}" inkscape:groupmode="layer" inkscape:label="Draft mark"><text ${family} x="4" y="5" font-size="${num(8 * PT)}" fill="${esc(colors.ink)}" stroke="${esc(colors.paper)}" stroke-width=".8" paint-order="stroke">${esc(options.draft)}</text></g>\n`
+    : '';
+  const body = paint(canvas.layers) + draft;
   const w = canvas.w + 2 * bleed;
   const h = canvas.h + 2 * bleed;
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="${-bleed} ${-bleed} ${w} ${h}"><defs>${defs.join('')}</defs><rect data-paper="1" x="${-bleed}" y="${-bleed}" width="${w}" height="${h}" fill="${esc(colors.paper)}"/>\n${body}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="${-bleed} ${-bleed} ${w} ${h}"><defs>${defs.join('')}</defs><rect data-paper="1" x="${-bleed}" y="${-bleed}" width="${w}" height="${h}" fill="${esc(colors.paper)}"/>\n${body}</svg>`;
+  return { svg, names };
 }
 
 /** Whether a line or an area shows in the frame, also when all its corners lie outside. */
-function touches(frame: FrameLayer, pts: Point[], area: boolean): boolean {
-  if (pts.some((p) => inside(frame, p, 12))) return true;
+function touches(frame: FrameLayer, pts: Point[], area: boolean, margin = 12): boolean {
+  if (pts.some((p) => inside(frame, p, margin))) return true;
   const { x, y, w, h } = frame;
   const middle: Point = [x + w / 2, y + h / 2];
   let around = false;

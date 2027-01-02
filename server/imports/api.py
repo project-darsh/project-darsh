@@ -11,6 +11,7 @@ from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from darsh.errors import Conflict
@@ -122,10 +123,11 @@ class DifferenceMapSerializer(serializers.Serializer):
 
 
 def _may_decide(user, data_import: DataImport) -> bool:
-    """Nobody approves their own change, and that includes admins. CDSA's own data is the one exception."""
-    if not user.can_approve:
-        return False
-    return data_import.source.from_cdsa or not data_import.contributors.filter(pk=user.pk).exists()
+    """Nobody approves their own change, and that includes admins. CDSA's own data is the one exception: an editor
+    may accept it too, and so may the person who uploaded it."""
+    if data_import.source.from_cdsa:
+        return user.can_edit or user.can_approve
+    return user.can_approve and not data_import.contributors.filter(pk=user.pk).exists()
 
 
 def _locked(pk, *allowed: str) -> DataImport:
@@ -181,7 +183,7 @@ class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cre
         return self._answer(data_import)
 
     @extend_schema(request=None, responses=ImportSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[ApproversOnly])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     @transaction.atomic
     def accept(self, request, pk=None):
         data_import = _locked(pk, Status.SENT)
@@ -195,7 +197,7 @@ class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cre
         return self._answer(data_import)
 
     @extend_schema(request=RejectSerializer, responses=ImportSerializer)
-    @action(detail=True, methods=["post"], permission_classes=[ApproversOnly])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     @transaction.atomic
     def reject(self, request, pk=None):
         comment = RejectSerializer(data=request.data)
@@ -210,6 +212,8 @@ class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cre
 
     def _check_decider(self, data_import):
         if not _may_decide(self.request.user, data_import):
+            if not self.request.user.can_approve:
+                raise PermissionDenied(ApproversOnly.message)
             raise PermissionDenied("You worked on this import, so someone else has to approve it.")
 
 

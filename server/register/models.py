@@ -75,7 +75,7 @@ class Source(models.Model):
     from_cdsa = models.BooleanField(
         "CDSA's own data",
         default=False,
-        help_text="An approver or admin may then accept an import of it that they worked on. Only an admin sets this.",
+        help_text="Editors may then accept imports of it too, and people their own. Only an admin sets this.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -102,6 +102,23 @@ class LocationType(models.Model):
 
     def __str__(self):
         return self.name_en
+
+
+class Sign(models.Model):
+    """A sign in the street. Its QR code holds the permanent ID, so a sign is never deleted or given another ID."""
+
+    uid = models.CharField("permanent ID", max_length=16, unique=True, editable=False)
+    city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="+")
+    name = models.CharField(max_length=120, help_text="Where it stands, such as Exit 1, street level.")
+    position = models.PointField(null=True, blank=True)
+    added_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.uid})"
 
 
 class Record(models.Model):
