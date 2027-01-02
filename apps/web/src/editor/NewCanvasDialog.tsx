@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { blankCanvas, fromTemplate, LOCATION_TYPES, TEMPLATES, type NewCanvas, type ProjectLook } from '@darsh/engine';
 import { api, useApi, type ApiError, type CanvasLink, type City, type LocationType } from '../api';
 import { Dialog } from '../parts/Dialog';
@@ -124,19 +124,21 @@ export function NewCanvasDialog(p: {
               <b>Blank sheet</b>
               <small>A brand new sign of any size and shape</small>
             </button>
-            {TEMPLATES.map((t) => (
-              <button
-                key={t.code}
-                type="button"
-                aria-pressed={t === template}
-                onClick={() => set({ from: t.code, w: t.w, h: t.h })}
-              >
-                <b>{t.name}</b>
-                <small>{t.about}</small>
-                <small>
-                  {t.w.toLocaleString('en-IN')} × {t.h.toLocaleString('en-IN')} mm
-                </small>
-              </button>
+            {TEMPLATES.map((t, i) => (
+              <Fragment key={t.code}>
+                {t.group !== TEMPLATES[i - 1]?.group && <h3>{t.group}</h3>}
+                <button
+                  type="button"
+                  aria-pressed={t === template}
+                  onClick={() => set({ from: t.code, w: t.w, h: t.h })}
+                >
+                  <b>{t.name}</b>
+                  <small>{t.about}</small>
+                  <small>
+                    {t.w.toLocaleString('en-IN')} × {t.h.toLocaleString('en-IN')} mm
+                  </small>
+                </button>
+              </Fragment>
             ))}
           </div>
           <div className="presets" role="group" aria-label="Size">

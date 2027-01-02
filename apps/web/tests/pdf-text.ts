@@ -71,9 +71,9 @@ export const textOnScreen = (page: Page): Promise<Placed[]> =>
   });
 
 /** Every text on the screen begins at the same spot in the print file, within half a millimetre. */
-export async function sameText(page: Page, pdf: Buffer) {
+export async function sameText(page: Page, pdf: Buffer, least = 6) {
   const [shown, printed] = [await textOnScreen(page), textInPdf(pdf)];
-  expect(shown.length).toBeGreaterThan(5);
+  expect(shown.length).toBeGreaterThanOrEqual(least);
   const left = (points: [number, number][]) => points.reduce((a, b) => (b[0] < a[0] ? b : a));
   const apart = shown.map(({ text, points }) => {
     const here = left(points);

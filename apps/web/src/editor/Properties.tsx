@@ -138,7 +138,7 @@ export function Properties(p: Props) {
       )}
       {l?.kind === 'shape' && <Shape layer={l} set={set} fixed={fixed} chooseSymbol={p.chooseSymbol} />}
       {l?.kind === 'badge' && <Badge layer={l} set={set} fixed={fixed} />}
-      {l?.kind === 'directions' && <DirectionRows {...p} key={l.id} layer={l} set={set} fixed={fixed} />}
+      {l?.kind === 'directions' && <DirectionRows key={`rows ${l.id}`} {...p} layer={l} set={set} fixed={fixed} />}
       {l?.kind === 'element' && <Element {...p} layer={l} set={set} fixed={fixed} />}
       {l?.kind === 'loc' && (
         <>

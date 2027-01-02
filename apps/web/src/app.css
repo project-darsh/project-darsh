@@ -512,7 +512,7 @@ dialog .field > select {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  max-height: 268px;
+  max-height: 300px;
   margin-bottom: 16px;
   overflow: auto;
 }
@@ -522,7 +522,11 @@ dialog .field > select {
   padding: 8px 12px;
   text-align: left;
 }
-.templates [aria-pressed='true'] {
+.templates h3 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+.templates [aria-pressed='true']:not(.link) {
   background: var(--tint);
   color: #14507b;
 }

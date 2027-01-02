@@ -102,7 +102,9 @@ export function checkCanvas(
     if (l.kind === 'directions' && !l.rows.length)
       advice.push({ id: `empty-${l.id}`, level: 'advice', text: `“${l.name}” has no lines yet.`, layer: l.id });
   }
-  for (const t of tight)
+  for (const id of new Set(tight.filter((t) => t.below).map((t) => t.layer)))
+    stop.push({ id: `below-${id}`, level: 'stop', text: `“${shown.find((l) => l.id === id)?.name}” runs off the sheet. Make the text smaller, or take out a line.`, layer: id }); // prettier-ignore
+  for (const t of tight.filter((t) => !t.below))
     advice.push({ id: `tight-${t.layer}-${t.row}`, level: 'advice', text: `“${firstName(t.names, order)}” is too long for the list. Make the list wider, the text smaller or the name shorter.`, layer: t.layer }); // prettier-ignore
 
   const qr = sheet('qr');

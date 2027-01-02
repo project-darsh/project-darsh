@@ -96,8 +96,8 @@ export interface Drawing {
   svg: string;
   names: NameNote[];
   words: WordNote[];
-  /** Lines of a direction list that are too long for it. */
-  tight: { layer: string; row: string; names: Names }[];
+  /** Lines of a direction list that are too long for it, or that lie below the sheet. */
+  tight: { layer: string; row: string; names: Names; below?: boolean }[];
 }
 
 type Anchor = 'start' | 'end' | 'middle';
@@ -825,6 +825,7 @@ export function draw(scene: Scene, canvasId: string, data: MapData, options: Ren
       const wide = (list: Row[]) => Math.max(0, ...list.map((r) => textWidth(r.text, r.size)));
       if (from + wide(rows) + (times.length ? gap + wide(times) : 0) > l.w)
         tight.push({ layer: l.id, row: d.id, names });
+      if (top + h > canvas!.h) tight.push({ layer: l.id, row: `${d.id}-below`, names, below: true });
       const middle = top + h / 2;
       let dx = 0;
       if (d.arrow) out += `<path d="${arrowPath(d.arrow, box(dx, mark) + mark / 2, middle, mark)}" fill="${c}"/>`;
