@@ -1,0 +1,81 @@
+# Puts main on the test copy at Hostinger. It does nothing until HOSTINGER_VM_ID is set. See deploy/HOSTINGER.md.
+name: Deploy test copy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy-test
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: vars.HOSTINGER_VM_ID != '' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+  deploy:
+    name: Build and deploy
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/project-darsh/darsh
+      ADDRESS: ${{ vars.DARSH_ADDRESS || 'test.projectdarsh.in' }}
+    steps:
+      - name: Check that every secret is set
+        env:
+          HOSTINGER_API_KEY: ${{ secrets.HOSTINGER_API_KEY }}
+          DARSH_SECRET_KEY: ${{ secrets.DARSH_SECRET_KEY }}
+          DARSH_DB_PASSWORD: ${{ secrets.DARSH_DB_PASSWORD }}
+          DARSH_SAMPLE_PASSWORD: ${{ secrets.DARSH_SAMPLE_PASSWORD }}
+        run: |
+          for name in HOSTINGER_API_KEY DARSH_SECRET_KEY DARSH_DB_PASSWORD DARSH_SAMPLE_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is missing. See deploy/HOSTINGER.md."; bad=1; fi
+          done
+          for name in DARSH_SECRET_KEY DARSH_DB_PASSWORD DARSH_SAMPLE_PASSWORD; do
+            if ! [[ "${!name}" =~ ^[A-Za-z0-9]{16,}$ ]]; then
+              echo "::error::$name needs at least 16 letters and digits, and nothing else."; bad=1
+            fi
+          done
+          [ -z "$bad" ]
+      - uses: actions/checkout@v7
+      - name: Build and store the images
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+          for part in server web; do
+            docker build --file deploy/$part.Dockerfile --tag "$IMAGE:$part-$GITHUB_SHA" \
+              --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY .
+            docker push "$IMAGE:$part-$GITHUB_SHA"
+          done
+          docker logout ghcr.io
+      - name: Check that Hostinger can download the images
+        run: |
+          docker manifest inspect "$IMAGE:web-$GITHUB_SHA" > /dev/null || {
+            echo "::error::The package is still private. Make it public once, then run this again: https://github.com/users/project-darsh/packages/container/darsh/settings"
+            exit 1
+          }
+      - name: Send it to Hostinger
+        uses: hostinger/deploy-on-vps@b0868cec74bfa63af6bfa7bdb0dfee2f9bef13ea # v2, fixed because it receives the keys
+        with:
+          api-key: ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
+          project-name: darsh-test
+          docker-compose-path: deploy/hostinger.compose.yaml
+          environment-variables: |
+            DARSH_VERSION=${{ github.sha }}
+            DARSH_ADDRESS=${{ env.ADDRESS }}
+            DARSH_SECRET_KEY=${{ secrets.DARSH_SECRET_KEY }}
+            DARSH_DB_PASSWORD=${{ secrets.DARSH_DB_PASSWORD }}
+            DARSH_SAMPLE_PASSWORD=${{ secrets.DARSH_SAMPLE_PASSWORD }}
+      - name: Wait until the new version answers
+        run: |
+          for _ in $(seq 60); do
+            if curl -fsS --max-time 8 -D - "https://$ADDRESS/api/session" 2>/dev/null | grep -i "x-darsh-version: $GITHUB_SHA"; then
+              echo "Live at https://$ADDRESS" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://$ADDRESS does not show the new version after 10 minutes. Check that its DNS record points to the VPS, then read the logs of darsh-test in Hostinger's Docker Manager."
+          exit 1

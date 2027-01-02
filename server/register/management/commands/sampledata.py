@@ -1,5 +1,6 @@
 """Sets up a made-up town and one account for each role, to try Darsh without real data."""
 
+import os
 import secrets
 
 from django.contrib.gis.geos import Polygon
@@ -26,11 +27,13 @@ class Command(BaseCommand):
             name="Made-up survey",
             defaults={"publisher": "Darsh", "licence": "Made for testing", "credit": "Made-up data"},
         )
-        password = options["password"] or secrets.token_urlsafe(12)
+        given = options["password"] or os.environ.get("DARSH_SAMPLE_PASSWORD")
+        password = given or secrets.token_urlsafe(12)
         for role in Role:
             email = f"{role.value}@example.org"
             user = User.objects.filter(email=email).first() or User(email=email, name=f"Test {role.label.lower()}")
             user.role = role
             user.set_password(password)
             user.save()
-            self.stdout.write(f"{email}  {password}")
+            # A given password is known already, and should not end up in a log.
+            self.stdout.write(f"{email}  {'(the password you gave)' if given else password}")

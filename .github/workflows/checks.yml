@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -64,5 +65,22 @@ jobs:
           docker compose exec -T server python manage.py sampledata --password "only for this test"
       - run: pnpm --filter @darsh/web e2e
         env: { DARSH_URL: 'http://localhost:8080', DARSH_SAMPLE_PASSWORD: only for this test }
+      - name: The Hostinger file starts the same images
+        env:
+          DARSH_VERSION: smoke
+          DARSH_ADDRESS: localhost
+          DARSH_SECRET_KEY: onlyforthistest0
+          DARSH_DB_PASSWORD: onlyforthistest0
+          DARSH_SAMPLE_PASSWORD: onlyforthistest0
+        run: |
+          docker tag darsh-server ghcr.io/project-darsh/darsh:server-smoke
+          docker tag darsh-web ghcr.io/project-darsh/darsh:web-smoke
+          docker compose --project-name hostinger --file deploy/hostinger.compose.yaml up --detach
+          for _ in $(seq 30); do
+            curl -fsSk -D - https://localhost/api/session | grep -i 'x-darsh-version: smoke' && exit 0
+            sleep 2
+          done
+          docker compose --project-name hostinger --file deploy/hostinger.compose.yaml logs
+          exit 1
       - if: failure()
         run: docker compose logs

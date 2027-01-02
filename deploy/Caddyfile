@@ -5,6 +5,7 @@
 		max_size 55MB
 	}
 	header {
+		X-Darsh-Version {$DARSH_VERSION:dev}
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy same-origin

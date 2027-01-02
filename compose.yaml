@@ -34,6 +34,7 @@ services:
     depends_on: { setup: { condition: service_completed_successfully } }
   web:
     build: { context: ., dockerfile: deploy/web.Dockerfile }
+    image: darsh-web
     restart: unless-stopped
     environment: { DARSH_ADDRESS: '${DARSH_ADDRESS:-:80}' }
     ports: ['${DARSH_PORT:-8080}:80', '${DARSH_TLS_PORT:-8443}:443']
