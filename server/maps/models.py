@@ -133,9 +133,7 @@ class MapFill(models.Model):
         TOO_MUCH = "too_much", "Too much"
         FAILED = "failed", "Failed"
 
-    key = models.CharField(
-        max_length=64, unique=True, help_text="The area, its layers and the state of the register."
-    )
+    key = models.CharField(max_length=64, unique=True, help_text="The area, its layers and the state of the register.")
     city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="+")
     box = ArrayField(models.FloatField())
     layers = ArrayField(models.CharField(max_length=20))
