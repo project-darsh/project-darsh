@@ -1,0 +1,48 @@
+# The test copy on a Hostinger VPS. .github/workflows/deploy.yml fills in the values and sends this file.
+# It uses ready-made images only, because Hostinger receives this file without the rest of the repository.
+x-server: &server
+  image: ghcr.io/project-darsh/darsh:server-${DARSH_VERSION:?}
+  restart: unless-stopped
+  logging: &logs { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+  environment:
+    DARSH_SECRET_KEY: ${DARSH_SECRET_KEY:?}
+    DARSH_HOSTS: ${DARSH_ADDRESS:?}
+    DARSH_ORIGINS: https://${DARSH_ADDRESS}
+    DARSH_PROXIES: 1
+    DATABASE_URL: postgres://darsh:${DARSH_DB_PASSWORD:?}@db:5432/darsh
+    DARSH_SAMPLE_PASSWORD: ${DARSH_SAMPLE_PASSWORD:?}
+  volumes: ['files:/files']
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    logging: *logs
+    environment: { POSTGRES_USER: darsh, POSTGRES_DB: darsh, POSTGRES_PASSWORD: '${DARSH_DB_PASSWORD}' }
+    volumes: ['db:/var/lib/postgresql']
+    healthcheck: { test: 'pg_isready -U darsh -h 127.0.0.1', interval: 3s, retries: 40 }
+  setup:
+    <<: *server
+    restart: 'no'
+    command: sh -c "python manage.py migrate && python manage.py createcachetable && python manage.py sampledata"
+    depends_on: { db: { condition: service_healthy } }
+  server:
+    <<: *server
+    depends_on: { setup: { condition: service_completed_successfully } }
+  worker:
+    <<: *server
+    command: python manage.py procrastinate worker
+    depends_on: { setup: { condition: service_completed_successfully } }
+  web:
+    image: ghcr.io/project-darsh/darsh:web-${DARSH_VERSION}
+    restart: unless-stopped
+    logging: *logs
+    environment: { DARSH_ADDRESS: '${DARSH_ADDRESS}', DARSH_VERSION: '${DARSH_VERSION}' }
+    ports: ['80:80', '443:443']
+    volumes: ['certificates:/data']
+    depends_on: [server]
+
+volumes:
+  db:
+  files:
+  certificates:

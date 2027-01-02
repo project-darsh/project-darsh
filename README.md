@@ -50,8 +50,10 @@ docker compose exec server python manage.py sampledata
 The last command adds a made-up town and prints an email and password for each role. Open http://localhost:8080.
 For files to import, run `pnpm install && pnpm sample-data`, then choose the city “Test town”.
 
-Do not run `sampledata` on a server that other people can reach. To add the first real admin there, run
+On a server that other people can reach, run `sampledata` only with a strong password, and never beside real data. To add the first real admin there, run
 `docker compose exec server python manage.py createsuperuser`. Admins add everyone else under “Accounts and lists”.
+
+[deploy/HOSTINGER.md](deploy/HOSTINGER.md) explains how the test copy reaches a server.
 
 ## Working on it
 
